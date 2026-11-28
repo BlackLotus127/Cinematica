@@ -150,3 +150,18 @@ ou a suíte nativa. O ambiente não tem runtime MATLAB/Octave disponível.
 Execução das suítes e inspeção da nova tela no MATLAB são pendências reais.
 As aprovações nativas anteriores pertencem aos programas antes da integração.
 Não foi retomado o simbólico totalmente paramétrico RRR 6 GL adiado.
+
+
+## Evidência nativa recebida e limpeza do teste gráfico
+
+A usuária executou `verificar_integracao(true)` no MATLAB R2026b Update 2:
+ponte aprovada nos 10 modos seriais e Stewart; suíte cinemática completa e
+10/10 baterias numéricas da dinâmica aprovadas. Isso não incluiu simbólico
+nem interfaces. `testar_interface_integracao` aprovou controles, cálculo PPP
+e invalidação por NaN, mas o destructor de limpeza tentou resolver
+fechar_janela_segura após outro onCleanup restaurar o path.
+
+Correção: uma única rotina de limpeza fecha a figura antes de restaurar o
+path; chamada explícita, repetição idempotente e asserção de figura apagada
++ caminho restaurado antes da mensagem de aprovação. Sem mudanças nos
+cálculos. Reexecução nativa deste ajuste ainda necessária.

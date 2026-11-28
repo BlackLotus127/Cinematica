@@ -1,0 +1,12 @@
+Equilibrio estatico simetrico e forca analitica: OK
+M positiva, Newton-Euler, termos e KKT (18 x 18): OK
+Jacobiano/derivada por diferencas finitas, gradiente P e potencia: OK
+20 estados adicionais: dinamica direta/inversa e referencia: OK
+Entradas invalidas, cursos e singularidades: OK
+STEWART_DINAMICA_APROVADA
+Equilibrio estatico simetrico e forca analitica: OK
+M positiva, Newton-Euler, termos e KKT (18 x 18): OK
+Jacobiano/derivada por diferencas finitas, gradiente P e potencia: OK
+20 estados adicionais: dinamica direta/inversa e referencia: OK
+Entradas invalidas, cursos e singularidades: OK
+STEWART_DINAMICA_APROVADA

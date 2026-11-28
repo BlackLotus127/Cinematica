@@ -1,0 +1,38 @@
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+<stdin>:22: SymPyDeprecationWarning: 
+
+non-Expr objects in a Matrix is deprecated. Matrix represents
+a mathematical matrix. To represent a container of non-numeric
+entities, Use a list of lists, TableForm, NumPy array, or some
+other data structure instead.
+
+See https://docs.sympy.org/latest/explanation/active-deprecations.html#deprecated-non-expr-in-matrix
+for details.
+
+This has been deprecated since SymPy version 1.9. It
+will be removed in a future version of SymPy.
+
+M do novo mecanismo:
+  ⎡     m       0  -c⋅m⋅sin(θ)⎤
+  ⎢                           ⎥
+  ⎢     0       m       0     ⎥
+  ⎢                           ⎥
+  ⎢                       2   ⎥
+  ⎣-c⋅m⋅sin(θ)  0  Iyy + c ⋅m ⎦
+Esforcos necessarios:
+  ⎡       ⎛                      2       ⎞      ⎤
+  ⎢     m⋅⎝-a⋅c⋅sin(θ) + ax - c⋅w ⋅cos(θ)⎠      ⎥
+  ⎢                                             ⎥
+  ⎢                    ay⋅m                     ⎥
+  ⎢                                             ⎥
+  ⎢  ⎛       2  ⎞                               ⎥
+  ⎣a⋅⎝Iyy + c ⋅m⎠ - ax⋅c⋅m⋅sin(θ) - c⋅g⋅m⋅cos(θ)⎦
+Fnecessaria = (sym) ax⋅m + b⋅vx + k⋅x
+aceleracao = (sym)
+
+  F - b⋅vx - k⋅x
+  ──────────────
+        m       
+
+EXEMPLOS_ADICIONAIS_APROVADOS
+

@@ -1,0 +1,29 @@
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+4.1: tres matrizes M coincidem; livro, energia e 3 estados numericos: OK
+4.2: tres matrizes M coincidem; livro, energia e 3 estados numericos: OK
+4.3: tres matrizes M coincidem; livro, energia e 3 estados numericos: OK
+4.4: tres matrizes M coincidem; livro, energia e 3 estados numericos: OK
+4.5: tres matrizes M coincidem; livro, energia e 3 estados numericos: OK
+Modelo novo espacial com 3 GDL: M analitica e reconstrucao: OK
+Rejeicao de K nao quadratica, P com velocidade e M singular: OK
+Exemplo 4.1: gabarito, atrito e carga analitica (3 etapas): OK
+Exemplo 4.2: gabarito, atrito e carga analitica (3 etapas): OK
+Exemplo 4.3: gabarito, atrito e carga analitica (3 etapas): OK
+Exemplo 4.4: gabarito, atrito e carga analitica (3 etapas): OK
+Exemplo 4.5: gabarito, atrito e carga analitica (3 etapas): OK
+TODAS_AS_15_ETAPAS_DO_PROFESSOR_APROVADAS
+Livro 4.1: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.2: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.3: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.4: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.5: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Inercia com gravidade nula e queda livre cartesiana: OK
+Cilindrico RPP padrao e PRP explicito do cap. 1 (20 estados adicionais): OK
+Livro 4.10: forca/momento equivalentes, ponto e superposicao: OK
+Inconsistencia impressa do exemplo 4.8 documentada; referencia 4.11 preservada.
+REVISAO_NUMERICA_DOS_LIVROS_APROVADA
+Qdis simbolico, inclusive sign(dq), sem alterar M: OK
+Restricoes geometricas, sinais de Jphi e quatro-barras versus modelo de 1 GDL: OK
+NOTAS_DINAMICA_SIMBOLICAS_APROVADAS
+6 GL simbolico: PPP+XYX, M analitica e esforcos versus motor numerico: OK
+SIMBOLICO_SEIS_GDL_APROVADO

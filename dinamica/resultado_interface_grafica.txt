@@ -1,0 +1,19 @@
+QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-agent'
+Janela: abas, edicao, invalidacao, erros, cinco familias e RPP/PRP: OK
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+<stdin>:22: SymPyDeprecationWarning: 
+
+non-Expr objects in a Matrix is deprecated. Matrix represents
+a mathematical matrix. To represent a container of non-numeric
+entities, Use a list of lists, TableForm, NumPy array, or some
+other data structure instead.
+
+See https://docs.sympy.org/latest/explanation/active-deprecations.html#deprecated-non-expr-in-matrix
+for details.
+
+This has been deprecated since SymPy version 1.9. It
+will be removed in a future version of SymPy.
+
+Janela: cinco exemplos, unidades/dimensoes e gabarito com cargas: OK
+Redimensionamento e INTERFACE_GRAFICA_APROVADA
+

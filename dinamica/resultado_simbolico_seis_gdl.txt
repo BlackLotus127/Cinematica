@@ -1,0 +1,3 @@
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+6 GL simbolico: PPP+XYX, M analitica e esforcos versus motor numerico: OK
+SIMBOLICO_SEIS_GDL_APROVADO

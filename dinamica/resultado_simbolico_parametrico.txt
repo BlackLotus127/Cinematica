@@ -1,0 +1,18 @@
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+Livro 4.1: equacao simbolica sem substituir parametros: OK
+Livro 4.2: equacao simbolica sem substituir parametros: OK
+Livro 4.3: equacao simbolica sem substituir parametros: OK
+Livro 4.4: equacao simbolica sem substituir parametros: OK
+Livro 4.5: equacao simbolica sem substituir parametros: OK
+cartesiano 3 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+scara 3 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+esferico 3 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+cilindrico 3 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+antropomorfico 3 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+Waiting........
+cartesiano 6 GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK
+Waiting.........
+Waiting.........
+Waiting..........
+
+VALIDACAO_PARCIAL: antropomorfico 6 GL interrompido por custo de tempo/memoria; sem aprovacao para esse caso. Demais casos acima concluiram.

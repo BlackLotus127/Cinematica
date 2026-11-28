@@ -1,0 +1,1291 @@
+function fig=app_stewart(mostrarJanela)
+% APP_STEWART  Simulador independente para uma plataforma de Stewart 6-UPS.
+%
+% A pose informada e X_TCP=[x y z phi theta psi] (m, rad).  A plataforma
+% possui seis atuadores prismáticos e uma cadeia cinemática fechada.
+% Os campos geométricos são editáveis para receber os dados do professor.
+
+if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior; execute diagnosticar_compatibilidade.');end
+if nargin<1,mostrarJanela=true;end
+validateattributes(mostrarJanela,{'logical'},{'scalar'});
+inicioPreparacao=tic;
+fig=[];
+try
+fig=uifigure('Visible','off','Resize','on','Name','Simulador - Plataforma de Stewart 6-UPS', ...
+    'Position',posicao_janela_segura([1000 700]),'Color',[.12 .12 .12]);
+% Comeca em tamanho limitado: evita janelas excessivas e eixos minimos
+% ou janelas invalidas no MATLAB Online, DPI alto e monitores pequenos.
+
+try
+    % Configuracao publica de layout; preserva o fallback se indisponivel.
+    fig.AutoResizeChildren='off';
+catch
+end
+fechando=false;setappdata(fig,'CalculoEmAndamento',false);
+canvas=area_rolavel_responsiva(fig,[900 600]);
+modoFoco=false;
+root=uigridlayout(canvas,[1 2]); root.ColumnWidth={350,'1x'}; root.Padding=[6 6 6 6];
+
+% Abas de configuracao no alto e acoes fixas no rodape lateral: evita
+% esconder SIMULAR, PARAR e ENQUADRAR ao navegar entre as configuracoes.
+left=uigridlayout(root,[2 1]); left.RowHeight={'1x',285};left.Padding=[0 0 0 0];left.RowSpacing=6;
+entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={30,'1x'};entradas.Padding=[0 0 0 0];
+cabTarefa=uigridlayout(entradas,[1 2]);cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
+uilabel(cabTarefa,'Text','Tipo de tarefa');
+DominioTarefa=uidropdown(cabTarefa,'Items',{'No plano','Sobre superficie'},'ItemsData',{'plano','superficie'},...
+    'Value','plano','Tag','TipoTarefa','ValueChangedFcn',@mudarDominioTarefa);
+catalogo=catalogo_trajetorias();
+tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
+tabG=uitab(tgIn,'Title','Geometria'); tabP=uitab(tgIn,'Title','Plano e trajetoria');
+tabW=uitab(tgIn,'Title','Celula de producao {W}');tabL=uitab(tgIn,'Title','Limites e seguranca');
+
+tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie);
+tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
+ui=struct; ui.fig=fig;
+ui=criarAbaGeometria(tabG,ui);
+ui=criarAbaPlanejamento(tabP,ui);
+ui=criarAbaCelula(tabW,ui);
+ui=criarAbaLimites(tabL,ui);
+
+actions=uipanel(left,'Title','Acoes e camera','ForegroundColor',[.9 .9 .9],...
+    'BackgroundColor',[.13 .14 .17]);actions.Layout.Row=2;
+try
+    actions.Scrollable='on';
+catch
+end
+% Cinco linhas compactas deixam o botao de espaco de trabalho visivel
+% mesmo quando a janela tem pouca altura ou DPI alto.
+ga=uigridlayout(actions,[6 2]); ga.RowHeight={32,32,32,32,32,'1x'};ga.RowSpacing=4;ga.Padding=[6 6 6 6]; ga.ColumnWidth={'1x','1x'};
+ui.btSim=uibutton(ga,'Text','SIMULAR','ButtonPushedFcn',@simular); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
+b=uibutton(ga,'Text','Usar geometria padrão','ButtonPushedFcn',@valoresPadrao); b.Layout.Row=1; b.Layout.Column=2;
+ui.btParar=uibutton(ga,'Text','PARAR','ButtonPushedFcn',@pararAnimacao); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
+b=uibutton(ga,'Text','REINICIAR','ButtonPushedFcn',@reiniciar); b.Layout.Row=2; b.Layout.Column=2;
+b=uibutton(ga,'Text','Zoom +','ButtonPushedFcn',@(~,~)zoomCamera(0.8)); b.Layout.Row=3; b.Layout.Column=1;
+b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layout.Row=3; b.Layout.Column=2;
+b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',@(~,~)desenharAtual(true)); b.Layout.Row=4; b.Layout.Column=1;
+b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',@exportarMAT); b.Layout.Row=4; b.Layout.Column=2;
+ui.btEspaco=uibutton(ga,'Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
+ui.status=uitextarea(ga,'Value','Configure os dados e clique em SIMULAR.','Editable','off','FontName','Arial','FontSize',11);
+ui.status.Layout.Row=6; ui.status.Layout.Column=[1 2];
+% Cores funcionais moderadas: calculo, interrupcao e exploracao visual
+% ficam identificaveis sem transformar a lateral em uma paleta chamativa.
+try
+    ui.btSim.BackgroundColor=[.08 .42 .72];ui.btSim.FontColor=[1 1 1];
+    ui.btParar.BackgroundColor=[.52 .16 .16];ui.btParar.FontColor=[1 1 1];
+    ui.btEspaco.BackgroundColor=[.08 .38 .43];ui.btEspaco.FontColor=[1 1 1];
+catch
+end
+
+% Abas por familia, como no simulador de cadeia aberta. Isso reduz a
+% faixa superior e deixa os graficos de mesma natureza juntos.
+visual=uigridlayout(root,[3 1]);visual.Layout.Column=2;
+visual.RowHeight={34,0,'1x'};visual.Padding=[0 0 0 0];
+barraVisual=uigridlayout(visual,[1 4]);barraVisual.Padding=[0 0 0 0];
+barraVisual.ColumnWidth={190,'1x',0,0};
+uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
+    'Value','Configuracao e graficos','ValueChangedFcn',@mudarVisualizacao);
+uilabel(barraVisual,'Text','Graficos por assunto nas abas abaixo','FontSize',11);
+bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',@simular);
+bPausaFoco=uibutton(barraVisual,'Text','Pausar / continuar','Visible','off','ButtonPushedFcn',@pararAnimacao);
+tg=uitabgroup(visual);tg.Layout.Row=3;
+tab3=uitab(tg,'Title','Animacao 3D');
+tabAtuadores=uitab(tg,'Title','Atuadores'); subAtuadores=criarGrupoSubabas(tabAtuadores);
+tabQ=uitab(subAtuadores,'Title','Comprimentos q');
+tabDQ=uitab(subAtuadores,'Title','Velocidade');
+tabDDQ=uitab(subAtuadores,'Title','Aceleracao');
+tabPonto=uitab(tg,'Title','Ponto terminal'); subPonto=criarGrupoSubabas(tabPonto);
+tabV=uitab(subPonto,'Title','Velocidade');
+tabA=uitab(subPonto,'Title','Aceleracao');
+tabPose=uitab(subPonto,'Title','Pose / Euler');
+tabEstrutura=uitab(tg,'Title','Pontos e massas'); subEstrutura=criarGrupoSubabas(tabEstrutura);
+tabPontos=uitab(subEstrutura,'Title','Pontos B/A');
+tabCM=uitab(subEstrutura,'Title','Centro de massa');
+tabAnalise=uitab(tg,'Title','Analise'); subAnalise=criarGrupoSubabas(tabAnalise);
+tabS=uitab(subAnalise,'Title','Singularidade');
+tabC=uitab(subAnalise,'Title','Comparacao');
+tab2=uitab(subAnalise,'Title','Animacao 2D (F)');
+tabPerfil=uitab(subAnalise,'Title','Perfil / arranque');
+tabDados=uitab(tg,'Title','Dados e ajuda'); subDados=criarGrupoSubabas(tabDados);
+tabM=uitab(subDados,'Title','Matrizes');
+tabJ=uitab(subDados,'Title','Jacobianos');
+tabE=uitab(subDados,'Title','Equacoes');
+tabR=uitab(subDados,'Title','Resumo');
+tabH=uitab(subDados,'Title','Ajuda');
+ax3=criarEixo(tab3); ui.ax3=ax3;
+axQ=criarEixo(tabQ); axDQ=criarEixo(tabDQ); axDDQ=criarEixo(tabDDQ);
+axV=criarEixo(tabV); axA=criarEixo(tabA);
+% Posicao e orientacao nao compartilham mais a mesma escala: metros e
+% graus em um unico eixo escondiam as variacoes de Euler.
+gPose=uigridlayout(tabPose,[2 1]);
+gPose.RowHeight={'1x','1x'};gPose.Padding=[8 8 8 8];gPose.RowSpacing=8;
+axPose=uiaxes(gPose);axEuler=uiaxes(gPose);axS=criarEixo(tabS);
+gPontos=uigridlayout(tabPontos,[2 1]);gPontos.RowHeight={34,'1x'};gPontos.Padding=[8 8 8 8];
+topPontos=uigridlayout(gPontos,[1 2]);topPontos.Padding=[0 0 0 0];topPontos.RowHeight={'1x'};topPontos.ColumnWidth={150,'1x'};
+uilabel(topPontos,'Text','Ponto para exibir');
+ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',@desenharPontoEstrutura);
+axPontos=uiaxes(gPontos);
+gCM=uigridlayout(tabCM,[2 1]);gCM.RowHeight={34,'1x'};gCM.Padding=[8 8 8 8];
+topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={150,'1x'};
+uilabel(topCM,'Text','Centro para exibir');
+ui.selCM=uidropdown(topCM,'Items',{'CM base fixa','CM plataforma movel','CM total base + plataforma'},'ItemsData',1:3,'Value',3,'ValueChangedFcn',@desenharCentroMassa);
+axCM=uiaxes(gCM);
+gComp=uigridlayout(tabC,[2 1]);gComp.RowHeight={'2x','1x'};gComp.Padding=[10 10 10 10];
+axC=uiaxes(gComp);axErro=uiaxes(gComp);
+ui.ax2=criarEixo(tab2);
+subPerfil=criarGrupoSubabas(tabPerfil);
+axPerfilS=criarEixo(uitab(subPerfil,'Title','Avanco s'));
+axPerfilSD=criarEixo(uitab(subPerfil,'Title','Velocidade'));
+axPerfilSDD=criarEixo(uitab(subPerfil,'Title','Aceleracao'));
+axPerfilJ=criarEixo(uitab(subPerfil,'Title','Arranque / jerk'));
+gm=uigridlayout(tabM,[2 1]); gm.RowHeight={38,'1x'};
+top=uigridlayout(gm,[1 3]);top.Padding=[0 0 0 0];top.RowHeight={'1x'}; top.ColumnWidth={85,105,'1x'};
+uilabel(top,'Text','Amostra'); ui.indice=uispinner(top,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',@mostrarMatrizes);
+ui.infoMat=uilabel(top,'Text','Simule para calcular as matrizes.');
+ui.textoMat=uitextarea(gm,'Editable','off','FontName','Consolas','FontSize',12);
+gj=uigridlayout(tabJ,[2 1]);gj.RowHeight={38,'1x'};topJ=uigridlayout(gj,[1 3]);topJ.Padding=[0 0 0 0];topJ.RowHeight={'1x'};topJ.ColumnWidth={85,105,'1x'};
+uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',@mostrarJacobiano);
+ui.infoJ=uilabel(topJ,'Text','Simule para calcular o Jacobiano.');ui.textoJ=uitextarea(gj,'Editable','off','FontName','Consolas','FontSize',12);
+ui.textoE=painel_documentacao(tabE,'Equacoes da Stewart');
+ui.textoR=painel_documentacao(tabR,'Resumo da simulacao');
+ui.textoH=painel_documentacao(tabH,'Ajuda por assunto');
+
+dados=[]; timerAnim=[]; indiceAnim=1; pausado=false;
+cena=[];cena2=[];relogioAnim=[];tempoRetomada=0;velocidadeAnim=1;ultimoTexto=-inf;
+controles=findall(fig);
+for iControle=1:numel(controles)
+    controle=controles(iControle);
+    if isprop(controle,'ButtonPushedFcn')
+        propriedade='ButtonPushedFcn';
+    elseif isprop(controle,'ValueChangedFcn')
+        propriedade='ValueChangedFcn';
+    else
+        continue
+    end
+    callback=controle.(propriedade);
+    if isa(callback,'function_handle')
+        controle.(propriedade)=@(src,evt)executarBotao(callback,src,evt);
+    end
+end
+valoresPadrao();mudarDominioTarefa([],[]);
+fig.CloseRequestFcn=@fechar;fig.DeleteFcn=@quandoExcluir;
+aplicar_tema_escuro(fig);
+fig.SizeChangedFcn=@ajustarLayout;
+ajustarLayout();
+% Aguarda a primeira distribuicao dos grids antes de medir o conteudo.
+drawnow;
+ajustarLayout();
+
+if mostrarJanela
+    % Prepara o estado final antes de expor a janela ao usuario.
+    % Tamanho inicial limitado; maximizar e uma escolha manual do usuario.
+    drawnow nocallbacks;
+    ajustarLayout();
+    drawnow nocallbacks;
+    fig.Visible='on';
+end
+setappdata(fig,'TempoPreparacaoSegundos',toc(inicioPreparacao));
+if mostrarJanela
+    fprintf('[INFO] Interface preparada em %.2f s (tempo do codigo; renderizacao web adicional).\n',getappdata(fig,'TempoPreparacaoSegundos'));
+end
+catch ME
+    registrar_erro_simulador(ME,'Inicializacao: app_stewart.m');
+    if isgraphics(fig),fechar_janela_segura(fig);end
+    rethrow(ME);
+end
+
+    function ui=criarAbaGeometria(parent,ui)
+        p=criarConteudoRolavel(parent,285);
+        % Linhas compactas mais rolagem na propria guia: mantem todos os
+        % campos acessiveis tambem com DPI alto e monitor de pouca altura.
+        g=uigridlayout(p,[10 2]); g.RowHeight=repmat({24},1,10); g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
+        campo('Tipo','Stewart 6-UPS (6P)',false);
+        campo('Raio da base [m]','0.40',true,'rb');
+        campo('Raio móvel [m]','0.24',true,'rp');
+        campo('Par base [graus]','20',true,'ab');
+        campo('Par móvel [graus]','10',true,'ap');
+        campo('Offset L0 [m]','[0 0 0 0 0 0]',true,'l0');
+        campo('Excentricidade TCP [m]','[0 0 0]',true,'ecc');
+        campo('Massa base [kg]','8',true,'mBase');
+        campo('Massa plataforma [kg]','4',true,'mPlataforma');
+        uilabel(g,'Text','Convenção: ZYX','FontColor',[.75 .75 .75]);
+        uilabel(g,'Text','X=[x y z phi theta psi]','FontColor',[.75 .75 .75]);
+        function campo(nome,valor,editavel,chave)
+            uilabel(g,'Text',nome);
+            if editavel
+                ui.(chave)=uieditfield(g,'text','Value',valor);
+            else
+                uieditfield(g,'text','Value',valor,'Editable','off');
+            end
+        end
+    end
+
+    function ui=criarAbaPlanejamento(parent,ui)
+        p=criarConteudoRolavel(parent,570);
+        % Campos compactos: todos os dados do planejamento cabem na guia
+        % antes do painel de acoes, mesmo com escala/DPI alto.
+        g=uigridlayout(p,[22 2]); g.RowHeight=repmat({22},1,22); g.ColumnWidth={175,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        uilabel(g,'Text','Origem O_F em {0} [m]');ui.of=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Orientacao do plano');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',@atualizarModoPlano);
+        uilabel(g,'Text','Euler do plano ZYX [rad]');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Normal z_F em {0}');ui.nf=uieditfield(g,'text','Value','[0 0 1]');
+        uilabel(g,'Text','Direcao x_F em {0}');ui.xfPlano=uieditfield(g,'text','Value','[1 0 0]');
+        uilabel(g,'Text','P1 do plano em {0} [m]');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','P2 do plano em {0} [m]');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
+        uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
+        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.08 -0.064 0]');
+        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.096 0.08 0]');
+        uilabel(g,'Text','Euler inicial da plataforma [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.08 -0.06 0.10]');
+        uilabel(g,'Text','Percurso no plano');ui.caminho=uidropdown(g,...
+            'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
+        uilabel(g,'Text','Perfil temporal'); ui.perfil=uidropdown(g,...
+            'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
+            'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
+        uilabel(g,'Text','Tempo [s]'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
+        uilabel(g,'Text','Amostras'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
+        uilabel(g,'Text','Velocidade animação'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
+        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.144 0]');
+        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.08 -0.064 0;0 0 0;0.096 0.08 0]');
+        uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',@importarPontosPlano);
+        uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',@marcarPontosPlano);
+        uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
+    end
+
+    function ui=criarAbaCelula(parent,ui)
+        p=criarConteudoRolavel(parent,125);
+        g=uigridlayout(p,[4 2]);g.RowHeight=repmat({24},1,4);g.ColumnWidth={165,'1x'};g.Padding=[10 8 10 6];g.RowSpacing=2;
+        uilabel(g,'Text','Origem {0} em W [m]');ui.ow0=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Euler {0} em W ZYX [rad]');ui.ew0=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Celula min em W [m]');ui.wmin=uieditfield(g,'text','Value','[-1 -1 0]');
+        uilabel(g,'Text','Celula max em W [m]');ui.wmax=uieditfield(g,'text','Value','[1 1 1.12]');
+    end
+
+    function ui=criarAbaLimites(parent,ui)
+        p=criarConteudoRolavel(parent,230);
+        g=uigridlayout(p,[7 2]); g.RowHeight={24,24,24,24,24,24,48}; g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
+        uilabel(g,'Text','q mínimo [m]'); ui.qmin=uieditfield(g,'text','Value','[0.28 0.28 0.28 0.28 0.28 0.28]');
+        uilabel(g,'Text','q máximo [m]'); ui.qmax=uieditfield(g,'text','Value','[0.72 0.72 0.72 0.72 0.72 0.72]');
+        uilabel(g,'Text','Método singular'); ui.metodo=uidropdown(g,'Items',{'DLS'},'Value','DLS');
+        uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
+        uilabel(g,'Text','Limite cond(J)'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
+        uilabel(g,'Text','Tolerância direta'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
+        uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','Alerta: cond(J) alta indica região insegura; reveja a pose e os limites.','FontColor',[.75 .75 .75],'WordWrap','on');
+    end
+
+    function conteudo=criarConteudoRolavel(parent,altura)
+        % O painel externo exibe a barra de rolagem; o interno conserva
+        % uma altura maior que a guia. Assim o MATLAB nao encolhe os
+        % campos e a rolagem funciona de fato em telas pequenas.
+        wrap=uigridlayout(parent,[1 1]);wrap.Padding=[0 0 0 0];
+        painel=uipanel(wrap,'BorderType','none');
+        try
+            painel.Scrollable='on';painel.AutoResizeChildren='off';
+        catch
+        end
+        conteudo=uipanel(painel,'BorderType','none','Units','pixels',...
+            'Position',[1 1 330 altura]);
+    end
+
+    function valoresPadrao(varargin)
+        ui.rb.Value='0.40'; ui.rp.Value='0.24'; ui.ab.Value='20'; ui.ap.Value='10'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
+        ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
+        ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
+        ui.qmin.Value='[0.28 0.28 0.28 0.28 0.28 0.28]'; ui.qmax.Value='[0.72 0.72 0.72 0.72 0.72 0.72]';
+        ui.status.Value='Escala didatica de bancada carregada (80% da geometria anterior). Confira a viabilidade ao editar TCP, orientacao ou cursos.';
+        atualizarModoPlano();
+        painel_documentacao(ui.textoH,{...
+            'AJUDA DOS CAMPOS EDITAVEIS - PLATAFORMA DE STEWART 6-UPS',...
+            '## GEOMETRIA E MASSAS',...
+            'Dimensoes didaticas de bancada, sem modelo comercial associado. Base, plataforma, alturas, caminho e cursos foram reduzidos juntos para preservar as proporcoes; limites de juntas passivas e colisoes nao sao certificados.',...
+            'Raio da base [m]: distancia do centro {0} aos seis pontos B_i da base fixa.',...
+            'Raio movel [m]: distancia do centro da plataforma aos seis pontos P_i locais.',...
+            'Par base / Par movel [graus]: abertura angular de cada par de juntas. Estes dois campos sao em graus; os Euler sao em radianos.',...
+            'Offset L0 [m]: [L01 ... L06], comprimento fixo subtraido de cada perna. Com L0=0, q_i e o comprimento total da perna.',...
+            'Excentricidade TCP [m]: vetor local da plataforma ate a ponta TCP. A pose da plataforma e a pose do TCP menos R*e.',...
+            'Massa base / Massa plataforma [kg]: usadas somente para o centro de massa simplificado. A base e concentrada no centro da base; a plataforma, no seu centro geometrico. As massas das seis pernas ainda nao entram neste calculo.',...
+            '## PLANO E REFERENCIAIS',...
+            'Orientacao do plano: escolha Vetores para usar normal z_F e direcao x_F; Euler ZYX para usar somente Euler; ou Tres pontos para informar P1, P2 e P3 em {0}. Neste ultimo modo, O_F=P1, x_F aponta P1->P2 e normal=(P2-P1)x(P3-P1). Use apenas o metodo selecionado.',...
+            'Em Vetores, z_F e perpendicular ao plano e x_F fica dentro dele, portanto x_F nao pode ser paralelo a normal. Em Euler, [phi theta psi] gira o referencial {F} por Rz(psi)*Ry(theta)*Rx(phi).',...
+            'P1, P2 e P3: tres pontos distintos e nao colineares em {0}; eles definem o plano por uma forma alternativa aos vetores/Euler.',...
+            '## CAMINHO E ORIENTACAO',...
+            'Pi e Pf em F [m]: pontos inicial/final da trajetoria; o terceiro valor deve ser zero para a reta permanecer no plano.',...
+            'Euler inicial/final da plataforma [rad]: [phi theta psi]=[roll pitch yaw] da parte movel. Eles nao inclinam o plano; orientam a plataforma ao longo da trajetoria.',...
+            'Controle C em F [m]: ponto de controle usado somente na parabola e nos trechos reta-parabola-reta; use z_F=0.',...
+            'Tipo de tarefa: No plano usa o seletor Percurso no plano; Sobre superficie usa um seletor separado na aba Superficies. O referencial {F}, perfil e tempo sao compartilhados.',...
+            'Percursos planares incluem reta, parabola, varias retas, spline C2, arco, circulo, elipse e figuras regulares. Lista de pontos pode ser digitada, importada ou marcada por mouse.',...
+            'C: controle da parabola/RPR, ponto intermediario do arco, centro do circulo/elipse/poligono. Elipse usa Pi-C e Pf-C como semieixos perpendiculares.',...
+            'Tangente: o app informa nos Dados e ajuda a tangente no inicio e no fim. Como Pi, Pf e C tem z_F=0, toda tangente e perpendicular a normal do plano; em reta ela e constante, em curva ela varia.',...
+            'Aba Pontos e massas: mostra cada ponto B_i da base, A_i da plataforma, o centro da plataforma e o ponto terminal em W. O centro de massa e um modelo concentrado: base em O_W0 e plataforma no centro movel; as pernas nao entram no calculo.',...
+            '## ORIENTACAO',...
+            'Na aba Assistencia: Menor rotacao SO3 evita a volta longa entre +179 e -179 graus. Euler ZYX (voltas explicitas) preserva diferencas como 0 a 720 graus, sujeitas a alcance e limites.',...
+            'Derivadas angulares sao calculadas da rotacao; salto de representacao Euler nao significa salto fisico. Avisos persistem na barra de status e nos dados exportados.',...
+            '## TEMPO E AMOSTRAGEM',...
+            'Perfil temporal: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO e tem velocidade constante no meio.',...
+            'Tempo e Amostras: definem duracao e resolucao. Mais amostras deixam graficos/animacao mais suaves, mas nao mudam a trajetoria teorica.',...
+            '## ASSISTENCIA',...
+            'Aba Assistencia: ajuste de duracao preserva geometria; limites de velocidade/aceleracao usam m/s e m/s^2 por perna. [] desabilita. O fator temporal nao remove singularidades.',...
+            'Analisar e propor testa alternativas limitadas e pede sua escolha. Pedido original pode ser restaurado e aparece na Comparacao. Nao certifica colisoes ou juntas passivas.',...
+            '## LIMITES E SOLUCAO NUMERICA',...
+            'q minimo/maximo [m]: limites dos seis atuadores. Uma pose fora deles e recusada por seguranca.',...
+            'Metodo singular: DLS usa o amortecimento lambda na cinematica direta iterativa. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
+            'Tolerancia direta [m]: maior residuo permitido entre os comprimentos recuperados e os seis atuadores; passo pequeno nao certifica convergencia.',...
+            'Celula W: Origem {0} em W e Euler da base posicionam todo o robô na celula. Min/max sao a caixa permitida usada para sinalizar a trajetoria.',...
+            '## LEITURA DOS GRAFICOS',...
+            'Aba Comparacao: amarelo tracejado e TCP desejado; magenta e TCP recuperado pelas pernas. A semente usa a solucao anterior; convergencia e verificada em todas as amostras. O erro e posicional; Euler fica na aba do ponto terminal.',...
+            'Aba Animacao 2D (F): projeta o TCP desejado, recuperado e atual no proprio plano de planejamento; x_F/y_F permanecem claros mesmo quando o plano esta inclinado.',...
+            'Aba Perfil/arranque: s, s ponto, s dois pontos e jerk. Em LSPB o jerk impulsivo das transicoes nao e desenhado como infinito.',...
+            '## ESPACO DE TRABALHO',...
+            'Espaco de trabalho: mostra um corte 3D translacional LOCAL ao redor da trajetoria, com a orientacao inicial fixa, mais as projecoes XY, XZ e YZ. A envoltoria azul translúcida e uma aproximacao por amostragem; os pontos indicam as poses efetivamente testadas. Azul = margem segura (cond(J)<=limite/10), laranja = alerta e vermelho escuro = risco por cond(J) acima do limite. O espaco completo de uma Stewart e 6D (posicao + orientacao) e nao cabe em uma unica figura 3D.',...
+            'Depois de alterar qualquer dado, clique em SIMULAR. Cores: x vermelho, y verde, z azul.'});
+    end
+
+    function atualizarModoPlano(varargin)
+        % Os dois métodos são equivalentes; este controle deixa claro qual
+        % conjunto de campos está sendo usado para construir R_0F.
+        usarEuler=strcmp(ui.modoPlano.Value,'Euler ZYX');
+        usarPontos=strcmp(ui.modoPlano.Value,'Tres pontos: P1, P2, P3');
+        if usarPontos
+            ui.of.Enable='off';ui.eulerPlano.Enable='off';ui.nf.Enable='off';ui.xfPlano.Enable='off';
+            ui.p1.Enable='on';ui.p2.Enable='on';ui.p3.Enable='on';
+        elseif usarEuler
+            ui.of.Enable='on';ui.eulerPlano.Enable='on';ui.nf.Enable='off';ui.xfPlano.Enable='off';
+            ui.p1.Enable='off';ui.p2.Enable='off';ui.p3.Enable='off';
+        else
+            ui.of.Enable='on';ui.eulerPlano.Enable='off';ui.nf.Enable='on';ui.xfPlano.Enable='on';
+            ui.p1.Enable='off';ui.p2.Enable='off';ui.p3.Enable='off';
+        end
+    end
+
+    function simular(~,~)
+        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
+        setappdata(fig,'CalculoEmAndamento',true);ui.btSim.Enable='off';bSimFoco.Enable='off';
+        liberar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
+        try
+            encerrarAnimacao();
+            d=lerEntradas();
+            ui.status.Value='Calculando cinemática, Jacobianos e trajetória...'; drawnow;
+            if ~janelaDisponivel(),return,end
+            dados=calcularTudo(d);
+            [dados,ajuste]=retemporizar_trajetoria(dados,assistencia.ler());d=dados.d;dados.validacao=resumo_validacao(dados);
+            assistencia.mensagem({sprintf('Duracao %.3f -> %.3f s; fator %.3f.',ajuste.tempoOriginal,ajuste.tempoNovo,ajuste.fator);'Geometria preservada. Limites amostrados; singularidade nao eliminada.'});
+            if isappdata(fig,'TarefaOriginal'),dados.tarefaOriginal=getappdata(fig,'TarefaOriginal');end
+            if ~janelaDisponivel(),return,end
+            indiceAnim=1; pausado=false; ui.btParar.Text='PAUSAR';
+            desenharGraficos(); desenharAtual(true); mostrarMatrizes();
+            ui.indice.Limits=[1 numel(dados.t)]; ui.indice.Value=1;
+            ui.indiceJ.Limits=[1 numel(dados.t)]; ui.indiceJ.Value=1; mostrarJacobiano(); atualizarTextos();
+            avisos={};
+            if ~isempty(dados.indices_singulares)
+                avisos{end+1}=sprintf('%d amostra(s) proxima(s) de singularidade',numel(dados.indices_singulares));
+            end
+            if ~isempty(dados.indices_fora_celula)
+                avisos{end+1}=sprintf('%d amostra(s) fora da celula W',numel(dados.indices_fora_celula));
+            end
+            if isempty(avisos)
+                ui.status.Value=sprintf('TRAJETORIA APROVADA: %d amostras na celula, atuadores nos limites e cond(J) maximo %.2g.',numel(dados.t),max(dados.condJ));
+            elseif ~isempty(dados.indices_fora_celula)
+                ui.status.Value=['TRAJETORIA REPROVADA PARA A CELULA: ' strjoin(avisos,'; ') '. A cinematica foi calculada para analise.'];
+            else
+                ui.status.Value=['TRAJETORIA APROVADA COM ALERTA: ' strjoin(avisos,'; ') '.'];
+            end
+            if ajuste.limitesAtendidos && isempty(dados.indices_fora_celula)
+                iniciarAnimacao(d.vel);
+            elseif ~ajuste.limitesAtendidos
+                ui.status.Value='Limites de velocidade/aceleracao excedidos. Habilite ajuste na aba Assistencia.';
+            end
+            manterAviso();
+        catch ME
+            encerrarAnimacao();
+            if ~janelaDisponivel(),return,end
+            registrar_erro_simulador(ME,'Simular Stewart');
+            ui.status.Value=['Erro: ' ME.message];
+        end
+    end
+
+    function manterAviso()
+        if ~janelaDisponivel() || isempty(dados) || ~isfield(dados,'validacao') || strcmp(dados.validacao.nivel,'aprovada'),return,end
+        atual=cellstr(string(ui.status.Value));texto=dados.validacao.texto;
+        if ~any(contains(string(atual),texto)),ui.status.Value=[{texto};atual(:)];end
+    end
+    function out=avaliarPropostaStewart(c)
+        drawnow limitrate;
+        if ~janelaDisponivel(),error('Janela encerrada; busca cancelada.');end
+        [p0,~,~]=caminho_plano(c.caminho,c.PiF,c.PfF,c.CF,0,c.pontosF,c.superficie);
+        [p1,~,~]=caminho_plano(c.caminho,c.PiF,c.PfF,c.CF,1,c.pontosF,c.superficie);
+        c.Xi(1:3)=c.OF+c.R0F*p0;c.Xf(1:3)=c.OF+c.R0F*p1;
+        out=calcularTudo(c);
+    end
+    function aplicarProposta(c)
+        if isfield(c,'interpolacaoOrientacao'),assistencia.aplicar(struct('interpolacaoOrientacao',c.interpolacaoOrientacao));end
+        ui.pif.Value=mat2str(c.PiF.');ui.pff.Value=mat2str(c.PfF.');ui.ctrl.Value=mat2str(c.CF.');
+        ui.eulerI.Value=mat2str(c.eulerI.');ui.eulerF.Value=mat2str(c.eulerF.');
+        if ~isempty(c.pontosF),ui.listaPontos.Value=mat2str(c.pontosF.');end
+        if startsWith(c.caminho,'superficie_')
+            DominioTarefa.Value='superficie';camposSuperficie.aplicar(c.superficie);camposSuperficie.selecionar(c.caminho);
+        else
+            DominioTarefa.Value='plano';ui.caminho.Value=c.caminho;
+        end
+        mudarDominioTarefa([],[]);
+    end
+    function proporAlternativa(~,~)
+        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
+        encerrarAnimacao();setappdata(fig,'CalculoEmAndamento',true);
+        limpar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
+        original=lerEntradas();ui.status.Value='Buscando alternativa; campos originais preservados.';drawnow;
+        p=propor_trajetoria(original,@avaliarPropostaStewart,assistencia.modo(),@janelaDisponivel);
+        if ~janelaDisponivel(),return,end
+        if ~p.encontrada,assistencia.mensagem({p.descricao;'Busca limitada: nao prova inviabilidade global.'});ui.status.Value=p.descricao;return,end
+        escolha=uiconfirm(fig,[p.descricao '. Sem prova de colisao/alcance continuo. Aplicar?'],'Alternativa',...
+            'Options',{'Aplicar','Manter original'},'DefaultOption',2,'CancelOption',2);
+        if ~janelaDisponivel() || ~strcmp(escolha,'Aplicar'),return,end
+        if ~isappdata(fig,'TarefaOriginal'),setappdata(fig,'TarefaOriginal',original);end
+        aplicarProposta(p.cfg);assistencia.mensagem({p.descricao;'Original preservado; clique em SIMULAR.'});
+        ui.status.Value='Alternativa aplicada. Clique em SIMULAR para recalcular.';
+    end
+    function restaurarTarefa(~,~)
+        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
+        encerrarAnimacao();
+        if ~isappdata(fig,'TarefaOriginal'),ui.status.Value='Nenhuma proposta aplicada nesta sessao.';return,end
+        aplicarProposta(getappdata(fig,'TarefaOriginal'));rmappdata(fig,'TarefaOriginal');
+        ui.status.Value='Percurso e orientacao originais restaurados. Clique em SIMULAR.';
+    end
+    function ativarTarefaSuperficie()
+        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
+        DominioTarefa.Value='superficie';mudarDominioTarefa(DominioTarefa,[]);
+    end
+    function mudarDominioTarefa(src,~)
+        habilitar='off';plano=strcmp(DominioTarefa.Value,'plano');if plano,habilitar='on';end
+        camposPlano={ui.pif,ui.pff,ui.ctrl,ui.caminho,ui.listaPontos,ui.importarPontos,ui.marcarPontos};
+        for iCampoPlano=1:numel(camposPlano)
+            camposPlano{iCampoPlano}.Enable=habilitar;
+        end
+        if ~isempty(src)
+            if plano
+                tgIn.SelectedTab=tabP;
+            else
+                tgIn.SelectedTab=tabSup;camposSuperficie.mostrar();
+            end
+            if janelaDisponivel(),ui.status.Value='Tipo de tarefa selecionado; referencial, perfil e tempo sao compartilhados. Clique em SIMULAR.';end
+        end
+    end
+
+    function importarPontosPlano(~,~)
+        [nome,pasta]=uigetfile({'*.xlsx;*.xls;*.csv;*.txt','Tabela de pontos (x_F,y_F,z_F)'},'Importar percurso no plano');
+        if isequal(nome,0) || ~janelaDisponivel(),return,end
+        M=readmatrix(fullfile(pasta,nome));M=M(:,1:min(3,size(M,2)));M=M(all(isfinite(M),2),:);
+        aplicarPontosPlano(M);
+    end
+
+    function marcarPontosPlano(~,~)
+        if ~janelaDisponivel(),return,end
+        janela=figure('Name','Pontos do percurso no plano {F}','NumberTitle','off','Color',[.10 .11 .13],...
+            'Position',posicao_janela_segura([800 600]));
+        limpar=onCleanup(@()fechar_janela_segura(janela));
+        a=axes(janela);hold(a,'on');grid(a,'on');axis(a,'equal');xlabel(a,'x_F [m]');ylabel(a,'y_F [m]');
+        title(a,{'Clique os pontos em ordem; Enter conclui.','A lista tem z_F=0. Fechar a janela cancela.'});
+        try
+            [x,y]=ginput;
+        catch ME
+            if ~isgraphics(janela) || ~janelaDisponivel(),return,end
+            rethrow(ME);
+        end
+        if ~janelaDisponivel() || numel(x)<2,return,end
+        aplicarPontosPlano([x(:) y(:) zeros(numel(x),1)]);
+    end
+
+    function aplicarPontosPlano(M)
+        if size(M,2)~=3 || size(M,1)<2 || ~isreal(M) || any(~isfinite(M(:))) || any(abs(M(:,3))>1e-10)
+            error('A tabela deve ter pelo menos dois pontos [x_F y_F z_F], finitos, com z_F=0.');
+        end
+        if any(vecnorm(diff(M,1,1),2,2)<1e-10),error('Pontos consecutivos nao podem ser iguais.');end
+        ui.listaPontos.Value=mat2str(M,8);ui.pif.Value=mat2str(M(1,:),8);ui.pff.Value=mat2str(M(end,:),8);
+        if ~ismember(ui.caminho.Value,{'curva_interpolada','polilinha_com_paradas'}),ui.caminho.Value='polilinha';end
+        DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
+        ui.status.Value='Pontos do percurso planar atualizados. Clique em SIMULAR.';
+    end
+
+    function P=lerListaPlano(texto)
+        linhas=regexp(char(texto),';','split');P=zeros(3,numel(linhas));
+        for j=1:numel(linhas)
+            s=strtrim(regexprep(linhas{j},'[\[\],]',' '));partes=regexp(s,'\s+','split');a=str2double(partes);
+            if numel(a)~=3 || any(~isfinite(a)) || ~isreal(a),error('Cada ponto deve conter tres numeros reais [x_F y_F z_F].');end
+            P(:,j)=a(:);
+        end
+        if size(P,2)<2 || any(abs(P(3,:))>1e-10),error('Informe pelo menos dois pontos com z_F=0.');end
+        if any(vecnorm(diff(P,1,2))<1e-10),error('Pontos consecutivos nao podem ser iguais.');end
+    end
+
+    function d=lerEntradas()
+        d.rb=num(ui.rb.Value,'raio da base'); d.rp=num(ui.rp.Value,'raio móvel'); d.ab=deg2rad(num(ui.ab.Value,'ângulo da base')); d.ap=deg2rad(num(ui.ap.Value,'ângulo móvel'));
+        if d.rb<=0 || d.rp<=0,error('Raios da base e plataforma devem ser positivos.');end
+        d.L0=vetor(ui.l0.Value,6,'L0'); d.e=vetor(ui.ecc.Value,3,'excentricidade');
+        d.mBase=num(ui.mBase.Value,'massa da base');d.mPlataforma=num(ui.mPlataforma.Value,'massa da plataforma');
+        if d.mBase<=0 || d.mPlataforma<=0,error('As massas da base e da plataforma devem ser positivas.');end
+        d.OF=vetor(ui.of.Value,3,'origem O_F');d.modoPlano=ui.modoPlano.Value;d.pontosPlano=[];
+        if strcmp(d.modoPlano,'Euler ZYX')
+            d.eulerPlano=vetor(ui.eulerPlano.Value,3,'Euler do plano');
+            d.R0F=rotZYX(d.eulerPlano(1),d.eulerPlano(2),d.eulerPlano(3));
+            d.nF=d.R0F(:,3);d.xF=d.R0F(:,1);
+        elseif strcmp(d.modoPlano,'Tres pontos: P1, P2, P3')
+            p1=vetor(ui.p1.Value,3,'P1 do plano');p2=vetor(ui.p2.Value,3,'P2 do plano');p3=vetor(ui.p3.Value,3,'P3 do plano');
+            d.xF=p2-p1;d.nF=cross(d.xF,p3-p1);
+            if norm(d.xF)<1e-10 || norm(d.nF)<1e-10,error('P1, P2 e P3 devem ser tres pontos distintos e nao colineares.');end
+            d.OF=p1;d.eulerPlano=[];d.R0F=referencialPlano(d.nF,d.xF);d.pontosPlano=[p1 p2 p3];
+        else
+            d.eulerPlano=[];d.nF=vetor(ui.nf.Value,3,'normal do plano');d.xF=vetor(ui.xfPlano.Value,3,'direcao x_F');
+            d.R0F=referencialPlano(d.nF,d.xF);
+        end
+        d.PiF=vetor(ui.pif.Value,3,'Pi em F');d.PfF=vetor(ui.pff.Value,3,'Pf em F');d.CF=vetor(ui.ctrl.Value,3,'controle C em F');
+        if strcmp(DominioTarefa.Value,'plano') && (abs(d.PiF(3))>1e-10||abs(d.PfF(3))>1e-10||abs(d.CF(3))>1e-10),error('Pi, Pf e C devem ter z_F=0 para permanecer no plano.');end
+
+        d.eulerI=vetor(ui.eulerI.Value,3,'Euler inicial da plataforma');d.eulerF=vetor(ui.eulerF.Value,3,'Euler final da plataforma');
+        d.Xi=[d.OF+d.R0F*d.PiF;d.eulerI];d.Xf=[d.OF+d.R0F*d.PfF;d.eulerF];d.C=d.OF+d.R0F*d.CF;
+        d.OW0=vetor(ui.ow0.Value,3,'origem da base em W');d.eulerW=vetor(ui.ew0.Value,3,'Euler da base em W');d.RW0=rotZYX(d.eulerW(1),d.eulerW(2),d.eulerW(3));d.Wmin=vetor(ui.wmin.Value,3,'celula min');d.Wmax=vetor(ui.wmax.Value,3,'celula max');
+        if any(d.Wmin>=d.Wmax),error('Cada componente de Celula min deve ser menor que Celula max.');end
+        d.qmin=vetor(ui.qmin.Value,6,'q mínimo'); d.qmax=vetor(ui.qmax.Value,6,'q máximo');
+        if any(d.qmin>=d.qmax), error('Cada q mínimo deve ser menor que o q máximo.'); end
+        if any(d.L0<0) || any(d.L0+d.qmin<=0),error('L0 deve ser nao negativo; L0+q minimo deve definir comprimento de perna positivo.');end
+        d.T=ui.tempo.Value; d.N=ui.amostras.Value; d.caminho=ui.caminho.Value; d.perfil=ui.perfil.Value;
+        d.assistencia=assistencia.ler();d.interpolacaoOrientacao=d.assistencia.interpolacaoOrientacao;d.tipoTarefa=DominioTarefa.Value;d.superficie=struct;d.pontosF=[];
+        if strcmp(DominioTarefa.Value,'plano') && ismember(d.caminho,{'reta','parabola','reta_parabola_reta'}) && norm(d.PfF-d.PiF)<1e-12
+            error('Pi e Pf devem ser diferentes neste percurso.');
+        end
+        if strcmp(DominioTarefa.Value,'superficie')
+            d.caminho=camposSuperficie.tipo();d.superficie=camposSuperficie.ler();
+        elseif ismember(d.caminho,{'polilinha','curva_interpolada','polilinha_com_paradas'})
+            d.pontosF=lerListaPlano(ui.listaPontos.Value);d.PiF=d.pontosF(:,1);d.PfF=d.pontosF(:,end);
+        end
+        pInicio=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,0,d.pontosF,d.superficie);
+        pFim=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,1,d.pontosF,d.superficie);
+        d.Xi(1:3)=d.OF+d.R0F*pInicio;d.Xf(1:3)=d.OF+d.R0F*pFim;
+        if ismember(d.caminho,{'parabola','reta_parabola_reta'}) && (norm(d.CF-d.PiF)<1e-12 || norm(d.PfF-d.CF)<1e-12)
+            error('Para parabola ou reta-parabola-reta, C deve ser diferente de Pi e de Pf.');
+        end
+        d.metodo=ui.metodo.Value; d.lambda=ui.lambda.Value; d.condmax=ui.condmax.Value; d.tol=ui.tol.Value; d.vel=velAnima(ui.vel.Value);
+        validateattributes(d.T,{'numeric'},{'real','finite','scalar','positive'});
+        validateattributes(d.N,{'numeric'},{'real','finite','scalar','integer','>=',3,'<=',2000});
+        validateattributes(d.lambda,{'numeric'},{'real','finite','scalar','nonnegative'});
+        validateattributes(d.condmax,{'numeric'},{'real','finite','scalar','positive'});
+        validateattributes(d.tol,{'numeric'},{'real','finite','scalar','positive'});
+        [d.B,d.P]=geometria(d.rb,d.rp,d.ab,d.ap);
+    end
+
+    function out=calcularTudo(d)
+        t=linspace(0,d.T,d.N); Xtcp=zeros(6,d.N); Xplat=zeros(6,d.N); Q=zeros(6,d.N); J=zeros(6,6,d.N);
+        S=zeros(1,d.N);SD=S;SDD=S;Jerk=S;NormaisF=zeros(3,d.N);twist=zeros(6,d.N);ddTwist=twist;
+        Tbp=zeros(4,4,d.N); Tbtcp=zeros(4,4,d.N); condJ=zeros(1,d.N); smin=zeros(1,d.N);
+        A0hist=zeros(3,6,d.N);AW=zeros(3,6,d.N);B0=d.B;BW=bsxfun(@plus,d.RW0*B0,d.OW0);
+        PcentroW=zeros(3,d.N);PcmW=zeros(3,3,d.N);
+        for k=1:d.N
+            [S(k),SD(k),SDD(k),Jerk(k)]=perfilCompleto(t(k),d.T,d.perfil); [Xtcp(:,k),NormaisF(:,k),vS,aS,wS,wSS]=poseCaminho(S(k),d);
+            twist(:,k)=[vS*SD(k);wS*SD(k)];ddTwist(:,k)=[aS*SD(k)^2+vS*SDD(k);wSS*SD(k)^2+wS*SDD(k)];
+            R=rotZYX(Xtcp(4),Xtcp(5),Xtcp(6)); Xplat(:,k)=Xtcp(:,k); Xplat(1:3,k)=Xtcp(1:3,k)-R*d.e;
+            A0hist(:,:,k)=bsxfun(@plus,Xplat(1:3,k),R*d.P);
+            AW(:,:,k)=bsxfun(@plus,d.RW0*A0hist(:,:,k),d.OW0);
+            PcentroW(:,k)=d.RW0*Xplat(1:3,k)+d.OW0;
+            PcmW(:,1,k)=d.OW0;
+            PcmW(:,2,k)=PcentroW(:,k);
+            PcmW(:,3,k)=(d.mBase*PcmW(:,1,k)+d.mPlataforma*PcmW(:,2,k))/(d.mBase+d.mPlataforma);
+            [Q(:,k),J(:,:,k)]=ikStewart(Xplat(:,k),d); 
+            if any(Q(:,k)<d.qmin-1e-9)||any(Q(:,k)>d.qmax+1e-9)
+                error('Atuador fora do limite em t=%.3f s. Ajuste a pose, a geometria ou os limites.',t(k));
+            end
+            sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
+            Tbp(:,:,k)=[R Xplat(1:3,k);0 0 0 1]; Tbtcp(:,:,k)=[R Xtcp(1:3,k);0 0 0 1];
+        end
+        dQ=derivada(Q,t);ddQ=derivada(dQ,t);
+        Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);
+        % O primeiro palpite apenas escolhe a vizinhanca de montagem.
+        % Todas as poses, inclusive a primeira, sao recuperadas pelas pernas.
+        palpite=Xplat(:,1)+[.003;-.002;.004;.005;-.004;.003];
+        for k=1:d.N
+            [Xdir(:,k),infoDireta]=resolver_direta_stewart(Q(:,k),palpite,d,d.tol,d.lambda);
+            residuoDireta(k)=infoDireta.residuo;
+            if ~infoDireta.convergiu
+                error('Direta Stewart nao convergiu em t=%.3f s: residuo das pernas = %.3g m. Comparacao nao aprovada.',t(k),infoDireta.residuo);
+            end
+            palpite=Xdir(:,k);
+        end
+        XtcpW=Xtcp;XtcpW(1:3,:)=bsxfun(@plus,d.RW0*Xtcp(1:3,:),d.OW0);
+        XdirW=Xdir;XdirW(1:3,:)=bsxfun(@plus,d.RW0*Xdir(1:3,:),d.OW0);
+        for k=1:d.N
+            XtcpW(4:6,k)=eulerZYX(d.RW0*rotZYX(Xtcp(4,k),Xtcp(5,k),Xtcp(6,k)));
+            XdirW(4:6,k)=eulerZYX(d.RW0*rotZYX(Xdir(4,k),Xdir(5,k),Xdir(6,k)));
+        end
+        twistW=twist;twistW(1:3,:)=d.RW0*twist(1:3,:);twistW(4:6,:)=d.RW0*twist(4:6,:);
+        ddTwistW=ddTwist;ddTwistW(1:3,:)=d.RW0*ddTwist(1:3,:);ddTwistW(4:6,:)=d.RW0*ddTwist(4:6,:);
+        dentroW=all(XtcpW(1:3,:)>=d.Wmin & XtcpW(1:3,:)<=d.Wmax,1);
+        out=struct('d',d,'t',t,'Xtcp',Xtcp,'Xplat',Xplat,'Q',Q,'dQ',dQ,'ddQ',ddQ, ...
+            'twist',twist,'ddTwist',ddTwist,'twist_W',twistW,'ddTwist_W',ddTwistW,'J',J,'condJ',condJ,'smin',smin,'Tbp',Tbp,'Tbtcp',Tbtcp,'Xdir',Xdir,...
+            'residuo_direta',residuoDireta,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
+            's',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'indices_singulares',find(condJ>=d.condmax));
+        out.normal_superficie_F=NormaisF;out.normal_superficie_0=d.R0F*NormaisF;
+        out.normal_superficie_W=d.RW0*out.normal_superficie_0;
+    end
+
+    function [X,normal,vS,aS,wS,wSS]=poseCaminho(u,d)
+        [pF,dpF,ddpF,normal]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,u,d.pontosF,d.superficie);
+        p=d.OF+d.R0F*pF;
+        modo='rotacao_minima';if isfield(d,'interpolacaoOrientacao'),modo=d.interpolacaoOrientacao;end
+        if strcmp(modo,'euler_zyx')
+            [R,wS,wSS]=interpolar_orientacao(d.Xi(4:6),d.Xf(4:6),u,modo);
+        else
+            [R,wS,wSS]=interpolar_orientacao(rotZYX(d.Xi(4),d.Xi(5),d.Xi(6)),rotZYX(d.Xf(4),d.Xf(5),d.Xf(6)),u);
+        end
+        X=[p;eulerZYX(R)];vS=d.R0F*dpF;aS=d.R0F*ddpF;
+    end
+
+    function [descricao,tInicioF,tFinalF]=dadosTangentePlano(d)
+        % Vetores tangentes: plano para os caminhos antigos, normal local nas superficies.
+        if startsWith(char(d.caminho),'superficie_')
+            [~,v0]=caminho_superficie(d.caminho,d.superficie,0);[~,vf]=caminho_superficie(d.caminho,d.superficie,1);
+            tInicioF=zeros(3,1);tFinalF=tInicioF;
+            if norm(v0)>0,tInicioF=v0/norm(v0);end
+            if norm(vf)>0,tFinalF=vf/norm(vf);end
+            descricao='Curva UV sobre superficie 3D: Pi/Pf/C nao usados; {F} e suporte sem impor z_F=0. Orientacao do TCP independente.';return
+        end
+        [p0,v0]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,0,d.pontosF,d.superficie);
+        [p1,v1]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,1,d.pontosF,d.superficie);
+        if norm(v0)<1e-12,v0=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,1e-3,d.pontosF,d.superficie)-p0;end
+        if norm(v1)<1e-12,v1=p1-caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,1-1e-3,d.pontosF,d.superficie);end
+        tInicioF=zeros(3,1);tFinalF=tInicioF;
+        if norm(v0)>0,tInicioF=v0/norm(v0);end
+        if norm(v1)>0,tFinalF=v1/norm(v1);end
+        descricao=['Percurso planar: ' char(d.caminho) '. Tangentes geometricas unilaterais; paradas podem ter velocidade nula.'];
+    end
+
+    function iniciarAnimacao(fator)
+        if isempty(dados) || indiceAnim>=numel(dados.t), return; end
+        tempoRetomada=dados.t(indiceAnim);velocidadeAnim=fator;relogioAnim=tic;
+        periodo=max(.05,dados.d.T/(numel(dados.t)-1)/fator); periodo=ceil(periodo*1000)/1000;
+        timerAnim=timer('ExecutionMode','fixedRate','Period',periodo, ...
+            'BusyMode','drop', ...
+            'TimerFcn',@passoAnimacao,'StopFcn',@fimAnimacao,'ErrorFcn',@erroAnimacao);
+        start(timerAnim);
+    end
+
+    function passoAnimacao(~,~)
+        if ~janelaDisponivel(),return,end
+        if pausado||isempty(dados)||~isgraphics(fig), encerrarAnimacao(); return; end
+        tempoAlvo=tempoRetomada+toc(relogioAnim)*velocidadeAnim;
+        k=find(dados.t<=min(tempoAlvo,dados.t(end)),1,'last');
+        if isempty(k) || k<=indiceAnim,return,end
+        indiceAnim=k;
+        desenharAtual(false);ui.indice.Value=indiceAnim;
+        if dados.t(k)-ultimoTexto>=.2 || k==numel(dados.t)
+            mostrarMatrizes();manterAviso();ultimoTexto=dados.t(k);
+        end
+        drawnow limitrate nocallbacks;
+        if janelaDisponivel() && indiceAnim>=numel(dados.t) && ~isempty(timerAnim) && isvalid(timerAnim)
+            stop(timerAnim);
+        end
+    end
+
+    function fimAnimacao(src,~)
+        if ~isgraphics(fig), return; end
+        if ~pausado && ~isempty(dados) && indiceAnim>=numel(dados.t)
+            if isfield(dados,'validacao') && dados.validacao.bloqueiaAnimacao
+                ui.status.Value=['Inspecao concluida — ' dados.validacao.texto];
+            elseif ~isempty(dados.indices_fora_celula)
+                ui.status.Value='Animacao concluida — TRAJETORIA REPROVADA PARA A CELULA.';
+            elseif ~isempty(dados.indices_singulares)
+                ui.status.Value='Animacao concluida — TRAJETORIA APROVADA COM ALERTA DE SINGULARIDADE.';
+            else
+                ui.status.Value='Animacao concluida — TRAJETORIA APROVADA.';
+            end
+        end
+        manterAviso();
+        if ~isempty(timerAnim) && isequal(timerAnim,src)
+            timerAnim=[];
+        end
+        if isvalid(src), delete(src); end
+    end
+
+    function erroAnimacao(~,evt)
+        encerrarAnimacao(); if janelaDisponivel(), ui.status.Value=['Animação interrompida: ' evt.Data.Message]; end
+    end
+
+    function encerrarAnimacao()
+        if ~isempty(timerAnim)&&isvalid(timerAnim)
+            timerAnim.TimerFcn=''; timerAnim.ErrorFcn=''; timerAnim.StopFcn=''; stop(timerAnim); delete(timerAnim);
+        end
+        timerAnim=[];
+    end
+
+    function pararAnimacao(varargin)
+        if isempty(dados), return; end
+        if pausado
+            if indiceAnim>=numel(dados.t)
+                ui.status.Value='A trajetória já terminou. Use REINICIAR para executá-la novamente.';
+                return
+            end
+            pausado=false; ui.btParar.Text='PAUSAR';
+            ui.status.Value='Animação retomada da amostra atual.';
+            iniciarAnimacao(dados.d.vel);
+        else
+            encerrarAnimacao(); pausado=true; ui.btParar.Text='CONTINUAR';
+            ui.status.Value='Animação pausada na amostra atual. Clique em CONTINUAR para retomar.';
+        end
+        manterAviso();
+    end
+
+    function reiniciar(~,~)
+        encerrarAnimacao(); if isempty(dados), return; end
+        indiceAnim=1; pausado=false; ui.btParar.Text='PAUSAR';
+        desenharAtual(true); ui.indice.Value=1; mostrarMatrizes();
+        ui.status.Value='Reiniciado: animação executando desde o início.';manterAviso();
+        iniciarAnimacao(dados.d.vel);
+    end
+
+    function desenharAtual(enquadrar)
+        if isempty(dados), return; end
+        k=max(1,min(indiceAnim,numel(dados.t))); ax=ui.ax3;
+        if ~enquadrar && ~isempty(cena) && isgraphics(cena.movel)
+            d=dados.d;R=rotZYX(dados.Xplat(4,k),dados.Xplat(5,k),dados.Xplat(6,k));
+            A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*d.P)),d.OW0);
+            movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*cena.circulo)),d.OW0);
+            centro=d.RW0*dados.Xplat(1:3,k)+d.OW0;tcp=dados.Xtcp_W(1:3,k);
+            set(cena.movel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
+            set(cena.centro,'XData',centro(1),'YData',centro(2),'ZData',centro(3));
+            set(cena.tcp,'XData',tcp(1),'YData',tcp(2),'ZData',tcp(3));
+            set(cena.offset,'XData',[centro(1) tcp(1)],'YData',[centro(2) tcp(2)],'ZData',[centro(3) tcp(3)]);
+            for i=1:6
+                B=cena.B(:,i);meio=B+.52*(A(:,i)-B);
+                set(cena.corpo(i),'XData',[B(1) meio(1)],'YData',[B(2) meio(2)],'ZData',[B(3) meio(3)]);
+                set(cena.haste(i),'XData',[meio(1) A(1,i)],'YData',[meio(2) A(2,i)],'ZData',[meio(3) A(3,i)]);
+                set(cena.junta(i),'XData',A(1,i),'YData',A(2,i),'ZData',A(3,i));
+            end
+            if dados.t(k)-ultimoTexto>=.2 || k==numel(dados.t)
+                ax.Title.String=sprintf('Plataforma de Stewart 6-UPS na celula W — t = %.2f s',dados.t(k));
+            end
+            desenhar2D(k);return
+        end
+        cena=[];cena2=[];ultimoTexto=-inf;
+
+        if enquadrar
+            vista=[38 27];
+        else
+            [azimute,elevacaoCamera]=view(ax);
+            vista=[azimute elevacaoCamera];
+            limites={xlim(ax),ylim(ax),zlim(ax)};
+        end
+        cla(ax); hold(ax,'on');
+        d=dados.d; R=rotZYX(dados.Xplat(4,k),dados.Xplat(5,k),dados.Xplat(6,k));
+        B=bsxfun(@plus,d.RW0*d.B,d.OW0);
+        A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*d.P)),d.OW0);
+        % Plano de planejamento {F}, transformado para a célula {W}.
+        % Ele torna visível onde Pi, Pf e a trajetória foram definidos.
+        escalaPlano=abs(d.PfF-d.PiF)+.12;
+        escalaPlano=max(escalaPlano,.30*ones(3,1));
+        cF=[-escalaPlano(1) escalaPlano(1) escalaPlano(1) -escalaPlano(1); ...
+            -escalaPlano(2) -escalaPlano(2) escalaPlano(2) escalaPlano(2); zeros(1,4)];
+        if startsWith(char(d.caminho),'superficie_')
+            [~,~,~,~,malha]=caminho_superficie(d.caminho,d.superficie,0);
+            planoW=d.RW0*(d.R0F*[malha.X(:).';malha.Y(:).';malha.Z(:).']+d.OF)+d.OW0;
+            tam=size(malha.X);surf(ax,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
+                'FaceColor',[.12 .55 .90],'FaceAlpha',.10,'EdgeAlpha',.15,'DisplayName','Superficie de tarefa');
+        else
+        TWF=[d.RW0*d.R0F d.RW0*d.OF+d.OW0;0 0 0 1];
+        planoW=poligono_plano_celula(TWF,cF,d.Wmin,d.Wmax);
+        if size(planoW,2)>=3
+        patch(ax,planoW(1,:),planoW(2,:),planoW(3,:),[.12 .55 .90], ...
+            'FaceAlpha',.10,'EdgeColor','none','LineWidth',1.2, ...
+            'DisplayName','Plano de trajetoria {F}');
+        borda=[planoW planoW(:,1)];plot3(ax,borda(1,:),borda(2,:),borda(3,:),'--','Color',[.15 .65 1],'HandleVisibility','off');
+        end
+        end
+        ang=linspace(0,2*pi,73);
+        base=bsxfun(@plus,d.RW0*[d.rb*cos(ang);d.rb*sin(ang);zeros(size(ang))],d.OW0);
+        movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])),d.OW0);
+        % Somente os contornos são desenhados. Faces transparentes em
+        % uiaxes 3D produzem artefatos de profundidade em algumas versões.
+        % A base e a plataforma movel usam cores e centros distintos para
+        % a leitura mecanica ficar clara durante a animacao.
+        plot3(ax,base(1,:),base(2,:),base(3,:),'Color',[.62 .68 .76], ...
+            'LineWidth',2.8,'DisplayName','Base fixa');
+        hMovel=plot3(ax,movel(1,:),movel(2,:),movel(3,:),'Color',[.08 .48 .98], ...
+            'LineWidth',3.6,'DisplayName','Plataforma movel');
+        centroMovelW=d.RW0*dados.Xplat(1:3,k)+d.OW0;
+        hCentro=plot3(ax,centroMovelW(1),centroMovelW(2),centroMovelW(3),'o','MarkerSize',9, ...
+            'MarkerFaceColor',[.08 .48 .98],'MarkerEdgeColor',[1 .55 .08],'DisplayName','Centro movel');
+        hCorpo=gobjects(1,6);hHaste=gobjects(1,6);hJunta=gobjects(1,6);
+        for i=1:6
+            meio=B(:,i)+.52*(A(:,i)-B(:,i));
+            hCorpo(i)=plot3(ax,[B(1,i) meio(1)],[B(2,i) meio(2)],[B(3,i) meio(3)], ...
+                'Color',[.28 .34 .44],'LineWidth',6.2);
+            hHaste(i)=plot3(ax,[meio(1) A(1,i)],[meio(2) A(2,i)],[meio(3) A(3,i)], ...
+                'Color',[.08 .68 .98],'LineWidth',2.8);
+            plot3(ax,B(1,i),B(2,i),B(3,i),'o','Color','k','MarkerFaceColor',[.12 .55 .95], ...
+                'MarkerSize',7);
+            hJunta(i)=plot3(ax,A(1,i),A(2,i),A(3,i),'o','Color',[.05 .05 .05],'MarkerFaceColor',[1 .45 .10], ...
+                'MarkerSize',7);
+        end
+        % A trajetória é desenhada na coordenada física exata do TCP.
+        % Com excentricidade eTCP=[0 0 0], ela coincide com o centro da
+        % plataforma móvel; com eTCP diferente de zero, o deslocamento é
+        % físico e vem de p_TCP=p_plataforma+R*eTCP.
+        trajVis=dados.Xtcp_W(1:3,:);
+        hTraj=plot3(ax,trajVis(1,:),trajVis(2,:),trajVis(3,:),'--','Color',[1 .78 .05], ...
+            'LineWidth',2.8,'DisplayName','Trajetória TCP desejada');
+        plot3(ax,trajVis(1,1),trajVis(2,1),trajVis(3,1),'o','Color',[1 .78 .05], ...
+            'MarkerFaceColor',[1 .78 .05],'MarkerSize',7,'DisplayName','Início');
+        plot3(ax,trajVis(1,end),trajVis(2,end),trajVis(3,end),'s','Color',[1 .78 .05], ...
+            'MarkerFaceColor',[1 .78 .05],'MarkerSize',7,'DisplayName','Fim');
+        tcpDireta=zeros(3,numel(dados.t));
+        for j=1:numel(dados.t)
+            Rj=rotZYX(dados.Xdir(4,j),dados.Xdir(5,j),dados.Xdir(6,j));
+            tcpDireta(:,j)=d.RW0*(dados.Xdir(1:3,j)+Rj*d.e)+d.OW0;
+        end
+        hDireta=plot3(ax,tcpDireta(1,:),tcpDireta(2,:),tcpDireta(3,:),'m-','LineWidth',1.5,'DisplayName','TCP (direta)');
+        hTcp=plot3(ax,dados.Xtcp_W(1,k),dados.Xtcp_W(2,k),dados.Xtcp_W(3,k),'ro','MarkerFaceColor','r','DisplayName','TCP');
+        % Offset fisico entre centro movel e ponto terminal, se houver.
+        hOffset=plot3(ax,[centroMovelW(1) dados.Xtcp_W(1,k)],[centroMovelW(2) dados.Xtcp_W(2,k)], ...
+            [centroMovelW(3) dados.Xtcp_W(3,k)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
+        grid(ax,'on'); axis(ax,'equal'); xlabel(ax,'x_W [m]'); ylabel(ax,'y_W [m]'); zlabel(ax,'z_W [m]'); title(ax,sprintf('Plataforma de Stewart 6-UPS na celula W — t = %.2f s',dados.t(k))); view(ax,vista);
+        if enquadrar
+            leg=legend(ax,[hTraj hDireta hTcp],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)'}, ...
+                'Location','northeast');leg.FontSize=10;
+            leg.AutoUpdate='off';
+            try
+                leg.Color=[.08 .08 .08];leg.TextColor=[.94 .94 .94];leg.EdgeColor=[.65 .65 .65];
+                leg.Visible='on';
+            catch
+            end
+            if isprop(leg,'PickableParts'), leg.PickableParts='none'; end
+            if isprop(leg,'HitTest'), leg.HitTest='off'; end
+        end
+        if enquadrar
+            P=[B A dados.Xtcp_W(1:3,:)]; lo=min(P,[],2)-.12; hi=max(P,[],2)+.12;
+            xlim(ax,[lo(1) hi(1)]); ylim(ax,[lo(2) hi(2)]); zlim(ax,[min(0,lo(3)) hi(3)]);
+        else
+            xlim(ax,limites{1}); ylim(ax,limites{2}); zlim(ax,limites{3});
+        end
+        cena=struct('movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
+            'corpo',hCorpo,'haste',hHaste,'junta',hJunta,'B',B,...
+            'circulo',[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))]);
+        desenhar2D(k);
+    end
+
+    function desenhar2D(k)
+        % Vista didatica no proprio plano {F}: independe de como o plano
+        % foi inclinado ou de como toda a Stewart foi montada na celula W.
+        ax=ui.ax2;d=dados.d;
+        if ~isempty(cena2) && isgraphics(cena2.tcp)
+            p=cena2.pF(:,k);set(cena2.tcp,'XData',p(1),'YData',p(2));
+            if dados.t(k)-ultimoTexto>=.2 || k==numel(dados.t)
+                ax.Title.String=sprintf('Projecao XY em {F} — t = %.2f s',dados.t(k));
+            end
+            return
+        end
+        cla(ax);hold(ax,'on');
+        pF=d.R0F.'*(dados.Xtcp(1:3,:)-d.OF);
+        tcpDir0=zeros(3,numel(dados.t));
+        for ii=1:numel(dados.t)
+            Ri=rotZYX(dados.Xdir(4,ii),dados.Xdir(5,ii),dados.Xdir(6,ii));
+            tcpDir0(:,ii)=dados.Xdir(1:3,ii)+Ri*d.e;
+        end
+        pDirF=d.R0F.'*(tcpDir0-d.OF);
+        plot(ax,pF(1,:),pF(2,:),'--','Color',[1 .75 .05],'LineWidth',2,'DisplayName','TCP desejado');
+        plot(ax,pDirF(1,:),pDirF(2,:),'-','Color',[.95 .15 .85],'LineWidth',1.5,'DisplayName','TCP pela direta');
+        hAtual2=plot(ax,pF(1,k),pF(2,k),'ro','MarkerFaceColor','r','DisplayName','TCP atual');
+        plot(ax,d.PiF(1),d.PiF(2),'o','Color',[.10 .70 .40],'MarkerFaceColor',[.10 .70 .40],'DisplayName','Pi');
+        plot(ax,d.PfF(1),d.PfF(2),'s','Color',[.10 .55 .95],'MarkerFaceColor',[.10 .55 .95],'DisplayName','Pf');
+        grid(ax,'on');axis(ax,'equal');xlabel(ax,'x_F [m]');ylabel(ax,'y_F [m]');title(ax,sprintf('Projecao XY em {F} — t = %.2f s',dados.t(k)));legend(ax,'Location','best');
+        cena2=struct('tcp',hAtual2,'pF',pF);
+    end
+
+    function desenharGraficos()
+        t=dados.t;
+        cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,'Comprimento dos seis atuadores'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
+        cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,'Velocidade dos seis atuadores'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
+        cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,'Aceleracao dos seis atuadores'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
+        cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'omega_W [rad/s]'); grid(axV,'on'); title(axV,'Velocidade linear e angular do TCP na celula W'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','omega_x','omega_y','omega_z'},'Location','best');
+        cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,'Aceleracao linear e angular na celula W'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','alpha_x','alpha_y','alpha_z'},'Location','best');
+        cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
+        cla(axEuler);hold(axEuler,'on');
+        hDesejada=plot(axEuler,t,rad2deg(dados.Xtcp(4:6,:)).','--','LineWidth',1.2);
+        hDireta=plot(axEuler,t,rad2deg(dados.Xdir(4:6,:)).','LineWidth',1.0);
+        grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
+        legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
+        cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,'Indicadores de singularidade'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
+        tcpDir=tcpDaDireta();
+        erroTCP=vecnorm(tcpDir-dados.Xtcp_W(1:3,:));
+        cla(axC);hold(axC,'on');
+        plot3(axC,dados.Xtcp_W(1,:),dados.Xtcp_W(2,:),dados.Xtcp_W(3,:),'--','Color',[1 .75 .05],'LineWidth',3,'DisplayName','TCP desejado');
+        plot3(axC,tcpDir(1,:),tcpDir(2,:),tcpDir(3,:),'-','Color',[.95 .15 .85],'LineWidth',1.2,'DisplayName','TCP pela direta');
+        plot3(axC,dados.Xtcp_W(1,[1 end]),dados.Xtcp_W(2,[1 end]),dados.Xtcp_W(3,[1 end]),'ys','MarkerSize',7,'DisplayName','Extremos desejados');
+        plot3(axC,tcpDir(1,[1 end]),tcpDir(2,[1 end]),tcpDir(3,[1 end]),'mo','MarkerSize',5,'DisplayName','Extremos recuperados');
+        if isfield(dados,'tarefaOriginal')
+            c=dados.tarefaOriginal;P=zeros(3,101);u=linspace(0,1,101);
+            for j=1:101,X=poseCaminho(u(j),c);P(:,j)=c.RW0*X(1:3)+c.OW0;end
+            plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
+        end
+        grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
+        enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
+        cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
+        cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
+        cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
+        cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,'s dois pontos');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
+        cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,'Jerk do perfil');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
+        desenharPontoEstrutura();desenharCentroMassa();
+    end
+
+    function desenharPontoEstrutura(varargin)
+        if isempty(dados),return,end
+        indice=ui.selPonto.Value;
+        if indice<=6
+            serie=repmat(dados.B_W(:,indice),1,numel(dados.t));nome=sprintf('Ponto da base B_%d',indice);
+        elseif indice<=12
+            serie=squeeze(dados.A_W(:,indice-6,:));nome=sprintf('Ponto da plataforma A_%d',indice-6);
+        elseif indice==13
+            serie=dados.P_centro_W;nome='Centro da plataforma movel';
+        else
+            serie=dados.Xtcp_W(1:3,:);nome='Ponto terminal';
+        end
+        cla(axPontos);plot(axPontos,dados.t,serie.','LineWidth',1.3);grid(axPontos,'on');
+        title(axPontos,['Posicao em W — ' nome]);xlabel(axPontos,'tempo [s]');ylabel(axPontos,'posicao [m]');legend(axPontos,{'x_W','y_W','z_W'},'Location','best');
+    end
+
+    function desenharCentroMassa(varargin)
+        if isempty(dados),return,end
+        indice=ui.selCM.Value;serie=squeeze(dados.P_cm_W(:,indice,:));
+        cla(axCM);plot(axCM,dados.t,serie.','LineWidth',1.3);grid(axCM,'on');
+        title(axCM,['Posicao em W — ' dados.nomes_cm{indice}]);xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
+    end
+
+    function tcp=tcpDaDireta()
+        tcp=zeros(3,numel(dados.t));
+        for ii=1:numel(dados.t)
+            Ri=rotZYX(dados.Xdir(4,ii),dados.Xdir(5,ii),dados.Xdir(6,ii));
+            tcp(:,ii)=dados.d.RW0*(dados.Xdir(1:3,ii)+Ri*dados.d.e)+dados.d.OW0;
+        end
+    end
+
+    function mostrarMatrizes(varargin)
+        if isempty(dados), return; end
+        k=round(ui.indice.Value); k=max(1,min(k,numel(dados.t))); ui.infoMat.Text=sprintf('t = %.3f s | q = %s',dados.t(k),mat2str(dados.Q(:,k).',5));
+        txt=[{'T_base_plataforma ='}; fmt(dados.Tbp(:,:,k)); {''}; {'T_base_TCP ='}; fmt(dados.Tbtcp(:,:,k)); {''}; {'Jacobiano Jq (dq = Jq*[v;omega]) ='}; fmt(dados.J(:,:,k)); {''}; {'q dos seis atuadores [m] ='}; {mat2str(dados.Q(:,k).',7)}];
+        ui.textoMat.Value=txt;
+    end
+
+    function exportarMAT(~,~)
+        if isempty(dados), uialert(fig,'Simule antes de exportar.','Sem dados'); return; end
+        [f,p]=uiputfile('stewart_resultado.mat'); if isequal(f,0), return; end
+        resultado=dados; save(fullfile(p,f),'resultado');
+        writematrix([dados.t.' dados.Q.' dados.dQ.' dados.ddQ.'],fullfile(p,'stewart_atuadores.csv'));
+        if exist('exportgraphics','file')~=0 || exist('exportgraphics','builtin')~=0
+            exportgraphics(ui.ax3,fullfile(p,'stewart_animacao.png'),'Resolution',200);
+            ui.status.Value='Arquivos .mat, .csv e .png exportados.';
+        else
+            % exportgraphics foi introduzido depois do requisito minimo
+            % do app. O resultado numerico ainda e salvo normalmente.
+            ui.status.Value='Arquivos .mat e .csv exportados. PNG exige MATLAB R2020a ou mais novo.';
+        end
+    end
+
+    function mostrarEspacoTrabalho(varargin)
+        % Corte translacional do espaco de trabalho: orientacao fixa na
+        % pose inicial. A cor tambem mostra a margem em relacao ao limite
+        % de condicao do Jacobiano, em vez de esconder os pontos de risco.
+        % A Stewart tem espaco completo 6D; esta figura mostra a projecao
+        % 3D mais compreensivel para a apresentacao.
+        try
+            d=lerEntradas();p0=d.Xi(1:3);orient=d.Xi(4:6);
+            % Circulos e percursos fechados podem ter extremos iguais.
+            % Delimita a janela local pela curva amostrada, nao so Pi/Pf.
+            sTraj=linspace(0,1,max(61,d.N));traj0=zeros(3,numel(sTraj));
+            for jj=1:numel(sTraj),Xj=poseCaminho(sTraj(jj),d);traj0(:,jj)=Xj(1:3);end
+            mn=min(traj0,[],2)-.20;mx=max(traj0,[],2)+.20;
+            mn(3)=max(.02,mn(3));Q=amostrar_juntas_workspace(mn,mx,4096);
+            capacidade=size(Q,2);pontosSeguros=zeros(3,capacidade);nSeguro=0;
+            pontosAlerta=zeros(3,capacidade);nAlerta=0;pontosRejeitados=zeros(3,capacidade);nRejeitado=0;
+            Rfixo=rotZYX(orient(1),orient(2),orient(3));
+            ui.status.Value='Calculando workspace local da Stewart...';drawnow;
+            for k=1:capacidade
+                X=[Q(:,k);orient];Xplat=X;Xplat(1:3)=X(1:3)-Rfixo*d.e;
+                [q,J]=ikStewart(Xplat,d);sv=svd(J);
+                if ~all(q>=d.qmin & q<=d.qmax),continue,end
+                if sv(end)<=eps,condicao=inf;else,condicao=sv(1)/sv(end);end
+                if condicao<=d.condmax/10
+                    nSeguro=nSeguro+1;pontosSeguros(:,nSeguro)=X(1:3);
+                elseif condicao<=d.condmax
+                    nAlerta=nAlerta+1;pontosAlerta(:,nAlerta)=X(1:3);
+                else
+                    nRejeitado=nRejeitado+1;pontosRejeitados(:,nRejeitado)=X(1:3);
+                end
+            end
+            pontosSeguros=pontosSeguros(:,1:nSeguro);
+            pontosAlerta=pontosAlerta(:,1:nAlerta);
+            pontosRejeitados=pontosRejeitados(:,1:nRejeitado);
+            if isempty(pontosSeguros) && isempty(pontosAlerta)
+                error('Nenhuma pose com condicao aceitavel na malha. Amplie limites dos atuadores ou ajuste a geometria.');
+            end
+            pontosSeguroW=bsxfun(@plus,d.RW0*pontosSeguros,d.OW0);
+            pontosAlertaW=bsxfun(@plus,d.RW0*pontosAlerta,d.OW0);
+            pontosRejeitadosW=bsxfun(@plus,d.RW0*pontosRejeitados,d.OW0);
+            p0W=d.RW0*p0+d.OW0;
+            trajW=bsxfun(@plus,d.RW0*traj0,d.OW0);
+            w.P=[pontosSeguroW pontosAlertaW pontosRejeitadosW];
+            w.classes=[ones(1,nSeguro),2*ones(1,nAlerta),3*ones(1,nRejeitado)];
+            w.cascaP=[pontosSeguroW pontosAlertaW];
+            w.malha=struct('valida',false,'V',zeros(0,3),'F',zeros(0,3),...
+                'centro',p0W,'descricao','Envoltoria local da Stewart por amostragem; nao e esfera nem fronteira exata');
+            w.titulo='Espaco de trabalho — Stewart 6-UPS';
+            w.subtitulo=sprintf('TCP com orientacao fixa %s rad | dominio local ao redor da trajetoria',mat2str(orient.',3));
+            w.legendas={'Condicionamento favoravel','Alerta de condicionamento','Condicao acima do limite'};
+            w.nota='Casca com orientacao inicial fixa; a trajetoria pode variar orientacao. Cores de cond(J), nao de todo o espaco 6D.';
+            ang=linspace(0,2*pi,73);centroPlat=p0-Rfixo*d.e;
+            B=d.RW0*d.B+d.OW0;A=d.RW0*(centroPlat+Rfixo*d.P)+d.OW0;
+            base=d.RW0*[d.rb*cos(ang);d.rb*sin(ang);zeros(size(ang))]+d.OW0;
+            topo=d.RW0*(centroPlat+Rfixo*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])+d.OW0;
+            pernas=nan(3,18);
+            for j=1:6,pernas(:,3*j-2:3*j)=[B(:,j) A(:,j) nan(3,1)];end
+            w.linhas=struct('P',base,'cor',[.75 .80 .88]);
+            w.linhas(2)=struct('P',topo,'cor',[.10 .55 .95]);
+            w.linhas(3)=struct('P',pernas,'cor',[.20 .75 .95]);
+            w.linhas(4)=struct('P',trajW,'cor',[1 .82 .08]);
+            w.linhas(5)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
+            visualizar_workspace(w);
+            ui.status.Value=sprintf('Workspace Stewart: %d poses testadas dentro dos limites dos atuadores.',size(w.P,2));
+        catch ME
+            if ~janelaDisponivel(),return,end
+            registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
+            ui.status.Value=ME.message;
+        end
+    end
+
+    function zoomCamera(fator)
+        if isempty(dados), return; end
+        ax=ui.ax3; xl=xlim(ax); yl=ylim(ax); zl=zlim(ax); c=[mean(xl) mean(yl) mean(zl)];
+        xlim(ax,c(1)+(xl-c(1))*fator); ylim(ax,c(2)+(yl-c(2))*fator); zlim(ax,c(3)+(zl-c(3))*fator);
+    end
+
+    function mostrarJacobiano(varargin)
+        if isempty(dados),return,end
+        k=max(1,min(numel(dados.t),round(ui.indiceJ.Value)));ui.indiceJ.Value=k;
+        ui.infoJ.Text=sprintf('t=%.3f s | cond(J)=%.4g | sigma minimo=%.4g',dados.t(k),dados.condJ(k),dados.smin(k));
+        ui.textoJ.Value=[{'Jq (dq = Jq*[v; omega]) ='};fmt(dados.J(:,:,k));{''};{'Jq^-1 so e bem condicionado longe de singularidades.'}];
+    end
+
+    function atualizarTextos()
+        if isempty(dados),return,end
+        d=dados.d;tcpDir=tcpDaDireta();erro=vecnorm(tcpDir-dados.Xtcp_W(1:3,:));
+        [descricaoCaminho,tInicioF,tFinalF]=dadosTangentePlano(d);
+        tInicio0=d.R0F*tInicioF;tFinal0=d.R0F*tFinalF;
+        if isfield(d,'pontosPlano') && ~isempty(d.pontosPlano)
+            definicaoPlano=sprintf('Tres pontos: P1=%s; P2=%s; P3=%s; O_0F=P1 e n_0=(P2-P1)x(P3-P1).',mat2str(d.pontosPlano(:,1).',4),mat2str(d.pontosPlano(:,2).',4),mat2str(d.pontosPlano(:,3).',4));
+        else
+            definicaoPlano=['Orientacao do plano por ' char(d.modoPlano) '.'];
+        end
+        painel_documentacao(ui.textoE,{...
+            'PLATAFORMA DE STEWART 6-UPS - EQUACOES USADAS',... 
+            '## POSE E CONVENCOES',...
+            'Pose do TCP: X=[x y z phi theta psi]^T; angulos em radianos.',...
+            'Euler ZYX: R=Rz(psi)*Ry(theta)*Rx(phi).',...
+            '## PLANO E TRAJETORIA',...
+            sprintf('Plano {F}: O_0F=%s m; n_0=%s; n_0^T*(p_0-O_0F)=0.',mat2str(d.OF.',4),mat2str(d.nF.'/norm(d.nF),4)),...
+            definicaoPlano,...
+            descricaoCaminho,...
+            sprintf('Tangente inicial em F=%s; final em F=%s; em superficies usam normais locais, nao o eixo z_F fixo.',mat2str(tInicioF.',4),mat2str(tFinalF.',4)),...
+            sprintf('Tangente inicial em {0}=%s; final em {0}=%s; a normal local da superficie pode variar.',mat2str(tInicio0.',4),mat2str(tFinal0.',4)),...
+            '## TRANSFORMACOES E CINEMATICA',...
+            'Transformacoes: p_0=O_0F+R_0F*p_F; p_W=O_W0+R_W0*p_0.',...
+            'Ponto da plataforma: A_i=p+R*P_i; vetor da perna: s_i=A_i-B_i.',...
+            'Atuador: q_i=||s_i||-L0_i, para i=1,...,6.',...
+            'Centro de massa simplificado: CM_base=O_W0; CM_plataforma=p_plataforma; CM_total=(m_base*CM_base+m_plataforma*CM_plataforma)/(m_base+m_plataforma).',...
+            '## JACOBIANO E CINEMATICA DIRETA',...
+            'Jacobiano: dq=Jq*[v;omega], com linha i = [u_i^T  (r_i x u_i)^T].',...
+            'A direta resolve ||p+R*P_i-B_i||^2-(q_i+L0_i)^2=0.',...
+            '## VALORES ATUAIS',...
+            sprintf('Geometria atual: raio base=%.4f m; raio movel=%.4f m; pares=%.2f e %.2f graus.',d.rb,d.rp,rad2deg(d.ab),rad2deg(d.ap)),...
+            sprintf('TCP inicial em {0}=%s; TCP final em {0}=%s.',mat2str(d.Xi.',5),mat2str(d.Xf.',5)),...
+            sprintf('TCP inicial em W=%s; TCP final em W=%s.',mat2str(dados.Xtcp_W(:,1).',5),mat2str(dados.Xtcp_W(:,end).',5)),...
+            sprintf('Perfil=%s; T=%.3f s; amostras=%d.',char(d.perfil),d.T,d.N)});
+        resultado=resumo_validacao(dados);situacao=resultado.texto;
+        painel_documentacao(ui.textoR,{...
+            'RESUMO DA ULTIMA SIMULACAO',...
+            sprintf('Assistencia temporal: pedido %.3f s -> efetivo %.3f s; fator %.3f. Veja limites na aba Assistencia.',dados.retemporizacao.tempoOriginal,dados.retemporizacao.tempoNovo,dados.retemporizacao.fator),...
+            '## PLANO E TRAJETORIA',...
+            sprintf('Plano {F}: O_0F=%s m; normal=%s; direcao x_F=%s.',mat2str(d.OF.',4),mat2str(d.nF.'/norm(d.nF),4),mat2str(d.xF.'/norm(d.xF),4)),...
+            definicaoPlano,...
+            sprintf('Extremos reais da tarefa em F: %s -> %s m; caminho=%s.',mat2str((d.R0F.'*(dados.Xtcp(1:3,1)-d.OF)).',4),mat2str((d.R0F.'*(dados.Xtcp(1:3,end)-d.OF)).',4),char(d.caminho)),...
+            sprintf('Tangente inicial em F=%s; final=%s. Nas superficies a normal e local e variavel.',mat2str(tInicioF.',4),mat2str(tFinalF.',4)),...
+            descricaoCaminho,...
+            sprintf('Celula W: O_W0=%s m; Euler ZYX=%s rad.',mat2str(d.OW0.',4),mat2str(d.eulerW.',4)),...
+            sprintf('TCP dentro da celula em %d de %d amostras.',sum(dados.dentro_celula),numel(dados.dentro_celula)),...
+            '## ATUADORES E MASSAS',...
+            sprintf('Seis atuadores: limites min=%s m; max=%s m.',mat2str(d.qmin.',4),mat2str(d.qmax.',4)),...
+            sprintf('Massas do modelo de CM: base=%.4g kg; plataforma=%.4g kg (pernas nao incluidas).',d.mBase,d.mPlataforma),...
+            sprintf('CM total inicial em W=%s m; final=%s m.',mat2str(dados.P_cm_W(:,3,1).',5),mat2str(dados.P_cm_W(:,3,end).',5)),...
+            '## VALIDACAO E ERROS',...
+            sprintf('Maior cond(J)=%.4g; menor sigma_min(J)=%.4g.',max(dados.condJ),min(dados.smin)),...
+            sprintf('Erro maximo TCP desejado x direta=%.3g m; residuo maximo das pernas=%.3g m.',max(erro),max(dados.residuo_direta)),...
+            'Direta local: primeiro palpite perturbado; demais amostras partem da solucao anterior. Nao certifica unicidade do modo de montagem.',...
+            sprintf('Pose inicial TCP=%s.',mat2str(dados.Xtcp(:,1).',5)),...
+            sprintf('Pose final TCP=%s.',mat2str(dados.Xtcp(:,end).',5)),...
+            sprintf('Amostras acima do limite cond(J)=%.4g: %d.',d.condmax,numel(dados.indices_singulares)),...
+            '## SITUACAO DA TRAJETORIA',...
+            situacao,...
+            'Os seis atuadores permaneceram dentro dos limites configurados; a celula e a singularidade sao verificadas separadamente.',...
+            'Se o cond(J) crescer muito, a plataforma esta proxima de singularidade e pequenas variacoes podem exigir grandes velocidades nos atuadores.'});
+    end
+
+    function ajustarLayout(~,~)
+        if ~isvalid(fig),return,end
+        p=fig.Position;if numel(p)~=4||p(3)<1,return,end
+        if modoFoco
+            root.ColumnWidth={0,'1x'};
+        else
+            root.ColumnWidth={max(270,min(360,round(.25*max(900,p(3)-20)))),'1x'};
+        end
+    end
+
+    function mudarVisualizacao(src,~)
+        modoFoco=strcmp(src.Value,'Foco nos graficos');
+        if modoFoco
+            tgIn.Visible='off';actions.Visible='off';
+            barraVisual.ColumnWidth={190,'1x',80,130};
+            bSimFoco.Visible='on';bPausaFoco.Visible='on';
+        ui.status.Parent=visual;ui.status.Layout.Row=2;ui.status.Layout.Column=1;
+        visual.RowHeight={34,48,'1x'};
+        else
+            tgIn.Visible='on';actions.Visible='on';
+            bSimFoco.Visible='off';bPausaFoco.Visible='off';
+        ui.status.Parent=ga;ui.status.Layout.Row=6;ui.status.Layout.Column=[1 2];
+        visual.RowHeight={34,0,'1x'};
+            barraVisual.ColumnWidth={190,'1x',0,0};
+        end
+        ajustarLayout();
+    end
+
+    function ax=criarEixo(parent)
+        % Margens simetricas deixam a area de desenho centralizada em cada
+        % aba, sem depender da resolucao ou da escala do monitor.
+        gAx=uigridlayout(parent,[1 1]);gAx.Padding=[8 8 8 8];ax=uiaxes(gAx);
+        estilizarEixoDoApp(ax);
+        try
+            ax.Toolbar.Visible='on';
+        catch
+        end
+    end
+
+    function estilizarEixoDoApp(ax)
+        try
+            ax.Color=[.055 .055 .065];ax.XColor=[.88 .88 .90];ax.YColor=[.88 .88 .90];ax.ZColor=[.88 .88 .90];
+            ax.GridColor=[.60 .62 .66];ax.GridAlpha=.27;ax.MinorGridColor=[.35 .37 .40];
+            ax.FontName='Arial';ax.Title.Color=[.93 .93 .95];
+            ax.XLabel.Color=[.88 .88 .90];ax.YLabel.Color=[.88 .88 .90];ax.ZLabel.Color=[.88 .88 .90];
+        catch
+        end
+    end
+
+    function grupo=criarGrupoSubabas(pai)
+        % Faz a subaba preencher a guia principal. Sem este grid, alguns
+        % ambientes deixam o conjunto de subabas pequeno e deslocado para
+        % baixo apos maximizar/redimensionar a janela.
+        gSub=uigridlayout(pai,[1 1]);
+        gSub.Padding=[0 0 0 0];
+        grupo=uitabgroup(gSub);
+    end
+
+    function executarBotao(callback,src,evt)
+        if ~janelaDisponivel() || ~isgraphics(src),return,end
+        try
+            callback(src,evt);
+        catch ME
+            if ~janelaDisponivel(),return,end
+            registrar_erro_simulador(ME,'Callback Stewart');ui.status.Value=ME.message;
+        end
+    end
+    function sim=janelaDisponivel()
+        sim=~fechando && objeto_grafico_ativo(fig) && objeto_grafico_ativo(ui.status);
+    end
+    function quandoExcluir(~,~)
+        fechando=true;encerrarAnimacao();
+    end
+    function fechar(varargin)
+        if fechando,return,end
+        fechando=true;encerrarAnimacao();fechar_janela_segura(fig);
+    end
+end
+
+function [B,P]=geometria(rb,rp,ab,ap)
+aB=[-ab ab 2*pi/3-ab 2*pi/3+ab 4*pi/3-ab 4*pi/3+ab];
+aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
+B=[rb*cos(aB);rb*sin(aB);zeros(1,6)]; P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
+end
+function R=rotZYX(phi,theta,psi)
+R=[cos(psi)*cos(theta),cos(psi)*sin(theta)*sin(phi)-sin(psi)*cos(phi),cos(psi)*sin(theta)*cos(phi)+sin(psi)*sin(phi); sin(psi)*cos(theta),sin(psi)*sin(theta)*sin(phi)+cos(psi)*cos(phi),sin(psi)*sin(theta)*cos(phi)-cos(psi)*sin(phi); -sin(theta),cos(theta)*sin(phi),cos(theta)*cos(phi)];
+end
+function R=referencialPlano(n,x)
+% Constroi {F} a partir de normal e direcao no plano, como no simulador
+% de cadeia aberta: z_F normalizado, x_F projetado e y_F=z_F x x_F.
+n=n(:);x=x(:);
+if norm(n)<1e-10,error('A normal do plano deve ser diferente de zero.');end
+z=n/norm(n);x=x-z*(z.'*x);
+if norm(x)<1e-10,error('A direcao x_F nao pode ser paralela a normal.');end
+x=x/norm(x);y=cross(z,x);y=y/norm(y);x=cross(y,z);R=[x y z];
+end
+function [q,J]=ikStewart(X,d)
+R=rotZYX(X(4),X(5),X(6)); q=zeros(6,1); J=zeros(6,6);
+for i=1:6
+ r=R*d.P(:,i); s=X(1:3)+r-d.B(:,i); comprimento=norm(s);
+ if comprimento<1e-12,error('Configuracao degenerada: a perna %d possui comprimento nulo.',i);end
+ q(i)=comprimento-d.L0(i); u=s/comprimento; J(i,:)=[u.' cross(r,u).'];
+end
+end
+function [s,sd,sdd,jerk]=perfilCompleto(t,T,tipo)
+u=max(0,min(1,t/T));
+switch char(tipo)
+ case 'cubica'
+    s=3*u^2-2*u^3;sd=(6*u-6*u^2)/T;sdd=(6-12*u)/T^2;jerk=-12/T^3;
+ case 'quinta'
+    s=10*u^3-15*u^4+6*u^5;sd=(30*u^2-60*u^3+30*u^4)/T;sdd=(60*u-180*u^2+120*u^3)/T^2;jerk=(60-360*u+360*u^2)/T^3;
+ case 'setima'
+    s=35*u^4-84*u^5+70*u^6-20*u^7;sd=(140*u^3-420*u^4+420*u^5-140*u^6)/T;sdd=(420*u^2-1680*u^3+2100*u^4-840*u^5)/T^2;jerk=(840*u-5040*u^2+8400*u^3-4200*u^4)/T^3;
+ otherwise
+    tb=T/4;a=1/(tb*(T-tb));
+    if t<=tb
+        s=.5*a*t^2;sd=a*t;sdd=a;
+    elseif t<=T-tb
+        s=.5*a*tb^2+a*tb*(t-tb);sd=a*tb;sdd=0;
+    else
+        tt=T-t;s=1-.5*a*tt^2;sd=a*tt;sdd=-a;
+    end
+    jerk=0;
+end
+end
+function D=derivada(Y,t)
+D=zeros(size(Y));
+if numel(t)<2, return; end
+D(:,1)=(Y(:,2)-Y(:,1))/(t(2)-t(1)); D(:,end)=(Y(:,end)-Y(:,end-1))/(t(end)-t(end-1));
+for k=2:numel(t)-1, D(:,k)=(Y(:,k+1)-Y(:,k-1))/(t(k+1)-t(k-1)); end
+end
+function v=vetor(txt,n,nome)
+txt=regexprep(char(txt),'[\[\],;]',' '); v=sscanf(txt,'%f');
+if numel(v)~=n || ~isreal(v) || any(~isfinite(v)), error('%s deve ter %d valores reais finitos.',nome,n); end
+v=v(:);
+end
+function x=num(txt,nome)
+x=str2double(char(txt)); if ~isfinite(x)||x<=0, error('Informe um valor positivo para %s.',nome); end
+end
+function v=velAnima(txt)
+v=sscanf(char(txt),'%fx'); if isempty(v), v=1; end
+end
+function nomes=nomes6(prefix), nomes=arrayfun(@(i)sprintf('%s%d',prefix,i),1:6,'UniformOutput',false); end
+function linhas=fmt(M)
+linhas=cell(size(M,1),1); for i=1:size(M,1), linhas{i}=sprintf('%10.5f  ',M(i,:)); end
+end
+
+function liberarCalculoStewart(fig,bSim,bFoco)
+if ~isgraphics(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
+setappdata(fig,'CalculoEmAndamento',false);botoes={bSim,bFoco};
+for k=1:numel(botoes)
+    if isgraphics(botoes{k}),botoes{k}.Enable='on';end
+end
+end
+
+function e=eulerZYX(R)
+theta=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
+if abs(cos(theta))>1e-10,e=[atan2(R(3,2),R(3,3));theta;atan2(R(2,1),R(1,1))];else,e=[0;theta;atan2(-R(1,2),R(2,2))];end
+end

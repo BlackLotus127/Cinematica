@@ -1,0 +1,230 @@
+SIMULADOR DE ROBOTICA UNIFICADO
+==============================
+
+ABERTURA E ORGANIZACAO
+----------------------
+Mantenha todos os arquivos .m juntos. Entre nessa pasta no MATLAB e execute:
+
+    app_simulador_robotica
+
+A central abre manipuladores sem pulso (3 GL), com pulso (4/6 GL), ou
+Stewart 6-UPS. Atalhos antigos continuam disponiveis, mas a central e o
+ponto de entrada recomendado. O requisito documentado e MATLAB R2019b
+ou mais recente; use os verificadores na instalacao da apresentacao.
+
+Os documentos antigos sairam da raiz dos codigos:
+- docs/PROXIMAS_ETAPAS.md: roteiro ativo e pendencias reais.
+- docs/historico/: auditorias e planejamentos anteriores para consulta.
+
+CONFERENCIA NO MATLAB
+---------------------
+    diagnosticar_compatibilidade
+    verificar_codigo_simulador
+    verificar_simulador_robotica
+    verificar_layout_responsivo
+
+A analise independente de sintaxe/lint dos 53 arquivos passou. Isso nao
+substitui o checkcode ou a execucao MATLAB. A copia atual precisa dessas
+verificacoes e da conferencia visual. Auditoria: docs/AUDITORIA_ESTABILIDADE.md.
+Resultados de versoes anteriores nao validam automaticamente esta versao.
+
+COMO NAVEGAR
+-------------
+- Configure o modelo, plano/trajetoria e celula nas abas da lateral.
+- SIMULAR recalcula; PAUSAR/CONTINUAR preserva o andamento; REINICIAR
+  volta a primeira amostra. A camera pode ser reenquadrada.
+- Foco nos graficos recolhe as entradas; simular, pausar e status ficam
+  acessiveis. Configuracao e graficos restaura a lateral sem apagar dados.
+- Graficos estao agrupados por assunto. Perfil/arranque e Erro/pose
+  possuem subabas para evitar misturar escalas e unidades diferentes.
+- Equacoes, Resumo e Ajuda oferecem assuntos, anterior/proximo e Texto
+  completo. Formulas e valores sao preservados na consulta.
+- Tamanhos pequenos usam rolagem; resolucao, DPI e zoom do navegador
+  importam mais do que as polegadas do monitor.
+
+CAMINHOS E PERFIS
+------------------
+Manipuladores abertos: reta, polilinha, curva interpolada cubica C2,
+polilinha com paradas, arco, circunferencia, elipse e triangulo/quadrado/
+hexagono regulares. Pontos da lista podem ser digitados, importados ou
+selecionados por mouse em {F}; todos devem ter z_F=0.
+
+Spline passa pelos pontos, mas pode ultrapassar os segmentos originais;
+nao impoe parada nem garante jerk continuo. Polilinha com paradas mantem
+os segmentos e zera velocidade/aceleracao cartesianas desejadas nos
+vertices. A amostragem temporal pode nao coincidir com todos os vertices.
+
+Elipse: C e o centro; Pi-C e Pf-C sao semieixos perpendiculares nao nulos.
+Exemplo: C=[0.25 0.05 0], Pi=[0.35 0.05 0], Pf=[0.25 0.10 0].
+Poligonos regulares: C e o centro, Pi o primeiro vertice, Pf e ignorado.
+Fecham com paradas nos vertices. Fechamento de posicao nao garante
+fechamento de orientacao quando os Euler inicial/final sao diferentes.
+
+Caminho e perfil temporal sao independentes. Perfis: cubico, quintico,
+setimo grau e LSPB. N intervalos geram N+1 amostras. Duracao inicial:
+10 s. Duplicar o tempo do mesmo percurso articular reduz dq pela metade
+e ddq a um quarto; nao elimina singularidades ou certifica atuadores.
+
+REFERENCIAIS E RRR COM PULSO
+----------------------------
+Robo: {W}->{0}->{1}->{2}->{3}->TCP. Plano: {W}->{0}->{F}.
+Euler ZYX: R=Rz(yaw)*Ry(pitch)*Rx(roll).
+3 GL controlam posicao; 4 GL possuem orientacao axial limitada.
+O pulso RRR continua XYX. O padrao e l_p=0.06 m e l_e=0.08 m.
+O antigo total de 0.20 m fazia o centro do pulso entrar no vazio interno
+do braco no caminho demonstrativo. Comprimentos continuam editaveis.
+
+Com pulso, a IK escolhe a solucao proxima da postura anterior e respeita
+limites. Os seletores ombro/cotovelo estao disponiveis no RRR sem e com pulso.
+Automatico avalia trajetorias completas em ramos permitidos e refina
+amostragem quando indicado; escolhas explicitas impoem o ramo.
+Orientacao com pulso usa a menor rotacao entre as poses Euler dos extremos.
+Inviabilidade ou salto articular excessivo reprova a amostra e mantem a
+pose anterior. A trilha magenta e interrompida nas amostras invalidas.
+
+LEITURA DOS RESULTADOS
+----------------------
+Diferencas da ordem de 1e-16 m sao arredondamento numerico, nao erro
+fisico significativo. A mensagem TCP coincide usa tolerancia de 1e-9 m,
+sem ocultar o valor ou aprovar indices invalidos. Singularidade exibe JL
+em 3 GL e o Jacobiano completo com pulso; vermelho marca amostras abaixo
+do limiar, nao prova de aplicacao de DLS.
+
+No modo com pulso, dados angulares do braco e TCP sao calculados
+separadamente: movimento do pulso nao gira automaticamente todos os elos.
+Massas/centros de massa nao constituem dinamica de torques ou motores.
+Aprovacao cinematica e amostrada: nao verifica colisoes, nao certifica
+limites fisicos de velocidade/aceleracao nem viabilidade entre amostras.
+
+Atualize todos os .m ao baixar nova versao. Configuracoes .mat antigas
+preservam campos e tempos anteriores; confira os valores antes de simular.
+
+ESPACO DE TRABALHO: TODOS OS MODELOS
+------------------------------------
+Os cinco manipuladores, sem e com pulso, usam a mesma janela: casca 3D,
+plano XY/XZ/YZ selecionavel, corte central 2D ou projecao 2D, controles
+para casca/amostras/robo e reenquadramento. O pulso e fixo no valor de
+entrada quando ativado; a postura desenhada pertence ao mesmo corte.
+
+Formatos geometricos, quando limites e offsets permitem:
+- PPP: caixa cartesiana.
+- Cilindrico RPP: cilindro ou setor anular, com limites de altura/raio.
+- Esferico RRP: casca esferica com limites radiais.
+- SCARA: cilindro anular, preservando o vazio interno.
+- Antropomorfico RRR: casca esferica nominal com vazio interno.
+
+Nos demais casos, a envoltoria e amostrada e identificada como aproximada.
+As superficies analiticas sao desenhadas com malhas discretizadas. Corte
+2D intersecta a malha no plano escolhido; projecao projeta os triangulos,
+sem substituir a geometria por um contorno convexo que preencha vazios.
+Amostras opcionais em cortes sao uma faixa proxima do plano, nao a secao
+exata. O robo/trajectoria so e projetado na vista 2D em modo Projecao.
+
+A Stewart usa uma envoltoria LOCAL amostrada de posicoes do TCP com
+orientacao inicial fixa, atuadores dentro dos limites e condicao aceitavel.
+Nao e uma esfera nem o workspace completo 6D. A excentricidade e recuada
+antes de verificar os comprimentos das pernas. A mesma janela mostra
+base, plataforma, pernas e trajetoria; a trajetoria pode variar orientacao.
+
+PLANO NA ANIMACAO E REFERENCIAIS
+--------------------------------
+O desenho do plano usa todos os pontos amostrados do caminho e e recortado
+na caixa da celula W. Seus vertices entram no enquadramento da camera,
+e a borda tracejada e desenhada como linha fechada separada. O mesmo
+poligono e projetado em 2D. Somente o desenho e recortado: trajetorias
+fora da celula continuam reprovadas e visiveis como tal.
+
+O seletor acima dos graficos permite mostrar {0}, {1}, {2} e {3} (padrao),
+ou somente {0}/{3}, durante movimento ou pausa. Nao altera FK/IK ou
+trajetoria. Nao foram acrescentados eixos internos ao pulso.
+
+ATUALIZACAO E VALIDACAO
+-----------------------
+Atualize todos os .m, incluindo poligono_plano_celula.m,
+superficies_workspace.m, corte_malha_workspace.m e visualizar_workspace.m.
+As novas regressoes conferem plano na celula, cortes de malha e formatos
+proprios de cada arquitetura. A execucao MATLAB dos testes e a conferencia
+visual desta revisao continuam pendentes. Consulte docs/PROXIMAS_ETAPAS.md.
+
+DIMENSOES DE REFERENCIA E RAMOS RRR
+----------------------------------
+O padrao RRR usa l=[0.1625 0.425 0.3922] m, valores verificados na
+descricao oficial UR5e. Nosso pulso XYX e nossa geometria sao didaticos:
+nao se trata de uma replica do UR5e e nao se importaram massas/limites
+industriais para outro modelo. Consulte docs/REFERENCIAS_DIMENSIONAIS.md.
+O novo arquivo referencia_dimensional_rrr.m deve acompanhar o pacote.
+
+Ombro e cotovelo podem ser escolhidos no RRR 3/6 GL. Automatico continua
+disponivel. Em escolha explicita, o solver nao troca para outro ramo para
+aprovar a tarefa. Um ramo pode nao executar um caminho especifico dentro
+dos limites; a amostra e entao reprovada. Com offsets, as denominacoes
+seguem a classificacao nominal. O controle continua por SIMULAR. Arquivos MAT antigos agora tem os ramos
+selecionados respeitados tambem em 6 GL; escolha Automatico se desejar
+retomar a selecao por proximidade.
+
+As dimensoes dos demais modelos ainda nao foram atribuidas a fabricantes:
+os sites oficiais estao bloqueados na rede deste ambiente. Nao confunda
+os parametros didaticos existentes com valores de datasheet verificado.
+A validacao MATLAB desta revisao permanece pendente.
+
+ESTABILIDADE E LEITURA DE ERROS
+-------------------------------
+As janelas aparecem somente apos construir a interface completa.
+O teste verificar_layout_responsivo nao cria janelas por padrao.
+A opcao verificar_layout_responsivo(true) testa somente uma figura minima
+oculta com eixos e rolagem; nao abre apps, nao simula e nao cria timers.
+A aparencia dos aplicativos exige conferencia manual no MATLAB.
+
+Se houver erro, o relatorio integral fica na Command Window e em:
+    fullfile(fileparts(which('registrar_erro_simulador')),'robotica_ultimo_erro.txt')
+Para ler sem abrir o simulador:
+    type(fullfile(fileparts(which('registrar_erro_simulador')),'robotica_ultimo_erro.txt'))
+
+Nao misture arquivos de varias versoes. Feche as janelas antes de trocar
+ou apagar pastas. Reinicie a sessao se ainda houver callbacks de uma
+pasta antiga inacessivel. Use uma copia completa para esta auditoria.
+
+SUPERFICIES ESPACIAIS
+--------------------
+No seletor Tipo de tarefa escolha Sobre superficie. Na aba Superficies,
+selecione esfera, calota, elipsoide, toroide ou livre e configure os parametros.
+No plano habilita exclusivamente o seletor Percurso no plano, nas duas
+familias. A Stewart tambem aceita lista de pontos por tabela ou mouse.
+As mesmas geometrias estao integradas nas cadeias abertas e na Stewart.
+Leia docs/SUPERFICIES.md para unidades, formulas, exemplos e limites.
+A curva sobre a superficie e uma tarefa 3D, distinta da casca do workspace.
+Pi/Pf/C planares nao determinam essa curva; orientacao do TCP segue os
+campos Euler existentes, sem alinhamento automatico com a normal.
+O novo verificar_superficies faz parte da verificacao global. A versao
+completa deve ser atualizada; nao substitua apenas o arquivo da interface.
+
+ASSISTENCIA (nas duas interfaces)
+- Aba separada, criada sob demanda. Ajuste de duracao preserva o percurso.
+- Limites opcionais por junta: rad/s, rad/s^2 ou m/s, m/s^2; [] desabilita.
+- Analisar e propor apresenta a mudanca antes de aplicar; original restauravel.
+- Comparacao inclui o pedido anterior; animacao mantem legenda compacta.
+- Tempo do formulario permanece solicitado; Resumo mostra tempo efetivo.
+- Atualize a pasta completa. Documentacao: docs/ASSISTENCIA_PLANEJAMENTO.md.
+- MATLAB/GUI nao foram executados neste ambiente.
+
+VERSAO E TELAS
+- Base minima: MATLAB R2019b, condicionada aos recursos do diagnostico.
+- Nao ha garantia para qualquer versao; confira diagnosticar_compatibilidade.
+- Janelas iniciam limitadas, sem maximizacao automatica. Pode maximizar manualmente.
+- Workspace ate 1050 x 700 pixels reportados; vistas se empilham em janela estreita.
+- Polegadas nao definem area util; DPI/zoom e navegador precisam de conferencia.
+- Detalhes e limites: docs/COMPATIBILIDADE_TELAS.md.
+
+REVISAO DE CALCULOS E AVISOS (25/11/2026)
+- Avisos globais persistem durante animacao/pausa/fim e acompanham a exportacao.
+- Menor rotacao SO3 por padrao; Euler com voltas explicitas na Assistencia.
+- Limite de recursos: 3200 intervalos abertos, 2000 amostras Stewart.
+- Ver docs/AUDITORIA_CALCULOS_E_AVISOS.md para escopo teorico e testes pendentes.
+
+AUDITORIA CONSOLIDADA E TESTE DE ACEITACAO
+-----------------------------------------
+Estado atual: docs/AUDITORIA_CONSOLIDADA.md.
+Roteiro automatico e manual: docs/ROTEIRO_TESTE_COMPLETO.md.
+A ultima saida enviada pela usuaria confirma checkcode e suite numerica
+completos aprovados. Inspecao visual da copia de uso permanece necessaria.
+Esta auditoria nao alterou formulas ou criterios para obter aprovacao.

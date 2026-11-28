@@ -1,0 +1,135 @@
+function verificar_stewart
+% VERIFICAR_STEWART - verificacao numerica basica da plataforma 6-UPS.
+% Nao abre a interface. Confere geometria, IK, Jacobiano e limites do
+% exemplo padrao usado por app_stewart.
+
+[B,P]=geometriaPadrao(.40,.24,deg2rad(20),deg2rad(10));
+par=struct('B',B,'P',P,'L0',zeros(6,1));
+X=[-.08;-.064;.416;0;0;0];
+q=funcoes_stewart('inversa',X,par);
+J=funcoes_stewart('jacobiano',X,par);
+
+assert(all(isfinite(q)) && all(q>0),'A IK produziu comprimento de perna invalido.');
+assert(isequal(size(J),[6 6]) && all(isfinite(J(:))),'Jacobiano Stewart invalido.');
+assert(norm(J(1:3,1:3),'fro')>0,'Jacobiano sem parte linear.');
+assert(abs(det(J))>1e-9,'Geometria padrao esta singular na pose inicial.');
+[ok,q2,J2]=funcoes_stewart('valido',X,par,.28*ones(6,1),.72*ones(6,1));
+assert(ok && norm(q-q2)<1e-12 && norm(J-J2,'fro')<1e-12,...
+    'A pose padrao nao respeita os limites ou IK/Jacobiano divergem.');
+
+% A orientacao ZYX deve produzir comprimentos finitos e positivos.
+Xrot=[0;0;.464;.08;-.06;.10];
+qrot=funcoes_stewart('inversa',Xrot,par);
+assert(all(isfinite(qrot)) && all(qrot>0),'Pose orientada gerou perna invalida.');
+
+% Plano horizontal padrão: Pi, Pf e C pertencem ao plano z=0 de {F};
+% O_F desloca a trajetória para z=0.416 m no referencial da base.
+OF=[0;0;.416]; Pi=[-.08;-.064;0]; Pf=[.096;.08;0]; C=[0;.144;0];
+assert(abs(Pi(3))<eps && abs(Pf(3))<eps && abs(C(3))<eps,...
+    'Os pontos de planejamento não pertencem ao plano padrão.');
+for s=linspace(0,1,31)
+    p=OF+(1-s)*Pi+s*Pf;
+    Xtraj=[p; s*[.08;-.06;.10]];
+    [ok,qtraj,Jtraj]=funcoes_stewart('valido',Xtraj,par,.28*ones(6,1),.72*ones(6,1));
+    assert(cond(Jtraj)<1e4,'Reta padrao Stewart aproximou-se excessivamente da singularidade.');
+    assert(ok && all(isfinite(qtraj)),...
+        'A reta padrão possui uma amostra fora dos limites dos atuadores.');
+end
+conferirOrientacaoEspecial();
+conferirCorteWorkspace(par);
+conferirRecuperacaoIndependente(par);
+conferirCatalogoPlanarStewart(par);
+fprintf('[OK] Stewart 6-UPS: IK, Jacobiano, limites, plano e trajetória padrão validados.\n');
+end
+
+function conferirCorteWorkspace(par)
+% Audita o mesmo corte translacional que a janela de espaco de trabalho
+% exibe: orientacao fixa e validacao por limites/condicionamento de J.
+% Basta haver poses validas; poses fora dos limites nao fazem parte da nuvem.
+xs=linspace(-.22,.22,5);ys=linspace(-.22,.22,5);zs=linspace(.35,.72,5);
+nValidas=0;
+for ix=1:numel(xs)
+    for iy=1:numel(ys)
+        for iz=1:numel(zs)
+            X=[xs(ix);ys(iy);zs(iz);0;0;0];
+            [ok,q,J]=funcoes_stewart('valido',X,par,.28*ones(6,1),.72*ones(6,1));
+            assert(all(isfinite(q)) && all(isfinite(J(:))),...
+                'Workspace Stewart: IK ou Jacobiano invalido em uma pose amostrada.');
+            nValidas=nValidas+ok;
+        end
+    end
+end
+assert(nValidas>0,'Workspace Stewart: nenhuma pose valida no corte padrao.');
+fprintf('[OK] Espaco de trabalho Stewart: corte translacional e projecoes possuem %d poses validas na malha de auditoria.\n',nValidas);
+end
+
+function [B,P]=geometriaPadrao(rb,rp,ab,ap)
+aB=[-ab ab 2*pi/3-ab 2*pi/3+ab 4*pi/3-ab 4*pi/3+ab];
+aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
+B=[rb*cos(aB);rb*sin(aB);zeros(1,6)];
+P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
+end
+
+function conferirRecuperacaoIndependente(par)
+% Recupera a pose a partir das pernas, nunca com a pose alvo como semente.
+palpite=[-.077;-.066;.420;.005;-.004;.003];
+eTCP=[.012;-.006;.008];
+RW=funcoes_stewart('rotacao',.10,-.20,.30);OW=[.20;-.10;.05];
+for s=linspace(0,1,151)
+    alvo=[-.08+.176*s;-.064+.144*s;.416;.08*s;-.06*s;.10*s];
+    R=funcoes_stewart('rotacao',alvo(4),alvo(5),alvo(6));
+    plataforma=alvo;plataforma(1:3)=alvo(1:3)-R*eTCP;
+    q=funcoes_stewart('inversa',plataforma,par);
+    [recuperada,info]=resolver_direta_stewart(q,palpite,par,1e-10,.01);
+    assert(info.convergiu && info.residuo<=1e-10,'Direta local Stewart nao convergiu.');
+    Rdir=funcoes_stewart('rotacao',recuperada(4),recuperada(5),recuperada(6));
+    tcpW=RW*(recuperada(1:3)+Rdir*eTCP)+OW;
+    assert(norm(tcpW-(RW*alvo(1:3)+OW))<2e-7,...
+        'Comparacao Stewart usou centro da plataforma ou referencial errado.');
+    assert(norm(Rdir-R,'fro')<2e-6,'Direta recuperou orientacao incorreta.');
+    palpite=recuperada;
+end
+[~,falha]=resolver_direta_stewart(-ones(6,1),palpite,par,1e-10,.01,3);
+assert(~falha.convergiu && falha.residuo>1e-10,...
+    'Passo pequeno ou fim de iteracoes nao podem certificar convergencia.');
+fprintf('[OK] Direta Stewart independente: semente anterior, TCP excentrico, base movida e rejeicao sem convergencia.\n');
+end
+
+function conferirCatalogoPlanarStewart(par)
+catalogo=catalogo_trajetorias();Pi=[.04;0;0];Pf=[0;.03;0];C=[0;0;0];pontos=[Pi [.02;.025;0] Pf];
+RF=[cos(.25) 0 sin(.25);0 1 0;-sin(.25) 0 cos(.25)];OF=[0;0;.416];e=[.01;-.005;.007];
+for i=1:numel(catalogo.plano.valores)
+    tipo=catalogo.plano.valores{i};palpite=[];
+    for s=linspace(0,1,9)
+        [p,dp,ddp]=caminho_plano(tipo,Pi,Pf,C,s,pontos);
+        assert(abs(p(3))<1e-12 && all(isfinite([p;dp;ddp])),'Percurso planar saiu do plano ou gerou derivadas invalidas.');
+        alvo=OF+RF*p;X=[alvo-e;0;0;0];
+        [ok,q,~]=funcoes_stewart('valido',X,par,.28*ones(6,1),.72*ones(6,1));
+        assert(ok,'Percurso de teste do catalogo fora do alcance da Stewart.');
+        if isempty(palpite),palpite=X+[.003;-.002;.002;.003;-.002;.001];end
+        [recuperada,info]=resolver_direta_stewart(q,palpite,par,1e-10,.01);
+        R=funcoes_stewart('rotacao',recuperada(4),recuperada(5),recuperada(6));
+        assert(info.convergiu && norm(recuperada(1:3)+R*e-alvo)<1e-7,'Stewart nao recuperou o TCP no percurso do catalogo.');
+        palpite=recuperada;
+    end
+end
+fprintf('[OK] Stewart: catalogo planar completo, plano inclinado, TCP excentrico e direta independente.\n');
+end
+
+function conferirOrientacaoEspecial()
+Ri=funcoes_stewart('rotacao',0,0,179*pi/180);Rf=funcoes_stewart('rotacao',0,0,-179*pi/180);
+for s=linspace(0,1,21)
+    [R,w,a]=interpolar_orientacao(Ri,Rf,s);
+    assert(abs(norm(w)-2*pi/180)<1e-12 && norm(a)==0 && abs(det(R)-1)<1e-12,'SO3 tomou volta longa artificial.');
+end
+R=interpolar_orientacao(Ri,Rf,1);assert(norm(R-Rf,'fro')<1e-12,'Orientacao final SO3 incorreta.');
+[~,w,a]=interpolar_orientacao(zeros(3,1),[0;0;4*pi],.5,'euler_zyx');
+assert(abs(w(3)-4*pi)<1e-12 && norm(a)==0,'Voltas Euler explicitas foram apagadas.');
+e0=[.2;-.4;.7];ef=[-.1;.5;1.1];u=.4;h=1e-6;
+[~,~,a]=interpolar_orientacao(e0,ef,u,'euler_zyx');
+[~,wp]=interpolar_orientacao(e0,ef,u+h,'euler_zyx');[~,wm]=interpolar_orientacao(e0,ef,u-h,'euler_zyx');
+assert(norm(a-(wp-wm)/(2*h))<1e-8,'Aceleracao angular Euler esqueceu a derivada da matriz E.');
+[R,~,~]=interpolar_orientacao(eye(3),funcoes_stewart('rotacao',pi,0,0),1);
+assert(norm(R-funcoes_stewart('rotacao',pi,0,0),'fro')<1e-12,'SO3 falhou em meia volta.');
+fprintf('[OK] Orientacao: corte +/-pi, meia volta, voltas explicitas e aceleracao angular.\n');
+end

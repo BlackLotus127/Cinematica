@@ -1,0 +1,91 @@
+
+scara — juntas RRP
+M:
+   0.9222   0.2909        0
+   0.2909   0.1195        0
+        0        0   0.8000
+h:
+   2.1730e-03
+   2.8973e-03
+            0
+G:
+        0
+        0
+  -7.8480
+Esforcos: R em N*m; P em N, na ordem das juntas:
+   0.152565
+   0.055894
+  -7.928000
+
+esferico — juntas RRP
+M:
+   3.5525e-02   4.8866e-19  -2.5357e-18
+   3.7419e-19   9.3420e-02  -1.0509e-17
+  -2.5357e-18  -1.0509e-17   8.0000e-01
+h:
+  -3.3289e-04
+  -3.6693e-03
+  -4.1129e-03
+G:
+        0
+  -0.9780
+   7.2285
+Esforcos: R em N*m; P em N, na ordem das juntas:
+   3.2196e-03
+  -9.6295e-01
+   7.1444e+00
+
+cilindrico — juntas RPP
+M:
+   0.1054        0  -0.0000
+        0   2.3000   0.0000
+  -0.0000   0.0000   0.8000
+h:
+   0.005120
+          0
+  -0.010240
+G:
+         0
+   22.5630
+    0.0000
+Esforcos: R em N*m; P em N, na ordem das juntas:
+   1.5662e-02
+   2.3023e+01
+  -9.0240e-02
+
+antropomorfico — juntas RRR
+M:
+   2.6901e-01   1.9485e-17   2.3596e-18
+   1.9344e-17   3.1472e-01   7.0261e-02
+   2.3313e-18   7.0261e-02   2.2800e-02
+h:
+   3.9859e-03
+   4.6694e-03
+   1.3312e-03
+G:
+        0
+   6.6057
+   1.0036
+Esforcos: R em N*m; P em N, na ordem das juntas:
+   0.030887
+   6.666257
+   1.016695
+
+cartesiano — juntas PPP
+M:
+   4.3000e+00   1.4083e-16   4.8986e-17
+   1.4083e-16   2.3000e+00  -4.8986e-17
+   4.8986e-17  -4.8986e-17   8.0000e-01
+h:
+   0
+   0
+   0
+G:
+        0
+        0
+   7.8480
+Esforcos: R em N*m; P em N, na ordem das juntas:
+   0.4300
+   0.4600
+   7.7680
+DEMONSTRACAO_MANIPULADORES_APROVADA

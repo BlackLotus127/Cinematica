@@ -1,0 +1,41 @@
+scara: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
+esferico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
+cilindrico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
+antropomorfico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
+cartesiano: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
+Referencias analiticas das cinco geometrias e dinamica cartesiana: OK
+DH arbitraria com offsets/sinais e rejeicao de dados invalidos: OK
+TODOS_OS_MANIPULADORES_APROVADOS
+Livro 4.1: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.2: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.3: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.4: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Livro 4.5: DH versus equacoes impressas, 10 conjuntos de valores: OK
+Inercia com gravidade nula e queda livre cartesiana: OK
+Cilindrico RPP padrao e PRP explicito do cap. 1 (20 estados adicionais): OK
+Livro 4.10: forca/momento equivalentes, ponto e superposicao: OK
+Inconsistencia impressa do exemplo 4.8 documentada; referencia 4.11 preservada.
+REVISAO_NUMERICA_DOS_LIVROS_APROVADA
+Cap. 2, eqs. 2.52-2.53, e derivadas do cap. 4: 20 casos OK
+Cap. 2, exemplos 2.16, 2.17 e 2.19: OK
+Cap. 2, eq. 2.60: offset d2 e dinamica independente, 20 casos OK
+Cap. 2, tabela 2.3: posicoes/orientacoes do exemplo 2.24 e dinamica: OK
+CAPITULO_2_APROVADO
+Cilindrico RPP: 25 casos, Newton-Euler, atrito, cargas e direta/inversa: OK
+Cilindrico PRP: 25 casos, Newton-Euler, atrito, cargas e direta/inversa: OK
+Ordens de coordenadas e massas transportadas conferidas; padrao RPP restaurado.
+CILINDRICOS_APROVADOS
+scara: Qdis, potencia dissipada, Newton-Euler e direta/inversa (10 casos): OK
+esferico: Qdis, potencia dissipada, Newton-Euler e direta/inversa (10 casos): OK
+cilindrico: Qdis, potencia dissipada, Newton-Euler e direta/inversa (10 casos): OK
+antropomorfico: Qdis, potencia dissipada, Newton-Euler e direta/inversa (10 casos): OK
+cartesiano: Qdis, potencia dissipada, Newton-Euler e direta/inversa (10 casos): OK
+Atrito estatico: equilibrio nao nulo, limite Fs e ausencia de escolha arbitraria: OK
+Restricoes: 10 casos centripetos, reacao ideal, Qdis e estados inconsistentes: OK
+NOTAS_DINAMICA_NUMERICAS_APROVADAS
+Equilibrio estatico simetrico e forca analitica: OK
+M positiva, Newton-Euler, termos e KKT (18 x 18): OK
+Jacobiano/derivada por diferencas finitas, gradiente P e potencia: OK
+20 estados adicionais: dinamica direta/inversa e referencia: OK
+Entradas invalidas, cursos e singularidades: OK
+STEWART_DINAMICA_APROVADA

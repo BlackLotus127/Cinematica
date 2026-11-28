@@ -1,0 +1,24 @@
+function referencia=referencia_dimensional_rrr()
+% REFERENCIA_DIMENSIONAL_RRR Escala verificada na descricao oficial UR5e.
+% Nao reproduz o UR5e: offsets, eixos do pulso e limites seguem o modelo
+% didatico. Nao atribui massas/inercia ou limites industriais nao validados.
+referencia.nome='UR5e — referencia dimensional simplificada';
+referencia.comprimentos=[.1625;.425;.3922];
+% Tabela DH do PDF fornecido (UR5e/UR7e, paginas PDF 6-7).
+% Metadados para consulta: nao substituem a FK didatica nem seus limites.
+referencia.dhA=[0;-.425;-.3922;0;0;0];
+referencia.dhD=[.1625;0;0;.1333;.0997;.0996];
+referencia.dhAlpha=[pi/2;0;0;pi/2;-pi/2;0];
+referencia.alcanceUR5e=.850;
+referencia.velocidadeMaxUR5e=pi;
+referencia.cursoUR5e=2*pi;
+referencia.documentoManual='docs/99404_UR5e_User_Manual_en_Global.pdf';
+referencia.documentoDH='docs/Universal Robots - Parâmetros DH para cálculos de cinemática e dinâmica.pdf';
+
+referencia.fonte='https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/blob/0eb1a861f7772fceb38510d90fa2f98ec668070c/config/ur5e/default_kinematics.yaml';
+referencia.aviso='Dimensoes de referencia, nao uma replica: pulso XYX, offsets e limites sao didaticos.';
+p=[.35;0;.35];l=referencia.comprimentos;r=hypot(p(1),p(2));u=l(1)-p(3);
+q3=acos((r^2+u^2-l(2)^2-l(3)^2)/(2*l(2)*l(3)));
+q2=atan2(u,r)-atan2(l(3)*sin(q3),l(2)+l(3)*cos(q3));
+referencia.semente=[0;q2;q3];
+end

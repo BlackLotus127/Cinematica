@@ -1,0 +1,12 @@
+scara 4 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+esferico 4 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+cilindrico 4 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+antropomorfico 4 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+cartesiano 4 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+scara 6 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+esferico 6 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+cilindrico 6 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+antropomorfico 6 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+cartesiano 6 GL: orientacao, 12 casos fisicos, Newton-Euler, energia, cargas e direta/inversa: OK
+Regressao 3 GL, limite de punho sem massa e adaptador 6 GL: OK
+SEIS_GDL_APROVADOS

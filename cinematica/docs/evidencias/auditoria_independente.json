@@ -1,0 +1,95 @@
+{
+  "limite": "Conferencia independente; nao substitui MATLAB/checkcode/teste visual.",
+  "arquivos_m_cobertos_pelo_checkcode": 53,
+  "contratos_literais_de_fonte": 34,
+  "contratos_inicializacao_e_teste_oculto": true,
+  "rpr": {
+    "casos": 1000,
+    "maior_diferenca_derivada_emenda": 1.0909309538065169e-07
+  },
+  "rrr_offsets": {
+    "casos": 200,
+    "erro_composicao": 2.237726045655905e-16,
+    "erro_jacobiano": 2.6760926807867236e-10
+  },
+  "stewart_referencia": {
+    "poses": 101,
+    "erro_tcp": 1.4616710421833534e-15,
+    "metodo": "SciPy independente; nao executa DLS MATLAB"
+  },
+  "ppp_frames_referencia": true,
+  "agendamento_visual_referencia": {
+    "amostras_calculadas": 3201,
+    "quadros_referencia": 200,
+    "primeira_falha_e_final_preservados": true,
+    "pausa_retomada": true,
+    "limite": "Referencia Python; nao e benchmark MATLAB."
+  },
+  "superficies_referencia": {
+    "casos_derivadas_analiticas": 300,
+    "maior_diferenca_simbolica": 4.070144838902081e-15,
+    "derivadas_livres_bordas": true,
+    "limite": "Expressoes extraidas e referencia SymPy/NumPy; nao executa MATLAB ou GUI."
+  },
+  "rrr3_euler_continuidade_referencia": {
+    "casos": {
+      "45_graus": {
+        "passo_maximo_antes_graus": 180.0,
+        "passo_maximo_depois_graus": 2.6590260454905357,
+        "erro_tcp_referencia_m": 4.934426949698985e-16,
+        "primeira_reprovacao_ramo_imposto_indice_1based": 76
+      },
+      "45_radianos": {
+        "passo_maximo_antes_graus": 180.0,
+        "passo_maximo_depois_graus": 2.984501332222477,
+        "erro_tcp_referencia_m": 4.941739743737033e-16,
+        "primeira_reprovacao_ramo_imposto_indice_1based": 63
+      }
+    },
+    "limite": "Referencia geometrica independente; nao executa solver ou interface MATLAB."
+  },
+  "separacao_plano_superficie_fonte": {
+    "percursos_planares": 12,
+    "superficies": 5,
+    "catalogos_disjuntos": true,
+    "limite": "Conferencia de fonte; a interface e os testes MATLAB novos nao foram executados aqui."
+  },
+  "assistencia_referencia": {
+    "dilatacoes_temporais": 500,
+    "limites_e_regra_cadeia": true,
+    "integracao_fonte": true,
+    "limite": "Referencia Python e contratos de fonte; nao executa MATLAB, busca de IK ou GUI."
+  },
+  "escalas_dimensionais_referencia": {
+    "casos": 4,
+    "pontos_por_caso": 201,
+    "passo_maximo_referencia": 0.008600793762693737,
+    "limite": "Referencia geometrica Python; cursos didaticos, nao certificacao industrial."
+  },
+  "janelas_resolucao_referencia": {
+    "casos_geometricos": 450,
+    "escalas": [
+      1,
+      1.25,
+      1.5,
+      2,
+      3
+    ],
+    "sem_maximizacao_automatica": true,
+    "limite": "Simulacao geometrica Python e contratos de fonte; nao executa MATLAB/renderer, nao mede DPI ou viewport real."
+  },
+  "arquiteturas_3gl_referencia": {
+    "casos": 800,
+    "erro_jacobiano": 4.490665617140621e-10,
+    "erro_aceleracao": 2.064667352641436e-07,
+    "limite": "Referencias geometricas Python com contratos de formulas da fonte; nao executa planejadores MATLAB."
+  },
+  "orientacao_e_avisos_referencia": {
+    "rotacoes_so3": 200,
+    "erro_angular": 2.779558466663168e-10,
+    "corte_pi_graus": 2,
+    "aceleracao_euler": true,
+    "avisos_persistentes_fonte": true,
+    "limite": "Referencia SciPy e contratos de fonte; nao executa GUI ou timers MATLAB."
+  }
+}

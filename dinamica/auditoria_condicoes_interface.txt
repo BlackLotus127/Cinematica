@@ -1,0 +1,17 @@
+Painel scara: adaptador versus motor e referencia independente: OK
+Painel esferico: adaptador versus motor e referencia independente: OK
+Painel cilindrico: adaptador versus motor e referencia independente: OK
+Painel antropomorfico: adaptador versus motor e referencia independente: OK
+Painel cartesiano: adaptador versus motor e referencia independente: OK
+RPP/PRP, validacao de entradas e exportacao MAT numerica: OK
+Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
+Painel livro 4.1: gabarito, atrito, Qdis e cargas na ponta/primeiro corpo: OK
+Painel livro 4.2: gabarito, atrito, Qdis e cargas na ponta/primeiro corpo: OK
+Painel livro 4.3: gabarito, atrito, Qdis e cargas na ponta/primeiro corpo: OK
+Painel livro 4.4: gabarito, atrito, Qdis e cargas na ponta/primeiro corpo: OK
+Painel livro 4.5: gabarito, atrito, Qdis e cargas na ponta/primeiro corpo: OK
+ADAPTADOR_DA_INTERFACE_APROVADO
+Janela: abas, edicao, invalidacao, erros, cinco familias e RPP/PRP: OK
+Redimensionamento e INTERFACE_GRAFICA_APROVADA
+Interface Stewart: inversa/direta, edicao, invalidacao, abas e MAT: OK
+STEWART_INTERFACE_APROVADA

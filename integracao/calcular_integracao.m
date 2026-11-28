@@ -3,11 +3,13 @@ function resultado=calcular_integracao(pacote,f,indices,continuar)
 if nargin<3 || isempty(indices),indices=1:numel(pacote.origem.t);end
 if nargin<4,continuar=@()true;end
 out=pacote.origem;N=numel(out.t);
-assert(isnumeric(indices)&&isvector(indices)&&all(isfinite(indices))&&all(indices==fix(indices))&&all(indices>=1&indices<=N),'Indices de amostras invalidos.');
+assert(any(strcmp(pacote.familia,{'serial','stewart'})),'Familia integrada desconhecida.');
+assert(isnumeric(indices)&&isreal(indices)&&isvector(indices)&&all(isfinite(indices))&&all(indices==fix(indices))&&all(indices>=1&indices<=N),'Indices de amostras invalidos.');
 for campo={'gravidade','forcaW','momentoW'}
  v=f.(campo{1});assert(isnumeric(v)&&isreal(v)&&numel(v)==3&&all(isfinite(v(:))),'Vetor fisico deve ter tres valores reais finitos.');
 end
-assert(numel(f.Qdis)==6 || (strcmp(pacote.familia,'serial')&&numel(f.Qdis)==size(out.q,1)),'Qdis incompativel.');
+nEstado=6;if strcmp(pacote.familia,'serial'),nEstado=size(out.q,1);end
+assert(isnumeric(f.Qdis)&&isreal(f.Qdis)&&numel(f.Qdis)==nEstado&&all(isfinite(f.Qdis(:))),'Qdis deve ter um valor real finito por coordenada.');
 L=numel(indices);esforcos=zeros(6,L);M=zeros(6,6,L);C=M;
 termos=zeros(6,7,L);energia=zeros(2,L);erroGeometria=zeros(2,L);
 estados=zeros(6,3,L);detalhes=cell(1,L);
@@ -16,6 +18,7 @@ if strcmp(pacote.familia,'serial')
  cargas=struct('elo',n,'ponto',r.ferramenta(1:3,4),'forca',f.forcaW(:),'momento',f.momentoW(:));
 else
  n=6;d=out.d;p=parametros_stewart();p.base=d.B;p.plataforma=d.P;
+ assert(numel(f.massas)==1&&isequal(size(f.cm),[3 1])&&isequal(size(f.inercias),[3 3]),'Stewart requer massa, CM e tensor de uma plataforma.');
  p.massa=f.massas(1);p.cm=f.cm(:,1);p.inercia=f.inercias(:,:,1);
  p.gravidade=d.RW0.'*f.gravidade(:);p.b=diag(f.B);p.k=zeros(6,1);p.l0=zeros(6,1);
  p.comprimento_min=d.L0(:)+d.qmin(:);p.comprimento_max=d.L0(:)+d.qmax(:);
@@ -53,8 +56,14 @@ for j=1:L
    z=complex(q(4:6));z(a)=z(a)+1i*h;[~,Ez]=rotacao_integrada(z);dE=dE+imag(Ez)/h*dq(a+3);
   end
   ddq=[out.ddTwist(1:3,k)-cross(alpha,re)-cross(w,cross(w,re));E\(alpha-dE*dq(4:6))];
-  geom=nucleo_stewart(p,q);erroGeometria(1,j)=max(abs(geom.comprimentos-(d.L0(:)+out.Q(:,k))));
-  erroGeometria(2,j)=norm(R-out.Tbp(1:3,1:3,k),'fro');
+  geom=nucleo_stewart(p,q);
+  erroGeometria(1,j)=max([max(abs(geom.comprimentos-(d.L0(:)+out.Q(:,k)))),...
+   norm(q(1:3)-out.Tbp(1:3,4,k)),norm(q(1:3)+re-out.Tbtcp(1:3,4,k))]);
+  erroGeometria(2,j)=max(norm(R-out.Tbp(1:3,1:3,k),'fro'),norm(R-out.Tbtcp(1:3,1:3,k),'fro'));
+  if isfield(out,'B_W')
+   baseW=bsxfun(@plus,d.RW0*d.B,d.OW0(:));
+   erroGeometria(1,j)=max(erroGeometria(1,j),max(abs(baseW(:)-out.B_W(:))));
+  end
   assert(all(erroGeometria(:,j)<1e-8),'integracao:Geometria','Geometria Stewart diverge da cinematica.');
   s=dinamica_stewart(p,q,dq,ddq,cargas,f.Qdis);tau=s.forcas;partes=s.termos;
  end

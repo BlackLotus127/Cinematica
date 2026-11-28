@@ -20,6 +20,9 @@ assert(any(isnan(a.Data(:))),'Propriedades fisicas ausentes foram inventadas.');
 a.Data=repmat([1 0 0 0 .002 .003 .004 0 0 0],3,1);
 cb=b.ButtonPushedFcn;cb(b,[]);r=getappdata(f,'ResultadoDinamicaIntegrada');
 assert(~isempty(r)&&norm(r.esforcos-[0;0;9.81])<1e-9,'Interface nao calculou o mesmo PPP estatico.');
+% Uma edicao real deve invalidar consulta/exportacao antes de recalcular.
+a.Data(1,1)=2;editar=a.CellEditCallback;editar(a,[]);
+assert(isempty(getappdata(f,'ResultadoDinamicaIntegrada')),'Edicao conservou resultado fisico antigo como atual.');
 a.Data(1,5)=NaN;cb(b,[]);
 assert(isempty(getappdata(f,'ResultadoDinamicaIntegrada')),'Falha conservou um resultado antigo como atual.');
 assert(~getappdata(f,'DinamicaCalculando'),'Protecao de calculo ficou presa.');

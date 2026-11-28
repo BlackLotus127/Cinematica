@@ -91,10 +91,11 @@ end
 function conferirStewart()
 p=parametros_stewart();d=struct('B',p.base,'P',p.plataforma,'L0',.1*ones(6,1),...
  'qmin',zeros(6,1),'qmax',2*ones(6,1),'mPlataforma',4,'RW0',rotacao_integrada([.2;-.1;.3]),...
- 'e',[.03;-.01;.02]);
+ 'OW0',[.1;-.2;.3],'e',[.03;-.01;.02]);
 t=[0 .1 .2];q0=[0;0;.8;.1;-.15;.2];v=[.02;-.01;.03;.04;-.03;.02];a=[.01;.02;-.01;.02;.01;-.03];
 o=struct('d',d,'t',t,'Xplat',zeros(6,3),'Q',zeros(6,3),'twist',zeros(6,3),...
- 'ddTwist',zeros(6,3),'Tbp',zeros(4,4,3),'indices_fora_celula',[]);
+ 'ddTwist',zeros(6,3),'Tbp',zeros(4,4,3),'Tbtcp',zeros(4,4,3),...
+ 'B_W',bsxfun(@plus,d.RW0*d.B,d.OW0),'indices_fora_celula',[]);
 for k=1:3
  q=q0+v*t(k)+.5*a*t(k)^2;dq=v+a*t(k);[R,E]=rotacao_integrada(q(4:6));
  dE=zeros(3);for j=1:3,z=complex(q(4:6));z(j)=z(j)+1i*1e-20;[~,Ez]=rotacao_integrada(z);dE=dE+imag(Ez)/1e-20*dq(j+3);end
@@ -102,7 +103,7 @@ for k=1:3
  o.Xplat(:,k)=q;o.Q(:,k)=funcoes_stewart('inversa',q,d);
  o.twist(:,k)=[dq(1:3)+cross(w,re);w];
  o.ddTwist(:,k)=[a(1:3)+cross(alpha,re)+cross(w,cross(w,re));alpha];
- o.Tbp(:,:,k)=[R q(1:3);0 0 0 1];
+ o.Tbp(:,:,k)=[R q(1:3);0 0 0 1];o.Tbtcp(:,:,k)=[R q(1:3)+re;0 0 0 1];
 end
 f=fisica(1);f.B=.01*eye(6);f.Qdis=zeros(6,1);
 r=calcular_integracao(preparar_integracao(o),f);
@@ -111,6 +112,13 @@ for k=1:3
  assert(norm(r.detalhes{k}.erro)<1e-7,'Referencia Newton-Euler Stewart divergente.');
 end
 assert(max(r.erroGeometria(:))<1e-8,'Geometria Stewart incompativel.');
+pacote=preparar_integracao(o);adulterado=pacote;adulterado.origem.d.e(1)=d.e(1)+.02;
+exigirErro(@()calcular_integracao(adulterado,f,1));
+adulterado=pacote;adulterado.origem.Tbp(1,4,1)=o.Tbp(1,4,1)+.02;
+exigirErro(@()calcular_integracao(adulterado,f,1));
+adulterado=pacote;adulterado.origem.d.OW0(1)=d.OW0(1)+.02;
+exigirErro(@()calcular_integracao(adulterado,f,1));
+fRuim=f;fRuim.Qdis(1)=NaN;exigirErro(@()calcular_integracao(pacote,fRuim,1));
 f.inercias(:)=NaN;exigirErro(@()calcular_integracao(preparar_integracao(o),f));
 fprintf('[OK] Integracao Stewart: mesmas fixacoes/cursos, TCP excentrico, base rotacionada e twist/Euler.\n');
 end

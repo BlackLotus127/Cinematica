@@ -35,7 +35,11 @@ if isfield(out,'cfg')
  estados=[out.q(:);out.dq(:);out.ddq(:)];
  assert(isequal(size(out.q),[n numel(t)])&&isequal(size(out.dq),size(out.q))&&isequal(size(out.ddq),size(out.q)),'Estado serial incompativel.');
 else
- assert(isfield(out,'d')&&isfield(out,'Xplat')&&isfield(out,'twist')&&isfield(out,'ddTwist'),'Resultado Stewart incompleto.');
+ assert(isfield(out,'d')&&isfield(out,'Xplat')&&isfield(out,'twist')&&isfield(out,'ddTwist')&&isfield(out,'Tbp')&&isfield(out,'Tbtcp')&&isfield(out,'Q'),'Resultado Stewart incompleto.');
+ for nome={'Xplat','Q','twist','ddTwist'}
+  assert(isequal(size(out.(nome{1})),[6 numel(t)]),'Dimensoes inconsistentes no resultado Stewart.');
+ end
+ assert(isequal(size(out.Tbp),[4 4 numel(t)])&&isequal(size(out.Tbtcp),[4 4 numel(t)]),'Transformacoes Stewart incompletas.');
  familia='stewart';n=6;
  fisica=struct('massas',out.d.mPlataforma,'cm',zeros(3,1),'inercias',nan(3,3));
  estados=[out.Xplat(:);out.twist(:);out.ddTwist(:)];

@@ -30,6 +30,9 @@ ax=uiaxes(g);ax.Layout.Column=[1 4];
 bSalvar=uibutton(g,'Text','Exportar robo + trajetoria + dinamica .mat','ButtonPushedFcn',@salvar);bSalvar.Layout.Column=[1 2];
 bVer=uibutton(g,'Text','Ver M/C/termos da ultima consulta','ButtonPushedFcn',@ver);bVer.Layout.Column=[3 4];
 status=uitextarea(g,'Editable','off','Value','Preencha os dados ou aceite explicitamente a hipotese didatica.');status.Layout.Column=[1 4];
+camposFisicos={grav,viscoso,forca,momento,qd};
+tabela.CellEditCallback=@invalidarResultado;
+for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.ValueChangedFcn=@invalidarResultado;end
 setappdata(fig,'PacoteCinematicaDinamica',pacote);
 setappdata(fig,'DinamicaCalculando',false);
 setappdata(fig,'InicializacaoIntegradaConcluida',true);
@@ -43,8 +46,13 @@ if mostrarJanela,fig.Visible='on';end
         if ~isgraphics(fig) || ~strcmp(escolha,'Aplicar hipotese'),return,end
         ff=f;ff.massas(~isfinite(ff.massas))=.1;ff.cm=zeros(3,nb);
         for b=1:nb,ff.inercias(:,:,b)=eye(3)*(.4*ff.massas(b)*.02^2);end
-        tabela.Data=dadosTabela(ff);
+        tabela.Data=dadosTabela(ff);invalidarResultado([],[]);
         info.Text='Hipotese didatica aceita: esferas r=0.02 m nos frames locais; nao e uma identificacao fisica do robo.';
+    end
+    function invalidarResultado(~,~)
+        if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
+        resultado=[];setappdata(fig,'ResultadoDinamicaIntegrada',[]);cla(ax);
+        status.Value='Dados fisicos alterados. Recalcule antes de consultar/exportar.';
     end
     function ff=ler()
         a=tabela.Data;assert(isnumeric(a)&&isequal(size(a),[nb 10])&&all(isfinite(a(:))),'Preencha massa, CM e todos os tensores; NaN nao pode entrar no calculo.');
@@ -60,7 +68,10 @@ if mostrarJanela,fig.Visible='on';end
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
         setappdata(fig,'DinamicaCalculando',true);bCal.Enable='off';bTudo.Enable='off';
         resultado=[];setappdata(fig,'ResultadoDinamicaIntegrada',[]);
-        limpar=onCleanup(@()liberarCalculoIntegrado(fig,bCal,bTudo));
+        limpar=onCleanup(@()liberarCalculoIntegrado(fig,bCal,bTudo,tabela,camposFisicos,bDemo));
+        tabela.ColumnEditable=false(1,10);bDemo.Enable='off';
+        for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.Enable='off';end
+        cla(ax);
         try
             ff=ler();ids=round(indice.Value);if todos,ids=1:numel(out.t);end
             status.Value='Calculando e conferindo a geometria antes de cada estado...';drawnow;
@@ -108,10 +119,13 @@ s=regexprep(char(texto),'[\[\],;]',' ');v=str2double(regexp(strtrim(s),'\s+','sp
 assert(numel(v)==n&&isreal(v)&&all(isfinite(v)),'Informe %d numeros reais finitos em SI.',n);
 end
 
-function liberarCalculoIntegrado(fig,bCal,bTudo)
+function liberarCalculoIntegrado(fig,bCal,bTudo,tabela,campos,bDemo)
 if isgraphics(fig),setappdata(fig,'DinamicaCalculando',false);end
 if isgraphics(bCal),bCal.Enable='on';end
 if isgraphics(bTudo),bTudo.Enable='on';end
+if isgraphics(tabela),tabela.ColumnEditable=true(1,10);end
+if isgraphics(bDemo),bDemo.Enable='on';end
+for k=1:numel(campos),if isgraphics(campos{k}),campos{k}.Enable='on';end,end
 end
 
 function fecharInicializacaoIncompleta(fig)

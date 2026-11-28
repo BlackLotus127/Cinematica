@@ -165,3 +165,27 @@ Correção: uma única rotina de limpeza fecha a figura antes de restaurar o
 path; chamada explícita, repetição idempotente e asserção de figura apagada
 + caminho restaurado antes da mensagem de aprovação. Sem mudanças nos
 cálculos. Reexecução nativa deste ajuste ainda necessária.
+
+## Revisão de consistência e resultados antigos — 28/11/2026
+
+Após a usuária confirmar também o teste gráfico sem avisos, nova revisão
+identificou duas proteções incompletas:
+
+1. Stewart conferia comprimentos e rotação da plataforma, mas não posição
+   completa/TCP/base W. Agora compara centros da plataforma e TCP, ambas as
+   rotações e, quando disponível, a base W. Alterar e após congelar o snapshot
+   não pode mais modificar a conversão de twist sem ser detectado. Validação
+   de dimensões, família, índice real e tamanho/valores de Qdis reforçada.
+2. Editar dados físicos na nova tela não invalidava imediatamente um cálculo
+   anterior. Edição efetiva agora limpa o resultado e gráfico e impede consulta
+   ou exportação até recalcular. Campos ficam bloqueados durante o cálculo,
+   sendo liberados pelo mesmo cleanup que já protege o fechamento.
+
+Testes novos: adulterar ferramenta, posição da plataforma ou origem mundial;
+Qdis não finito; editar massa depois de um cálculo bem-sucedido. As equações
+M/C/G, sinais de forças, estados e trajetórias não foram alterados.
+
+Parser dos 134 M, lint dos arquivos da ponte e referência independente de
+840 configurações repetidos. Não houve execução nativa destas últimas
+asserções/callbacks neste ambiente. Repetir verificar_integracao(true) e
+testar_interface_integracao no MATLAB para validar a revisão atual.

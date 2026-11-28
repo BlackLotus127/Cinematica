@@ -4,13 +4,18 @@ if nargin<2,mostrarJanela=true;end
 validateattributes(mostrarJanela,{'logical'},{'scalar'});
 pacote=preparar_integracao(out);f= pacote.fisica;nb=numel(f.massas);
 if strcmp(pacote.familia,'serial'),n=size(out.q,1);nome=char(out.cfg.tipo);else,n=6;nome='Stewart 6-UPS (pernas ideais sem massa)';end
-resultado=[];
+resultado=[];resultadoAmostra=[];resultadoTrajetoria=[];ultimoModo='amostra';
 fig=uifigure('Visible','off','Name',['Dinamica do mesmo robo: ' nome],'Position',posicao_janela_segura([1050 740]));
 setappdata(fig,'InicializacaoIntegradaConcluida',false);
 limparInicializacao=onCleanup(@()fecharInicializacaoIncompleta(fig));
 fig.CloseRequestFcn=@(~,~)fechar_janela_segura(fig);
-canvas=area_rolavel_responsiva(fig,[940 700]);g=uigridlayout(canvas,[10 4]);
-g.RowHeight={66,180,30,30,30,34,30,'1x',36,44};g.ColumnWidth={'1x','1x','1x','1x'};
+root=uigridlayout(fig,[2 1]);root.RowHeight={'1x',98};root.Padding=[8 8 8 8];
+guias=uitabgroup(root,'Tag','AbasDinamicaIntegrada');
+tabDados=uitab(guias,'Title','Dados fisicos');
+tabAmostra=uitab(guias,'Title','Esforcos por amostra','Tag','AbaEsforcosAmostra');
+tabTrajetoria=uitab(guias,'Title','Esforcos da trajetoria','Tag','AbaEsforcosTrajetoria');
+canvas=area_rolavel_responsiva(tabDados,[940 540]);g=uigridlayout(canvas,[7 4]);
+g.RowHeight={66,'1x',30,30,30,34,42};g.ColumnWidth={'1x','1x','1x','1x'};
 nota=uilabel(g,'Text',{'Snapshot da ultima simulacao. Geometria e q/dq/ddq em SI; nao usa os padroes de outro robo.';...
  'CM e tensores no frame LOCAL de cada corpo, tensor no CM (kg.m^2). Preencha NaN. Massas importadas podem ser didaticas.';...
  'Stewart: CM no frame da plataforma, pernas sem massa. Cargas/gravidade em W. Resultado numerico, sem simbolico 6 GL.'},'WordWrap','on');nota.Layout.Column=[1 4];
@@ -24,15 +29,20 @@ uilabel(g,'Text','Qdis por junta [N ou N.m]');qd=uieditfield(g,'text','Value',ma
 uilabel(g,'Text','Amostra para consulta');indice=uieditfield(g,'numeric','Value',1,'Limits',[1 numel(out.t)],'RoundFractionalValues','on');
 bDemo=uibutton(g,'Text','Hipotese didatica explicita','ButtonPushedFcn',@demonstrar);bDemo.Layout.Column=[1 2];
 bCal=uibutton(g,'Text','Calcular esta amostra','Tag','CalcularDinamicaIntegrada','ButtonPushedFcn',@(~,~)calcular(false));
-bTudo=uibutton(g,'Text','Calcular trajetoria inteira','ButtonPushedFcn',@(~,~)calcular(true));
+bTudo=uibutton(g,'Text','Calcular trajetoria inteira','Tag','CalcularTrajetoriaIntegrada','ButtonPushedFcn',@(~,~)calcular(true));
 info=uilabel(g,'Text','Primeiro informe as propriedades fisicas. Nenhum tensor ausente foi copiado de outro robo.','WordWrap','on');info.Layout.Column=[1 4];
-ax=uiaxes(g);ax.Layout.Column=[1 4];
-bSalvar=uibutton(g,'Text','Exportar robo + trajetoria + dinamica .mat','ButtonPushedFcn',@salvar);bSalvar.Layout.Column=[1 2];
-bVer=uibutton(g,'Text','Ver M/C/termos da ultima consulta','ButtonPushedFcn',@ver);bVer.Layout.Column=[3 4];
-status=uitextarea(g,'Editable','off','Value','Preencha os dados ou aceite explicitamente a hipotese didatica.');status.Layout.Column=[1 4];
+gradeAmostra=uigridlayout(tabAmostra,[1 1]);gradeAmostra.Padding=[12 12 12 12];
+axAmostra=uiaxes(gradeAmostra,'Tag','GraficoEsforcosAmostra');
+gradeTrajetoria=uigridlayout(tabTrajetoria,[1 1]);gradeTrajetoria.Padding=[12 12 12 12];
+axTrajetoria=uiaxes(gradeTrajetoria,'Tag','GraficoEsforcosTrajetoria');
+rodape=uigridlayout(root,[2 4]);rodape.RowHeight={36,'1x'};rodape.Padding=[0 0 0 0];
+bSalvar=uibutton(rodape,'Text','Exportar resultado selecionado .mat','ButtonPushedFcn',@salvar);bSalvar.Layout.Column=[1 2];
+bVer=uibutton(rodape,'Text','Ver M/C/termos do resultado selecionado','ButtonPushedFcn',@ver);bVer.Layout.Column=[3 4];
+status=uitextarea(rodape,'Editable','off','Value','Preencha os dados ou aceite explicitamente a hipotese didatica.');status.Layout.Row=2;status.Layout.Column=[1 4];
 camposFisicos={grav,viscoso,forca,momento,qd};
 tabela.CellEditCallback=@invalidarResultado;
 for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.ValueChangedFcn=@invalidarResultado;end
+guias.SelectionChangedFcn=@selecionarResultado;
 setappdata(fig,'PacoteCinematicaDinamica',pacote);
 setappdata(fig,'DinamicaCalculando',false);
 setappdata(fig,'InicializacaoIntegradaConcluida',true);
@@ -51,7 +61,8 @@ if mostrarJanela,fig.Visible='on';end
     end
     function invalidarResultado(~,~)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
-        resultado=[];setappdata(fig,'ResultadoDinamicaIntegrada',[]);cla(ax);
+        resultado=[];resultadoAmostra=[];resultadoTrajetoria=[];
+        setappdata(fig,'ResultadoDinamicaIntegrada',[]);cla(axAmostra);cla(axTrajetoria);
         status.Value='Dados fisicos alterados. Recalcule antes de consultar/exportar.';
     end
     function ff=ler()
@@ -71,35 +82,64 @@ if mostrarJanela,fig.Visible='on';end
         limpar=onCleanup(@()liberarCalculoIntegrado(fig,bCal,bTudo,tabela,camposFisicos,bDemo));
         tabela.ColumnEditable=false(1,10);bDemo.Enable='off';
         for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.Enable='off';end
-        cla(ax);
+        if todos
+            resultadoTrajetoria=[];ultimoModo='trajetoria';cla(axTrajetoria);
+        else
+            resultadoAmostra=[];ultimoModo='amostra';cla(axAmostra);
+        end
         try
             ff=ler();ids=round(indice.Value);if todos,ids=1:numel(out.t);end
             status.Value='Calculando e conferindo a geometria antes de cada estado...';drawnow;
             novo=calcular_integracao(pacote,ff,ids,@continuar);
             if ~isgraphics(fig),return,end
             resultado=novo;setappdata(fig,'ResultadoDinamicaIntegrada',resultado);
-            if numel(ids)==1
-                plot(ax,resultado.t,resultado.esforcos.','o');
+            if todos
+                resultadoTrajetoria=novo;
+                plot(axTrajetoria,novo.t,novo.esforcos.','LineWidth',1.3);
+                grid(axTrajetoria,'on');xlabel(axTrajetoria,'tempo [s]');
+                ylabel(axTrajetoria,'N.m (R) / N (P); Stewart: N');
+                title(axTrajetoria,'Esforcos para a trajetoria cinematica recebida');
+                legend(axTrajetoria,rotulosEsforcos(novo),'Location','best');
+                guias.SelectedTab=tabTrajetoria;
             else
-                plot(ax,resultado.t,resultado.esforcos.','LineWidth',1.3);
+                resultadoAmostra=novo;
+                barras=bar(axAmostra,1:n,novo.esforcos(:,1),'FaceColor','flat');
+                barras.CData=lines(n);axAmostra.XTick=1:n;
+                axAmostra.XTickLabel=rotulosEsforcos(novo);
+                grid(axAmostra,'on');ylabel(axAmostra,'esforco [N ou N.m]');
+                title(axAmostra,sprintf('Amostra %d — t=%.6g s',ids(1),novo.t(1)));
+                guias.SelectedTab=tabAmostra;
             end
-            grid(ax,'on');xlabel(ax,'tempo [s]');
-            ylabel(ax,'N.m (R) / N (P); Stewart: N');title(ax,'Esforcos para a trajetoria cinematica recebida');
             status.Value=sprintf('%d estado(s) calculados. Maior diferenca geometrica: %.3g. Geometria conferida; propriedades fisicas conforme tabela.',numel(ids),max(resultado.erroGeometria(:)));
         catch ME
             if isgraphics(fig),status.Value=['Calculo nao concluido: ' ME.message];end
+        end
+    end
+    function selecionarResultado(~,~)
+        if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
+        if isequal(guias.SelectedTab,tabTrajetoria) || ...
+                (isequal(guias.SelectedTab,tabDados)&&strcmp(ultimoModo,'trajetoria'))
+            resultado=resultadoTrajetoria;
+        else
+            resultado=resultadoAmostra;
+        end
+        setappdata(fig,'ResultadoDinamicaIntegrada',resultado);
+        if ~isempty(resultado)
+            status.Value=sprintf('Resultado selecionado: %d estado(s). Diferenca geometrica maxima %.3g.',numel(resultado.indices),max(resultado.erroGeometria(:)));
         end
     end
     function ok=continuar()
         drawnow limitrate;ok=isgraphics(fig);
     end
     function salvar(~,~)
-        if isempty(resultado)||isequal(getappdata(fig,'DinamicaCalculando'),true),status.Value='Calcule primeiro um resultado completo.';return,end
+        selecionarResultado([],[]);
+        if isempty(resultado)||isequal(getappdata(fig,'DinamicaCalculando'),true),status.Value='Calcule primeiro um resultado nesta aba.';return,end
         [nomeArq,pasta]=uiputfile('*.mat','Exportar pacote integrado','robo_cinematica_dinamica.mat');
         if isequal(nomeArq,0),return,end
         dadosIntegrados=resultado;save(fullfile(pasta,nomeArq),'dadosIntegrados');
     end
     function ver(~,~)
+        selecionarResultado([],[]);
         if isempty(resultado)||isequal(getappdata(fig,'DinamicaCalculando'),true),status.Value='Calcule primeiro.';return,end
         j=find(resultado.indices==round(indice.Value),1);if isempty(j),j=1;end
         texto=sprintf('t=%.6g s\nM=\n%s\nC=\n%s\n[M ddq H1 H2 D G -Qext -Qdis]=\n%s',...
@@ -131,5 +171,17 @@ end
 function fecharInicializacaoIncompleta(fig)
 if isgraphics(fig) && ~isequal(getappdata(fig,'InicializacaoIntegradaConcluida'),true)
     fechar_janela_segura(fig);
+end
+end
+
+function nomes=rotulosEsforcos(r)
+n=size(r.esforcos,1);nomes=cell(1,n);
+for k=1:n
+ if strcmp(r.pacote.familia,'stewart')
+  nomes{k}=sprintf('Perna %d [N]',k);
+ else
+  unidade='N.m';if r.modelo.tipo(k)=='P',unidade='N';end
+  nomes{k}=sprintf('Junta %d [%s]',k,unidade);
+ end
 end
 end

@@ -20,9 +20,27 @@ assert(any(isnan(a.Data(:))),'Propriedades fisicas ausentes foram inventadas.');
 a.Data=repmat([1 0 0 0 .002 .003 .004 0 0 0],3,1);
 cb=b.ButtonPushedFcn;cb(b,[]);r=getappdata(f,'ResultadoDinamicaIntegrada');
 assert(~isempty(r)&&norm(r.esforcos-[0;0;9.81])<1e-9,'Interface nao calculou o mesmo PPP estatico.');
+guias=findall(f,'Tag','AbasDinamicaIntegrada');amostra=findall(f,'Tag','AbaEsforcosAmostra');
+trajetoria=findall(f,'Tag','AbaEsforcosTrajetoria');
+axA=findall(f,'Tag','GraficoEsforcosAmostra');axT=findall(f,'Tag','GraficoEsforcosTrajetoria');
+assert(isscalar(guias)&&isscalar(amostra)&&isscalar(trajetoria)&&isscalar(axA)&&isscalar(axT),...
+ 'Abas/eixos de esforcos ausentes.');
+assert(isequal(guias.SelectedTab,amostra)&&~isempty(findall(axA,'Type','bar')),...
+ 'Consulta de amostra nao abriu o grafico separado.');
+bTudo=findall(f,'Tag','CalcularTrajetoriaIntegrada');calcularTudo=bTudo.ButtonPushedFcn;calcularTudo(bTudo,[]);
+rTrajetoria=getappdata(f,'ResultadoDinamicaIntegrada');
+assert(isequal(guias.SelectedTab,trajetoria)&&numel(rTrajetoria.t)==2 && ...
+ ~isempty(findall(axT,'Type','line')),'Trajetoria nao abriu grafico separado.');
+guias.SelectedTab=amostra;selecionar=guias.SelectionChangedFcn;selecionar(guias,[]);
+r=getappdata(f,'ResultadoDinamicaIntegrada');
+assert(numel(r.t)==1&&~isempty(findall(axT,'Type','line')),...
+ 'Alternar abas perdeu a amostra ou apagou a trajetoria.');
+
 % Uma edicao real deve invalidar consulta/exportacao antes de recalcular.
 a.Data(1,1)=2;editar=a.CellEditCallback;editar(a,[]);
 assert(isempty(getappdata(f,'ResultadoDinamicaIntegrada')),'Edicao conservou resultado fisico antigo como atual.');
+guias.SelectedTab=trajetoria;selecionar(guias,[]);
+assert(isempty(getappdata(f,'ResultadoDinamicaIntegrada')),'Edicao fisica conservou trajetoria antiga em outra aba.');
 a.Data(1,5)=NaN;cb(b,[]);
 assert(isempty(getappdata(f,'ResultadoDinamicaIntegrada')),'Falha conservou um resultado antigo como atual.');
 assert(~getappdata(f,'DinamicaCalculando'),'Protecao de calculo ficou presa.');

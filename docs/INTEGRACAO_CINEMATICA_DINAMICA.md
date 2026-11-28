@@ -212,3 +212,27 @@ e diferenças posicional/rotacional. Parser/lint e referências independentes
 passaram; repetir suíte e o caso real no MATLAB. É necessário SIMULAR de
 novo e enviar um resultado novo: um snapshot/exportação anterior continua
 inconsistente e não deve ser reaproveitado como se tivesse sido corrigido.
+
+## Gráficos em abas próprias — 28/11/2026
+
+A nova tela dinâmica fica organizada em Dados físicos, Esforços por amostra
+e Esforços da trajetória. Os campos físicos não compartilham mais altura
+com o gráfico. Os eixos ocupam a área da própria aba, redimensionada pelo
+grid; dados continuam roláveis em telas menores e o rodapé mantém status,
+exportação e consulta de matrizes acessíveis.
+
+Calcular esta amostra seleciona a aba de amostra e mostra esforços por
+junta/perna em barras, com índice, tempo e unidades. Calcular trajetória
+inteira seleciona a aba de curvas temporais, com legenda por junta/perna.
+Uma consulta por amostra não apaga o gráfico da trajetória e vice-versa.
+Editar propriedades físicas invalida os dois resultados. Recalcular um modo
+substitui somente o resultado desse modo; falha não publica resultado parcial.
+
+Exportação e consulta M/C/termos usam o resultado da aba de esforços
+selecionada. Na aba Dados físicos usam o último modo calculado. Nenhuma
+alteração do backend numérico, da hipótese física ou da trajetória de origem.
+
+O teste testar_interface_integracao agora verifica seleção automática,
+eixos separados, preservação ao alternar resultados e invalidação das duas
+abas após editar os dados. Parser/lint dos arquivos alterados aprovados;
+execução dos novos passos de interface no MATLAB ainda pendente.

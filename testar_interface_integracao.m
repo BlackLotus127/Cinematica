@@ -20,6 +20,13 @@ assert(any(isnan(a.Data(:))),'Propriedades fisicas ausentes foram inventadas.');
 a.Data=repmat([1 0 0 0 .002 .003 .004 0 0 0],3,1);
 cb=b.ButtonPushedFcn;cb(b,[]);r=getappdata(f,'ResultadoDinamicaIntegrada');
 assert(~isempty(r)&&norm(r.esforcos-[0;0;9.81])<1e-9,'Interface nao calculou o mesmo PPP estatico.');
+bAdd=findall(f,'Tag','AdicionarCargaIntegrada');adicionar=bAdd.ButtonPushedFcn;adicionar(bAdd,[]);
+cargas=findall(f,'Tag','CargasAdicionaisIntegradas');cargas.Data{1,2}=3;cargas.Data{1,8}=-2;
+editarCarga=cargas.CellEditCallback;editarCarga(cargas,[]);cb(b,[]);
+rCarga=getappdata(f,'ResultadoDinamicaIntegrada');
+assert(~isempty(rCarga)&&norm(rCarga.esforcos-[0;0;11.81])<1e-9,'Carga adicional no corpo nao chegou ao motor.');
+cargas.Data=cell(0,11);editarCarga(cargas,[]);cb(b,[]);
+
 guias=findall(f,'Tag','AbasDinamicaIntegrada');amostra=findall(f,'Tag','AbaEsforcosAmostra');
 trajetoria=findall(f,'Tag','AbaEsforcosTrajetoria');
 axA=findall(f,'Tag','GraficoEsforcosAmostra');axT=findall(f,'Tag','GraficoEsforcosTrajetoria');
@@ -66,6 +73,7 @@ f=abrir_matrizes_integradas(r,1,false);
 limpar=onCleanup(@()fecharSeAberta(f,fechar));
 M=findall(f,'Tag','TabelaMIntegrada');C=findall(f,'Tag','TabelaCIntegrada');
 termos=findall(f,'Tag','TabelaTermosIntegrada');estado=findall(f,'Tag','TabelaEstadoIntegrada');
+energia=findall(f,'Tag','TabelaEnergiaIntegrada');etapas=findall(f,'Tag','TabelaEtapasIntegrada');
 seletor=findall(f,'Tag','AmostraMatrizesIntegradas');
 assert(isscalar(M)&&isscalar(C)&&isscalar(termos)&&isscalar(estado)&&isscalar(seletor),...
  'Consulta matricial nao criou tabelas e seletor.');
@@ -77,6 +85,8 @@ assert(getappdata(f,'AmostraMatrizesIntegradas')==r.indices(k) && ...
  isequal(termos.Data,[r.termos(:,:,k) r.esforcos(:,k)]) && ...
  isequal(estado.Data,r.estados(:,:,k)),'Trocar amostra nao atualizou tabelas.');
 assert(~any(M.ColumnEditable)&&~any(C.ColumnEditable),'Consulta permitiu editar matrizes calculadas.');
+assert(isscalar(energia)&&energia.Data{1,1}==r.energias(1,k)&&energia.Data{2,1}==r.energias(2,k),'Energias nao chegaram a consulta.');
+assert(isscalar(etapas)&&isequal(etapas.Data,[r.etapas.semAtritoCargas(:,k),r.etapas.comViscoso(:,k),r.etapas.comCargasQdis(:,k)]),'Comparacao de etapas nao corresponde ao mesmo estado.');
 fechar(f);
 end
 function fecharSeAberta(fig,fechar)

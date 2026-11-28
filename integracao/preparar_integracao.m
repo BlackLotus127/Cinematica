@@ -47,6 +47,7 @@ end
 assert(isreal(estados)&&all(isfinite(estados)),'Estados devem ser reais finitos.');
 fisica.gravidade=[0;0;-9.81];fisica.B=zeros(n);fisica.forcaW=zeros(3,1);
 fisica.momentoW=zeros(3,1);fisica.Qdis=zeros(n,1);
+fisica.cargasAdicionais=struct([]);fisica.molasK=zeros(6,1);fisica.molasRepouso=zeros(6,1);
 pacote=struct('versao',1,'familia',familia,'origem',out,'fisica',fisica,...
  'unidades','SI: metros, radianos, segundos, kg, N, N.m; gravidade/cargas em W',...
  'nota','CM ausente ou variavel no frame local exige modelagem fisica; tensores ausentes nao sao inferidos. Plataforma com pernas ideais sem massa.');

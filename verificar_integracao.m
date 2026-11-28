@@ -31,6 +31,19 @@ for i=1:5
    dM=zeros(n);for j=1:n,dM=dM+s.dM(:,:,j)*v(j);end
    assert(abs(v.'*(dM-2*s.C)*v)<1e-8,'Identidade de potencia violada.');
   end
+  fExtra=f;fExtra.B=.008*eye(n)+.002*ones(n);
+  fExtra.cargasAdicionais=struct('elo',{1,n},'ponto',{[.01;0;0],[0;.02;.01]},...
+   'forca',{[.3;-.1;-.5],[.2;.4;-.6]},'momento',{zeros(3,1),[.01;-.02;.03]});
+  meio=ceil(numel(o.t)/2);extra=calcular_integracao(pacote,fExtra,meio);
+  se=extra.detalhes{1};previsto=cargas_dh(extra.modelo,o.q(:,meio),fExtra.cargasAdicionais);
+  assert(norm(se.Qext-r.detalhes{2}.Qext-previsto)<1e-8,'Cargas nos elos foram duplicadas ou ignoradas.');
+  assert(abs(2*extra.verificacoes.Rayleigh-extra.verificacoes.potenciaDissipada)<1e-9,...
+   'Rayleigh/dissipacao com B acoplada incoerentes.');
+  assert(max(extra.verificacoes.erroNewtonEuler)<1e-6&&max(extra.verificacoes.erroDiretaSerial)<1e-6,...
+   'Conferencia dinamica da ponte falhou.');
+  recuperada=validar_fisica_salva(pacote,extra);assert(isequal(recuperada.B,fExtra.B),'Recarga perdeu B.');
+  arquivoRuim=extra;arquivoRuim.modelo.base(1,4)=arquivoRuim.modelo.base(1,4)+.02;
+  exigirErro(@()validar_fisica_salva(pacote,arquivoRuim));
   % Congelar snapshot: mudar um elo depois nao pode reproduzir a mesma FK.
   adulterado=pacote;adulterado.origem.cfg.l(1)=c.l(1)+.03;
   if i~=1,exigirErro(@()calcular_integracao(adulterado,f,1));end
@@ -113,6 +126,23 @@ for k=1:3
  assert(norm(r.detalhes{k}.erro)<1e-7,'Referencia Newton-Euler Stewart divergente.');
 end
 assert(max(r.erroGeometria(:))<1e-8,'Geometria Stewart incompativel.');
+fExtra=f;fExtra.molasK=10*ones(6,1);fExtra.molasRepouso=.7*ones(6,1);
+fExtra.cargasAdicionais=struct('elo',{1,1},'ponto',{[.02;0;0],[0;-.03;.01]},...
+ 'forca',{[.3;-.1;-.5],[.2;.4;-.6]},'momento',{zeros(3,1),[.01;-.02;.03]});
+extra=calcular_integracao(preparar_integracao(o),fExtra,2);
+R=extra.detalhes{1}.R;E=extra.detalhes{1}.E;
+F=d.RW0.'*f.forcaW;mom=d.RW0.'*f.momentoW+cross(R*d.e,F);
+for iCarga=1:numel(fExtra.cargasAdicionais)
+ c=fExtra.cargasAdicionais(iCarga);fc=d.RW0.'*c.forca;
+ F=F+fc;mom=mom+d.RW0.'*c.momento+cross(R*c.ponto,fc);
+end
+assert(norm(extra.detalhes{1}.Qext-[F;E.'*mom])<1e-9,'Reducao das cargas Stewart duplicou momento.');
+energiaMolas=.5*sum(fExtra.molasK.*(extra.detalhes{1}.comprimentos-fExtra.molasRepouso).^2);
+assert(abs(extra.energias(2)-r.energias(2,2)-energiaMolas)<1e-9,'Potencial elastico nao foi transferido.');
+assert(max(extra.verificacoes.erroNewtonEuler)<1e-6,'Newton-Euler com molas/cargas divergente.');
+recuperada=validar_fisica_salva(preparar_integracao(o),extra);
+assert(isequal(recuperada.molasK,fExtra.molasK),'Recarga perdeu molas.');
+
 pacote=preparar_integracao(o);adulterado=pacote;adulterado.origem.d.e(1)=d.e(1)+.02;
 exigirErro(@()calcular_integracao(adulterado,f,1));
 adulterado=pacote;adulterado.origem.Tbp(1,4,1)=o.Tbp(1,4,1)+.02;

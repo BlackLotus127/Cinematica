@@ -258,3 +258,14 @@ Teste gráfico ampliado: tabelas iguais aos dados originais, mudança de
 amostra atualiza termos/estado e matrizes não editáveis. Parser/lint dos
 arquivos alterados aprovados. Nenhuma mudança de equações ou exportação MAT;
 execução desta nova consulta no MATLAB ainda pendente.
+
+## Complementação conforme anotações do professor
+
+A revisão atual está em `CONFERENCIA_INTEGRACAO_PROFESSOR.md`. Ela liga à
+ponte cargas em corpos/pontos, B acoplada serial, molas nas pernas Stewart,
+comparação das três etapas do professor, energias e conferências, recarga
+de propriedades MAT para a mesma geometria e acesso aos exemplos do livro.
+As afirmações anteriores de que a ponte só oferece carga TCP/atrito diagonal
+ou fixa molas em zero descrevem a implementação anterior.
+Os motores físicos existentes foram reutilizados; controle e simbólico
+RRR 6 GL paramétrico continuam adiados. Nova execução MATLAB pendente.

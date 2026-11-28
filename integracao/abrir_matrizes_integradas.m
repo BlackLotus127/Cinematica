@@ -43,8 +43,15 @@ guias=uitabgroup(g);
  [notaM ' C multiplica dq; M multiplica ddq.'],'TabelaCIntegrada');
 colunas={'Inercia','H1 centrifugo','H2 Coriolis','D viscoso','G potencial','-Qext','-Qdis','Total'};
 [tTermos,~]=tabelaEmAba(guias,'Parcelas dos esforcos',linhasEsforco,colunas,notaTermos,'TabelaTermosIntegrada');
+[tEtapas,~]=tabelaEmAba(guias,'Etapas do professor',linhasEsforco,...
+ {'1: sem atrito/cargas','2: com viscoso','3: com cargas/Qdis'},...
+ 'Comparacao no MESMO estado: etapa 1 inclui inercia e potenciais; etapa 2 acrescenta D viscoso; etapa 3 acrescenta forcas/momentos externos e Qdis. Nao recalcula outra trajetoria.','TabelaEtapasIntegrada');
 [tEstado,~]=tabelaEmAba(guias,'Estado',coordenadas,{'q','dq','ddq'},...
  'q esta em m/rad conforme a linha; dq em m/s ou rad/s; ddq em m/s^2 ou rad/s^2. Stewart: estado da plataforma, nao comprimentos das pernas.','TabelaEstadoIntegrada');
+abaEnergia=uitab(guias,'Title','Energias e conferencia');ge=uigridlayout(abaEnergia,[2 1]);ge.RowHeight={62,'1x'};
+uilabel(ge,'Text','K e P em J; Rayleigh em W (potencia dissipada = 2*Rayleigh). Residuos proximos da precisao numerica indicam consistencia do caso, nao capacidade de atuadores reais.','WordWrap','on');
+tEnergia=uitable(ge,'Data',cell(7,2),'ColumnName',{'Valor','Significado'},'ColumnEditable',[false false],...
+ 'RowName',{'K [J]','P [J]','Rayleigh [W]','Dissipacao [W]','Erro Newton-Euler','Erro soma parcelas','Erro direta serial'},'FontSize',13,'Tag','TabelaEnergiaIntegrada');
 abaTexto=uitab(guias,'Title','Texto copiavel');gradeTexto=uigridlayout(abaTexto,[1 1]);
 texto=uitextarea(gradeTexto,'Editable','off','FontName','Consolas','FontSize',12,'Tag','TextoMatrizesIntegradas');
 resumo=uilabel(g,'Text','','WordWrap','on','Tag','ResiduoTermosIntegrados');
@@ -59,7 +66,17 @@ if mostrarJanela,fig.Visible='on';end
         k=seletor.Value;
         tM.Data=r.M(:,:,k);tC.Data=r.C(:,:,k);
         tTermos.Data=[r.termos(:,:,k) r.esforcos(:,k)];
+        semAtrito=sum(r.termos(:,[1 2 3 5],k),2);
+        tEtapas.Data=[semAtrito semAtrito+r.termos(:,4,k) r.esforcos(:,k)];
         tEstado.Data=r.estados(:,:,k);
+        valores=[r.energias(1,k);r.energias(2,k);nan(5,1)];
+        if isfield(r,'verificacoes')
+            v=r.verificacoes;valores(3:7)=[v.Rayleigh(k);v.potenciaDissipada(k);v.erroNewtonEuler(k);v.erroSomaTermos(k);v.erroDiretaSerial(k)];
+        end
+        tEnergia.Data=[num2cell(valores),{'Energia cinetica';'Potencial gravitacional + molas configuradas';...
+         'Funcao de Rayleigh';'dq transposto * D';'Diferenca para referencia independente';...
+         'Soma dos termos menos esforco total';'Recuperacao de ddq; NaN quando nao aplicavel'}];
+
         erro=max(abs(sum(r.termos(:,:,k),2)-r.esforcos(:,k)));
         cabecalho.Text=sprintf('%s | amostra de origem %d | t=%.6g s | consulta %d de %d. Dados do resultado calculado, sem recalculo.',...
          nome,r.indices(k),r.t(k),k,L);

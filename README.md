@@ -19,6 +19,7 @@ Não são inferidos tensores físicos só pelos comprimentos. Hipóteses didáti
 exigem escolha explícita. Forças e gravidade são indicadas no frame W.
 
 [Descrição, convenções e limites](docs/INTEGRACAO_CINEMATICA_DINAMICA.md).
+[Conferência com os pedidos do professor e recursos ligados à ponte](docs/CONFERENCIA_INTEGRACAO_PROFESSOR.md).
 
 ## Verificar antes de usar
 

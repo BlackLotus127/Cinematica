@@ -14,8 +14,8 @@ guias=uitabgroup(root,'Tag','AbasDinamicaIntegrada');
 tabDados=uitab(guias,'Title','Dados fisicos');
 tabAmostra=uitab(guias,'Title','Esforcos por amostra','Tag','AbaEsforcosAmostra');
 tabTrajetoria=uitab(guias,'Title','Esforcos da trajetoria','Tag','AbaEsforcosTrajetoria');
-canvas=area_rolavel_responsiva(tabDados,[940 540]);g=uigridlayout(canvas,[7 4]);
-g.RowHeight={66,'1x',30,30,30,34,42};g.ColumnWidth={'1x','1x','1x','1x'};
+canvas=area_rolavel_responsiva(tabDados,[940 540]);g=uigridlayout(canvas,[8 4]);
+g.RowHeight={66,'1x',30,30,30,34,42,34};g.ColumnWidth={'1x','1x','1x','1x'};
 nota=uilabel(g,'Text',{'Snapshot da ultima simulacao. Geometria e q/dq/ddq em SI; nao usa os padroes de outro robo.';...
  'CM e tensores no frame LOCAL de cada corpo, tensor no CM (kg.m^2). Preencha NaN. Massas importadas podem ser didaticas.';...
  'Stewart: CM no frame da plataforma, pernas sem massa. Cargas/gravidade em W. Resultado numerico, sem simbolico 6 GL.'},'WordWrap','on');nota.Layout.Column=[1 4];
@@ -31,6 +31,8 @@ bDemo=uibutton(g,'Text','Hipotese didatica explicita','ButtonPushedFcn',@demonst
 bCal=uibutton(g,'Text','Calcular esta amostra','Tag','CalcularDinamicaIntegrada','ButtonPushedFcn',@(~,~)calcular(false));
 bTudo=uibutton(g,'Text','Calcular trajetoria inteira','Tag','CalcularTrajetoriaIntegrada','ButtonPushedFcn',@(~,~)calcular(true));
 info=uilabel(g,'Text','Primeiro informe as propriedades fisicas. Nenhum tensor ausente foi copiado de outro robo.','WordWrap','on');info.Layout.Column=[1 4];
+bCarregar=uibutton(g,'Text','Carregar propriedades de um resultado integrado .mat','ButtonPushedFcn',@carregarFisica);bCarregar.Layout.Column=[1 4];
+complementos=painel_complementos_integracao(guias,pacote,@invalidarResultado);
 gradeAmostra=uigridlayout(tabAmostra,[1 1]);gradeAmostra.Padding=[12 12 12 12];
 axAmostra=uiaxes(gradeAmostra,'Tag','GraficoEsforcosAmostra');
 gradeTrajetoria=uigridlayout(tabTrajetoria,[1 1]);gradeTrajetoria.Padding=[12 12 12 12];
@@ -59,6 +61,24 @@ if mostrarJanela,fig.Visible='on';end
         tabela.Data=dadosTabela(ff);invalidarResultado([],[]);
         info.Text='Hipotese didatica aceita: esferas r=0.02 m nos frames locais; nao e uma identificacao fisica do robo.';
     end
+    function carregarFisica(~,~)
+        if ~isgraphics(fig)||isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
+        [arq,pasta]=uigetfile('*.mat','Propriedades do mesmo robo');
+        if isequal(arq,0)||~isgraphics(fig),return,end
+        try
+            S=load(fullfile(pasta,arq),'dadosIntegrados');
+            assert(isfield(S,'dadosIntegrados'),'MAT nao possui dadosIntegrados.');
+            ff=validar_fisica_salva(pacote,S.dadosIntegrados);
+            if ~isgraphics(fig),return,end
+            tabela.Data=dadosTabela(ff);grav.Value=mat2str(ff.gravidade(:).');
+            viscoso.Value=mat2str(diag(ff.B).');forca.Value=mat2str(ff.forcaW(:).');
+            momento.Value=mat2str(ff.momentoW(:).');qd.Value=mat2str(ff.Qdis(:).');
+            complementos.aplicar(ff);invalidarResultado([],[]);
+            info.Text='Propriedades salvas aplicadas apos conferir a mesma geometria. Recalcule para esta trajetoria.';
+        catch ME
+            if isgraphics(fig),status.Value=['Propriedades nao aplicadas: ' ME.message];end
+        end
+    end
     function invalidarResultado(~,~)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
         resultado=[];resultadoAmostra=[];resultadoTrajetoria=[];
@@ -73,14 +93,17 @@ if mostrarJanela,fig.Visible='on';end
         end
         ff.gravidade=vetor(grav.Value,3);ff.B=diag(vetor(viscoso.Value,n));
         ff.forcaW=vetor(forca.Value,3);ff.momentoW=vetor(momento.Value,3);ff.Qdis=vetor(qd.Value,n);
+        extra=complementos.ler();ff.cargasAdicionais=extra.cargasAdicionais;
+        ff.molasK=extra.molasK;ff.molasRepouso=extra.molasRepouso;
+        if extra.usarB,ff.B=extra.B;end
         ff.descricaoFisica=char(info.Text);
     end
     function calcular(todos)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
         setappdata(fig,'DinamicaCalculando',true);bCal.Enable='off';bTudo.Enable='off';
         resultado=[];setappdata(fig,'ResultadoDinamicaIntegrada',[]);
-        limpar=onCleanup(@()liberarCalculoIntegrado(fig,bCal,bTudo,tabela,camposFisicos,bDemo));
-        tabela.ColumnEditable=false(1,10);bDemo.Enable='off';
+        limpar=onCleanup(@()liberarCalculoIntegrado(fig,bCal,bTudo,tabela,camposFisicos,bDemo,bCarregar,complementos));
+        tabela.ColumnEditable=false(1,10);bDemo.Enable='off';bCarregar.Enable='off';complementos.habilitar(false);
         for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.Enable='off';end
         if todos
             resultadoTrajetoria=[];ultimoModo='trajetoria';cla(axTrajetoria);
@@ -118,7 +141,7 @@ if mostrarJanela,fig.Visible='on';end
     function selecionarResultado(~,~)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
         if isequal(guias.SelectedTab,tabTrajetoria) || ...
-                (isequal(guias.SelectedTab,tabDados)&&strcmp(ultimoModo,'trajetoria'))
+                (~isequal(guias.SelectedTab,tabAmostra)&&strcmp(ultimoModo,'trajetoria'))
             resultado=resultadoTrajetoria;
         else
             resultado=resultadoAmostra;
@@ -156,12 +179,14 @@ s=regexprep(char(texto),'[\[\],;]',' ');v=str2double(regexp(strtrim(s),'\s+','sp
 assert(numel(v)==n&&isreal(v)&&all(isfinite(v)),'Informe %d numeros reais finitos em SI.',n);
 end
 
-function liberarCalculoIntegrado(fig,bCal,bTudo,tabela,campos,bDemo)
+function liberarCalculoIntegrado(fig,bCal,bTudo,tabela,campos,bDemo,bCarregar,complementos)
 if isgraphics(fig),setappdata(fig,'DinamicaCalculando',false);end
 if isgraphics(bCal),bCal.Enable='on';end
 if isgraphics(bTudo),bTudo.Enable='on';end
 if isgraphics(tabela),tabela.ColumnEditable=true(1,10);end
 if isgraphics(bDemo),bDemo.Enable='on';end
+if isgraphics(bCarregar),bCarregar.Enable='on';end
+complementos.habilitar(true);
 for k=1:numel(campos),if isgraphics(campos{k}),campos{k}.Enable='on';end,end
 end
 

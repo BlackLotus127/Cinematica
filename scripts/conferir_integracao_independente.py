@@ -91,9 +91,39 @@ helper=(root/'cinematica/pose_plataforma_stewart.m').read_text()
 assert 'Xplat(1:3)=Xtcp(1:3)-R*e;' in helper
 frozen_error=np.linalg.norm(Rot.from_euler('ZYX',[.10,-.06,.08]).as_matrix()-np.eye(3))
 assert frozen_error>.1
+# Additional virtual-work checks for arbitrary body points and world-frame loads.
+load_error=0.;spring_error=0.;rayleigh_error=0.
+for _ in range(120):
+    q=rng.uniform(-.3,.3,6);q[2]=.8+rng.uniform(-.1,.1);dq=rng.normal(size=6)
+    R=Rot.from_euler('ZYX',q[[5,4,3]]).as_matrix();ee=E(q[3:]);w=ee@dq[3:]
+    RW=Rot.random(random_state=rng).as_matrix();F=np.zeros(3);moment=np.zeros(3);power=0.
+    for _body in range(3):
+        point=rng.uniform(-.1,.1,3);fw=rng.normal(size=3);mw=rng.normal(size=3)
+        f0=RW.T@fw;m0=RW.T@mw;rp=R@point
+        F+=f0;moment+=m0+np.cross(rp,f0)
+        power+=fw@(RW@(dq[:3]+np.cross(w,rp)))+mw@(RW@w)
+    load_error=max(load_error,abs(np.r_[F,ee.T@moment]@dq-power))
+    b=rng.normal(size=(6,6));b=b.T@b
+    rayleigh_error=max(rayleigh_error,abs(dq@b@dq-2*(.5*dq@b@dq)))
+    angles=np.deg2rad([15,105,135,225,255,345]);upper=np.deg2rad([45,75,165,195,285,315])
+    B=np.array([.6*np.cos(angles),.6*np.sin(angles),np.zeros(6)])
+    P=np.array([.4*np.cos(upper),.4*np.sin(upper),np.zeros(6)])
+    rp=R@P;leg=q[:3,None]+rp-B;length=np.linalg.norm(leg,axis=0);u=leg/length
+    J=np.column_stack([u.T,np.cross(rp.T,u.T)@ee]);ks=np.arange(1,7)*10;rest=np.ones(6)*.7
+    expected=J.T@(ks*(length-rest))
+    def potential(z):
+        rz=Rot.from_euler('ZYX',z[[5,4,3]]).as_matrix()
+        ll=np.linalg.norm(z[:3,None]+rz@P-B,axis=0)
+        return .5*np.sum(ks*(ll-rest)**2)
+    grad=[]
+    for j in range(6):
+        z=q.copy();zz=q.copy();z[j]+=1e-6;zz[j]-=1e-6;grad.append((potential(z)-potential(zz))/(2e-6))
+    spring_error=max(spring_error,np.max(abs(np.array(grad)-expected)))
+assert load_error<1e-10 and spring_error<1e-6 and rayleigh_error<1e-10
 result={'limite':'Referencia Python/SciPy e contratos de fonte; nao executa MATLAB ou Octave.',
         'casos_frames_e_tcp':cases,'erro_max_frames':worst,'erro_tcp_mat_usuario':real_error,
         'erro_rotacao_congelada_no_caso_anterior':frozen_error,'app_usa_pose_atual':True,
-        'erro_velocidade_plataforma':vm,'erro_aceleracao_plataforma':am}
+        'erro_velocidade_plataforma':vm,'erro_aceleracao_plataforma':am,'casos_cargas_molas_atrito':120,
+        'erro_trabalho_virtual_cargas':load_error,'erro_gradiente_molas':spring_error,'erro_Rayleigh':rayleigh_error}
 (root/'docs/evidencias/integracao_independente.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result,indent=2))

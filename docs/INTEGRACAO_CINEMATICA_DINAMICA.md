@@ -189,3 +189,26 @@ Parser dos 134 M, lint dos arquivos da ponte e referência independente de
 840 configurações repetidos. Não houve execução nativa destas últimas
 asserções/callbacks neste ambiente. Repetir verificar_integracao(true) e
 testar_interface_integracao no MATLAB para validar a revisão atual.
+
+## Correção da orientação por amostra no app Stewart — 28/11/2026
+
+Relato real: primeira amostra válida, mas trajetória completa rejeitada com
+“Geometria Stewart diverge da cinemática”. Causa no app cinemático: dentro do
+laço k, `rotZYX(Xtcp(4),Xtcp(5),Xtcp(6))` usava indexação linear, mantendo a
+rotação da primeira coluna em todas as amostras. Com ferramenta excêntrica,
+a posição recuada da plataforma também podia ser incorreta; os pontos de
+fixação exportados eram afetados mesmo sem offset. A IK recebia os ângulos
+atuais, deixando campos do mesmo resultado inconsistentes entre si.
+
+Agora `pose_plataforma_stewart(Xtcp(:,k),d.e)` retorna pose e transformações
+coerentes da amostra atual e fornece a rotação usada nas fixações. A mesma
+rotina de produção é exercitada no teste de histórico de 31 poses e na
+fixture da ponte com orientação/offset variáveis. Antes, a fixture montava
+as matrizes diretamente e não exercitava esse trecho interno do app.
+O contrato de fonte protege o uso da coluna atual no aplicativo.
+
+Mantida a tolerância de 1e-8. O diagnóstico da ponte passa a informar tempo
+e diferenças posicional/rotacional. Parser/lint e referências independentes
+passaram; repetir suíte e o caso real no MATLAB. É necessário SIMULAR de
+novo e enviar um resultado novo: um snapshot/exportação anterior continua
+inconsistente e não deve ser reaproveitado como se tivesse sido corrigido.

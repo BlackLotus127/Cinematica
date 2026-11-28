@@ -83,8 +83,17 @@ source=(root/'integracao/modelo_cinematica_dinamica.m').read_text()
 assert "tipos='RRP';eixos='ZZZ'" in source and "tipos='RRR';eixos='ZYY'" in source
 assert "T=T*r.pos_transformacoes(:,:,i)" in (root/'dinamica/cinematica_dh.m').read_text()
 assert "dinamica_manipulador(r,q,dq,ddq,cargas,f.Qdis)" in (root/'integracao/calcular_integracao.m').read_text()
+# Live application must consume the current pose column, not first-column indexing.
+app=(root/'cinematica/app_stewart.m').read_text()
+assert 'pose_plataforma_stewart(Xtcp(:,k),d.e)' in app
+assert 'rotZYX(Xtcp(4),Xtcp(5),Xtcp(6))' not in app
+helper=(root/'cinematica/pose_plataforma_stewart.m').read_text()
+assert 'Xplat(1:3)=Xtcp(1:3)-R*e;' in helper
+frozen_error=np.linalg.norm(Rot.from_euler('ZYX',[.10,-.06,.08]).as_matrix()-np.eye(3))
+assert frozen_error>.1
 result={'limite':'Referencia Python/SciPy e contratos de fonte; nao executa MATLAB ou Octave.',
         'casos_frames_e_tcp':cases,'erro_max_frames':worst,'erro_tcp_mat_usuario':real_error,
+        'erro_rotacao_congelada_no_caso_anterior':frozen_error,'app_usa_pose_atual':True,
         'erro_velocidade_plataforma':vm,'erro_aceleracao_plataforma':am}
 (root/'docs/evidencias/integracao_independente.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result,indent=2))

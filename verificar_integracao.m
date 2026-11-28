@@ -103,7 +103,8 @@ for k=1:3
  o.Xplat(:,k)=q;o.Q(:,k)=funcoes_stewart('inversa',q,d);
  o.twist(:,k)=[dq(1:3)+cross(w,re);w];
  o.ddTwist(:,k)=[a(1:3)+cross(alpha,re)+cross(w,cross(w,re));alpha];
- o.Tbp(:,:,k)=[R q(1:3);0 0 0 1];o.Tbtcp(:,:,k)=[R q(1:3)+re;0 0 0 1];
+ [qExportada,o.Tbp(:,:,k),o.Tbtcp(:,:,k)]=pose_plataforma_stewart([q(1:3)+re;q(4:6)],d.e);
+ assert(norm(qExportada-q)<1e-12,'Helper da interface nao preservou a pose da plataforma.');
 end
 f=fisica(1);f.B=.01*eye(6);f.Qdis=zeros(6,1);
 r=calcular_integracao(preparar_integracao(o),f);

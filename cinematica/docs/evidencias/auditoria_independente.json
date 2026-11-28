@@ -1,6 +1,6 @@
 {
   "limite": "Conferencia independente; nao substitui MATLAB/checkcode/teste visual.",
-  "arquivos_m_cobertos_pelo_checkcode": 53,
+  "arquivos_m_cobertos_pelo_checkcode": 54,
   "contratos_literais_de_fonte": 34,
   "contratos_inicializacao_e_teste_oculto": true,
   "rpr": {

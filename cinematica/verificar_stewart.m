@@ -36,6 +36,7 @@ for s=linspace(0,1,31)
         'A reta padrão possui uma amostra fora dos limites dos atuadores.');
 end
 conferirOrientacaoEspecial();
+conferirHistoricoPoses();
 conferirCorteWorkspace(par);
 conferirRecuperacaoIndependente(par);
 conferirCatalogoPlanarStewart(par);
@@ -132,4 +133,25 @@ assert(norm(a-(wp-wm)/(2*h))<1e-8,'Aceleracao angular Euler esqueceu a derivada 
 [R,~,~]=interpolar_orientacao(eye(3),funcoes_stewart('rotacao',pi,0,0),1);
 assert(norm(R-funcoes_stewart('rotacao',pi,0,0),'fro')<1e-12,'SO3 falhou em meia volta.');
 fprintf('[OK] Orientacao: corte +/-pi, meia volta, voltas explicitas e aceleracao angular.\n');
+end
+
+function conferirHistoricoPoses()
+% Orientacao deve variar tambem nos frames exportados e no recuo do TCP.
+X=zeros(6,31);e=[.03;-.02;.01];primeira=eye(3);
+for k=1:31
+ s=(k-1)/30;X(:,k)=[-.08+.176*s;-.064+.144*s;.416;.08*s;-.06*s;.10*s];
+ [p,Tbp,Tbtcp]=pose_plataforma_stewart(X(:,k),e);
+ R=funcoes_stewart('rotacao',X(4,k),X(5,k),X(6,k));
+ assert(norm(Tbp(1:3,1:3)-R,'fro')<1e-12 && norm(Tbtcp(1:3,1:3)-R,'fro')<1e-12,...
+  'Historico Stewart congelou orientacao na primeira amostra.');
+ assert(norm(p(1:3)+R*e-X(1:3,k))<1e-12 && norm(Tbtcp(1:3,4)-X(1:3,k))<1e-12,...
+  'Recuo do TCP ou translacao exportada inconsistente.');
+end
+assert(norm(Tbp(1:3,1:3)-primeira,'fro')>.01,'Teste nao exercitou orientacoes diferentes.');
+% O app deve usar a mesma rotina com uma COLUNA do historico.
+fonte=fileread(fullfile(fileparts(mfilename('fullpath')),'app_stewart.m'));
+assert(contains(fonte,'pose_plataforma_stewart(Xtcp(:,k),d.e)') && ...
+ ~contains(fonte,'rotZYX(Xtcp(4),Xtcp(5),Xtcp(6))'),...
+ 'App Stewart nao usa a orientacao da amostra atual.');
+fprintf('[OK] Stewart: historico com rotacao variavel, recuo TCP e frames por amostra.\n');
 end

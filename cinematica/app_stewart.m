@@ -589,7 +589,8 @@ end
         for k=1:d.N
             [S(k),SD(k),SDD(k),Jerk(k)]=perfilCompleto(t(k),d.T,d.perfil); [Xtcp(:,k),NormaisF(:,k),vS,aS,wS,wSS]=poseCaminho(S(k),d);
             twist(:,k)=[vS*SD(k);wS*SD(k)];ddTwist(:,k)=[aS*SD(k)^2+vS*SDD(k);wSS*SD(k)^2+wS*SDD(k)];
-            R=rotZYX(Xtcp(4),Xtcp(5),Xtcp(6)); Xplat(:,k)=Xtcp(:,k); Xplat(1:3,k)=Xtcp(1:3,k)-R*d.e;
+            [Xplat(:,k),Tbp(:,:,k),Tbtcp(:,:,k)]=pose_plataforma_stewart(Xtcp(:,k),d.e);
+            R=Tbp(1:3,1:3,k);
             A0hist(:,:,k)=bsxfun(@plus,Xplat(1:3,k),R*d.P);
             AW(:,:,k)=bsxfun(@plus,d.RW0*A0hist(:,:,k),d.OW0);
             PcentroW(:,k)=d.RW0*Xplat(1:3,k)+d.OW0;
@@ -601,7 +602,6 @@ end
                 error('Atuador fora do limite em t=%.3f s. Ajuste a pose, a geometria ou os limites.',t(k));
             end
             sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
-            Tbp(:,:,k)=[R Xplat(1:3,k);0 0 0 1]; Tbtcp(:,:,k)=[R Xtcp(1:3,k);0 0 0 1];
         end
         dQ=derivada(Q,t);ddQ=derivada(dQ,t);
         Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);

@@ -64,7 +64,7 @@ for j=1:L
    baseW=bsxfun(@plus,d.RW0*d.B,d.OW0(:));
    erroGeometria(1,j)=max(erroGeometria(1,j),max(abs(baseW(:)-out.B_W(:))));
   end
-  assert(all(erroGeometria(:,j)<1e-8),'integracao:Geometria','Geometria Stewart diverge da cinematica.');
+  assert(all(erroGeometria(:,j)<1e-8),'integracao:Geometria','Geometria Stewart diverge em t=%.6g s: posicao %.3g m, rotacao %.3g.',out.t(k),erroGeometria(1,j),erroGeometria(2,j));
   s=dinamica_stewart(p,q,dq,ddq,cargas,f.Qdis);tau=s.forcas;partes=s.termos;
  end
  esforcos(1:n,j)=tau;M(1:n,1:n,j)=s.M;C(1:n,1:n,j)=s.C;

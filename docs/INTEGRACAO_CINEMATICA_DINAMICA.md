@@ -236,3 +236,25 @@ O teste testar_interface_integracao agora verifica seleção automática,
 eixos separados, preservação ao alternar resultados e invalidação das duas
 abas após editar os dados. Parser/lint dos arquivos alterados aprovados;
 execução dos novos passos de interface no MATLAB ainda pendente.
+
+## Consulta de matrizes legível — 28/11/2026
+
+A janela de texto corrido foi substituída por uma consulta somente leitura
+com abas M, C, parcelas dos esforços, estado q/dq/ddq e texto copiável.
+Tabelas possuem rótulos de linhas/colunas e unidades das coordenadas/esforços.
+Seletor de amostras calculadas, tempo e botões anterior/próxima atualizam
+as tabelas sem executar novamente a dinâmica. O texto copiável preserva
+17 dígitos e sintaxe matricial MATLAB, sem exigir leitura de vetores longos
+para entender os resultados. Tamanho inicial limitado ao monitor.
+
+Na Stewart, M/C são explicitamente identificadas nas coordenadas da
+plataforma em {0}, incluindo esforços generalizados de Euler. As parcelas
+são identificadas separadamente como forças nas pernas em N. O total
+calculado aparece ao lado das sete parcelas e seu resíduo é informado.
+Não se chamam as linhas angulares de M de forças das pernas nem de momentos
+cartesianos diretos.
+
+Teste gráfico ampliado: tabelas iguais aos dados originais, mudança de
+amostra atualiza termos/estado e matrizes não editáveis. Parser/lint dos
+arquivos alterados aprovados. Nenhuma mudança de equações ou exportação MAT;
+execução desta nova consulta no MATLAB ainda pendente.

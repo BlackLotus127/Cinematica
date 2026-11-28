@@ -35,6 +35,8 @@ guias.SelectedTab=amostra;selecionar=guias.SelectionChangedFcn;selecionar(guias,
 r=getappdata(f,'ResultadoDinamicaIntegrada');
 assert(numel(r.t)==1&&~isempty(findall(axT,'Type','line')),...
  'Alternar abas perdeu a amostra ou apagou a trajetoria.');
+conferirConsultaMatrizes(rTrajetoria,fechar);
+
 
 % Uma edicao real deve invalidar consulta/exportacao antes de recalcular.
 a.Data(1,1)=2;editar=a.CellEditCallback;editar(a,[]);
@@ -57,4 +59,26 @@ catch ME
  path(caminho);rethrow(ME);
 end
 path(caminho);
+end
+
+function conferirConsultaMatrizes(r,fechar)
+f=abrir_matrizes_integradas(r,1,false);
+limpar=onCleanup(@()fecharSeAberta(f,fechar));
+M=findall(f,'Tag','TabelaMIntegrada');C=findall(f,'Tag','TabelaCIntegrada');
+termos=findall(f,'Tag','TabelaTermosIntegrada');estado=findall(f,'Tag','TabelaEstadoIntegrada');
+seletor=findall(f,'Tag','AmostraMatrizesIntegradas');
+assert(isscalar(M)&&isscalar(C)&&isscalar(termos)&&isscalar(estado)&&isscalar(seletor),...
+ 'Consulta matricial nao criou tabelas e seletor.');
+assert(isequal(M.Data,r.M(:,:,1))&&isequal(C.Data,r.C(:,:,1)),...
+ 'Tabelas matriciais alteraram os valores do resultado.');
+seletor.Value=numel(r.t);cb=seletor.ValueChangedFcn;cb(seletor,[]);
+k=numel(r.t);
+assert(getappdata(f,'AmostraMatrizesIntegradas')==r.indices(k) && ...
+ isequal(termos.Data,[r.termos(:,:,k) r.esforcos(:,k)]) && ...
+ isequal(estado.Data,r.estados(:,:,k)),'Trocar amostra nao atualizou tabelas.');
+assert(~any(M.ColumnEditable)&&~any(C.ColumnEditable),'Consulta permitiu editar matrizes calculadas.');
+fechar(f);
+end
+function fecharSeAberta(fig,fechar)
+if isgraphics(fig),fechar(fig);end
 end

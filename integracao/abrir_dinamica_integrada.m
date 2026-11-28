@@ -142,10 +142,7 @@ if mostrarJanela,fig.Visible='on';end
         selecionarResultado([],[]);
         if isempty(resultado)||isequal(getappdata(fig,'DinamicaCalculando'),true),status.Value='Calcule primeiro.';return,end
         j=find(resultado.indices==round(indice.Value),1);if isempty(j),j=1;end
-        texto=sprintf('t=%.6g s\nM=\n%s\nC=\n%s\n[M ddq H1 H2 D G -Qext -Qdis]=\n%s',...
-         resultado.t(j),mat2str(resultado.M(:,:,j),6),mat2str(resultado.C(:,:,j),6),mat2str(resultado.termos(:,:,j),6));
-        janela=uifigure('Name','Matrizes do mesmo robo','Position',posicao_janela_segura([800 600]));
-        grade=uigridlayout(janela,[1 1]);uitextarea(grade,'Value',splitlines(string(texto)),'Editable','off');
+        abrir_matrizes_integradas(resultado,j);
     end
 end
 function a=dadosTabela(f)

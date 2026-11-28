@@ -28,7 +28,7 @@ root=uigridlayout(canvas,[1 2]); root.ColumnWidth={350,'1x'}; root.Padding=[6 6 
 
 % Abas de configuracao no alto e acoes fixas no rodape lateral: evita
 % esconder SIMULAR, PARAR e ENQUADRAR ao navegar entre as configuracoes.
-left=uigridlayout(root,[2 1]); left.RowHeight={'1x',285};left.Padding=[0 0 0 0];left.RowSpacing=6;
+left=uigridlayout(root,[2 1]); left.RowHeight={'1x',317};left.Padding=[0 0 0 0];left.RowSpacing=6;
 entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={30,'1x'};entradas.Padding=[0 0 0 0];
 cabTarefa=uigridlayout(entradas,[1 2]);cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
 uilabel(cabTarefa,'Text','Tipo de tarefa');
@@ -55,7 +55,7 @@ catch
 end
 % Cinco linhas compactas deixam o botao de espaco de trabalho visivel
 % mesmo quando a janela tem pouca altura ou DPI alto.
-ga=uigridlayout(actions,[6 2]); ga.RowHeight={32,32,32,32,32,'1x'};ga.RowSpacing=4;ga.Padding=[6 6 6 6]; ga.ColumnWidth={'1x','1x'};
+ga=uigridlayout(actions,[7 2]); ga.RowHeight={32,32,32,32,32,32,'1x'};ga.RowSpacing=4;ga.Padding=[6 6 6 6]; ga.ColumnWidth={'1x','1x'};
 ui.btSim=uibutton(ga,'Text','SIMULAR','ButtonPushedFcn',@simular); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
 b=uibutton(ga,'Text','Usar geometria padrão','ButtonPushedFcn',@valoresPadrao); b.Layout.Row=1; b.Layout.Column=2;
 ui.btParar=uibutton(ga,'Text','PARAR','ButtonPushedFcn',@pararAnimacao); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
@@ -65,8 +65,9 @@ b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layou
 b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',@(~,~)desenharAtual(true)); b.Layout.Row=4; b.Layout.Column=1;
 b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',@exportarMAT); b.Layout.Row=4; b.Layout.Column=2;
 ui.btEspaco=uibutton(ga,'Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
+b=uibutton(ga,'Text','Enviar resultado para dinamica','ButtonPushedFcn',@enviarDinamica);b.Layout.Row=6;b.Layout.Column=[1 2];
 ui.status=uitextarea(ga,'Value','Configure os dados e clique em SIMULAR.','Editable','off','FontName','Arial','FontSize',11);
-ui.status.Layout.Row=6; ui.status.Layout.Column=[1 2];
+ui.status.Layout.Row=7; ui.status.Layout.Column=[1 2];
 % Cores funcionais moderadas: calculo, interrupcao e exploracao visual
 % ficam identificaveis sem transformar a lateral em uma paleta chamativa.
 try
@@ -356,6 +357,15 @@ end
         end
     end
 
+    function enviarDinamica(~,~)
+        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
+        encerrarAnimacao();
+        if exist('abrir_dinamica_integrada','file')~=2
+            ui.status.Value='Abra pela raiz usando app_robotica_integrada para enviar a dinamica.';return
+        end
+        if isempty(dados),ui.status.Value='Primeiro clique em SIMULAR.';return,end
+        abrir_dinamica_integrada(dados);
+    end
     function simular(~,~)
         if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
         setappdata(fig,'CalculoEmAndamento',true);ui.btSim.Enable='off';bSimFoco.Enable='off';
@@ -1151,7 +1161,7 @@ end
         else
             tgIn.Visible='on';actions.Visible='on';
             bSimFoco.Visible='off';bPausaFoco.Visible='off';
-        ui.status.Parent=ga;ui.status.Layout.Row=6;ui.status.Layout.Column=[1 2];
+        ui.status.Parent=ga;ui.status.Layout.Row=7;ui.status.Layout.Column=[1 2];
         visual.RowHeight={34,0,'1x'};
             barraVisual.ColumnWidth={190,'1x',0,0};
         end

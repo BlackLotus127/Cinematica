@@ -17,6 +17,16 @@ if isfield(r,'pre_rotacoes')
   R=A(:,:,i);assert(norm(R.'*R-eye(3),'fro')<1e-10&&abs(det(R)-1)<1e-10,'Pre-rotacao de junta invalida.');
  end
 end
+if isfield(r,'pos_transformacoes')
+ A=r.pos_transformacoes;
+ assert(isnumeric(A)&&isreal(A)&&size(A,1)==4&&size(A,2)==4&&size(A,3)==n&&all(isfinite(A(:))), ...
+  'pos_transformacoes deve ser 4 x 4 x n real finita.');
+ for i=1:n
+  T=A(:,:,i);R=T(1:3,1:3);
+  assert(norm(T(4,:)-[0 0 0 1])<1e-12 && norm(R.'*R-eye(3),'fro')<1e-10 && abs(det(R)-1)<1e-10,...
+   'Transformacao fixa posterior invalida.');
+ end
+end
 assert(numel(r.gravidade)==3,'gravidade deve ter tres componentes.');
 assert(isequal(size(r.B),[n n]),'B deve ser n x n.');
 dados=[r.dh(:);r.sentido(:);r.massas(:);r.cm(:);r.inercias(:); ...

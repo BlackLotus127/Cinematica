@@ -9,7 +9,9 @@ for i=1:n
  c.origens(:,i)=T(1:3,4); c.eixos(:,i)=T(1:3,3);
  th=r.dh(i,1); d=r.dh(i,2);
  if r.tipo(i)=='R', th=th+r.sentido(i)*q(i); else, d=d+r.sentido(i)*q(i); end
- T=T*transformacao_dh(th,d,r.dh(i,3),r.dh(i,4)); c.T(:,:,i)=T;
+ T=T*transformacao_dh(th,d,r.dh(i,3),r.dh(i,4));
+ if isfield(r,'pos_transformacoes'),T=T*r.pos_transformacoes(:,:,i);end
+ c.T(:,:,i)=T;
  c.pos_cm(:,i)=T(1:3,4)+T(1:3,1:3)*r.cm(:,i);
  for j=1:i
   z=r.sentido(j)*c.eixos(:,j);

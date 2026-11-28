@@ -1,0 +1,152 @@
+# Mesmo robô: cinemática → dinâmica
+
+## Como abrir e usar
+
+Na raiz deste repositório, execute:
+
+```matlab
+app_robotica_integrada
+```
+
+A central cinemática permanece familiar. Nos manipuladores, aba **Atalhos →
+Enviar resultado para dinâmica**. Na Stewart, botão **Enviar resultado para
+dinâmica** no painel de ações. Simule primeiro. A animação é interrompida
+para abrir a consulta dinâmica de um snapshot do resultado efetivo.
+Editar os campos da cinemática depois de SIMULAR não muda esse snapshot:
+para outra geometria/tarefa, recalcule e envie novamente.
+
+A nova tela mostra massas, CM e tensores de cada corpo. Complete os dados
+faltantes (NaN), escolha uma amostra e calcule; depois, se desejado, calcule
+a trajetória inteira. Há consulta M/C/termos e exportação MAT incluindo
+robô, propriedades físicas, trajetória de origem e resultados dinâmicos.
+As telas independentes antigas continuam disponíveis: `app_dinamica` para
+os modelos dinâmicos canônicos e `app_simulador_robotica` para cinemática.
+A tela canônica da dinâmica não é usada para reinterpretar o snapshot.
+
+## O que é transferido sem reinterpretar
+
+- Família e GL efetivos, sequência do pulso, ordem/sentido de cada eixo.
+- Comprimentos, offsets locais e1/e2/e3/eTCP, extensão l_p+l_e e frame TCP.
+- Base em W e orientação, transformações por elo e geometria efetiva.
+- Tempo realmente calculado (incluindo eventual retemporização), q, dq, ddq
+  e validação da tarefa. Estados internos em radianos/metros, não graus
+  exibidos. Não se refaz a IK com uma nova semente na transferência.
+- Massas informadas nos três elos seriais. CM exibidos são convertidos para
+  coordenadas locais e só importados se constantes no frame do corpo ao
+  longo da trajetória. Massa móvel da Stewart e seu CM concentrado no centro.
+- Snapshot completo preserva também trajetória/superfície, referências e
+  informações cinemáticas que não entram diretamente na equação dinâmica.
+
+Os modelos canônicos antigos têm convenções diferentes: SCARA dinâmico
+original tem q3 positivo para baixo; RRR original usa outra construção DH;
+o esférico original mede a elevação de modo diferente. A ponte NÃO copia
+apenas comprimentos para `criar_manipulador`. Ela compõe os mesmos movimentos
+e transformações fixas do modelo cinemático. q permanece com seu sinal original.
+O núcleo DH ganhou transformações fixas posteriores opcionais. Na ausência
+desse campo, seu caminho de cálculo anterior permanece igual.
+
+Antes de cada estado dinâmico serial: comparar posição e orientação TCP e,
+quando disponíveis, os três frames do braço com a saída cinemática. Divergência
+maior que 1e-8 bloqueia o cálculo. No Stewart: mesmas fixações, cursos e
+comprimentos físicos L0+Q, além da rotação da plataforma, são conferidos.
+Isso é consistência geométrica, não certificação industrial nem de colisão.
+
+## Propriedades físicas que a cinemática não determina
+
+Comprimento não determina massa, CM, tensor de inércia ou atrito. Os dados
+faltantes não são copiados dos padrões de outro robô. Tensor deve estar no
+CM e orientado nos eixos locais indicados na tabela; gravidade e carga em W.
+Massas de pulso não existentes na cinemática ficam em NaN. Nos pulsos, os
+frames adicionais estão no centro esférico com a orientação acumulada das
+juntas. Ferramenta/carga rígida pode ser agregada ao último corpo: incluir
+massa, CM e tensor equivalentes uma única vez, não também como peso externo.
+
+Alguns CM cinemáticos são pontos médios ilustrativos, variáveis no frame
+local de um segmento prismático. Não descrevem um corpo rígido e não são
+importados como tal. Defina a distribuição de massa do elemento móvel real.
+Alterar massas/CM/tensores na nova tela cria uma hipótese física explícita
+para a mesma geometria; o resultado MAT registra essa hipótese. Não altera
+silenciosamente o resultado cinemático de origem.
+
+A opção **Hipótese didática explícita** exige confirmação: usa corpos
+esféricos de raio 2 cm nas origens locais, preserva massas conhecidas e
+atribui 0,1 kg somente aos corpos sem massa informada. É demonstração,
+não identificação de fabricante. Para análise física, preencher dados reais.
+
+Gravidade inicial [0 0 -9.81] m/s², amortecimento/cargas/Qdis inicialmente
+zero são hipóteses visíveis e editáveis. Amortecimento é diagonal nesta tela;
+Qdis é esforço adicional aplicado, fora de Rayleigh. Carga externa é força
+e binário aplicados ao TCP em W. Mudar um valor depois do cálculo não altera
+o resultado anterior: recalcular e exportar o snapshot usado.
+
+Equação serial preservada:
+
+`tau = M*ddq + H1 + H2 + D + G - Qext - Qdis`.
+
+## Stewart: coordenadas e hipóteses
+
+A cinemática fornece twist/aceleração do TCP; a dinâmica reduzida usa
+q=[posição da plataforma; roll; pitch; yaw]. Não confundir comprimentos das
+pernas com essas coordenadas, nem omega com derivadas de Euler.
+
+Para r=R*e, a ponte usa:
+
+- v_plataforma = v_TCP - omega × r;
+- a_plataforma = a_TCP - alpha × r - omega × (omega × r);
+- taxas_Euler = E\omega;
+- aceleracoes_Euler = E\(alpha - Edot*taxas_Euler).
+
+Gravidade/forças/momentos em W são transformados para a base 0. Fixações
+superiores são locais à plataforma, e inferiores são as mesmas B da
+cinemática. O motor reduzido existente calcula forças nas pernas e mantém
+sua conferência por Newton–Euler. Pernas ideais sem massa; molas inicialmente
+zero; não inclui inércia dos atuadores/pernas nem limites angulares passivos.
+CM/tensor referem-se apenas ao corpo móvel. Gimbal lock de Euler ou Jacobiano
+mecânico singular bloqueiam a dinâmica, com erro explícito.
+
+## Segurança de consistência e funcionamento
+
+Resultados cinemáticos reprovados e estados não finitos são rejeitados.
+Trechos 3 GL marcados como singulares com derivadas diferenciais amortecidas
+são bloqueados: estas estimativas não certificam as derivadas da trajetória
+articular. É necessário validar/replanejar os estados antes de inferir esforços.
+Alertas de condicionamento permanecem no snapshot: uma curva geométrica
+válida pode exigir grandes esforços. Cálculo de esforços não garante que
+um motor real tenha capacidade; limites físicos ainda devem ser fornecidos.
+Falha de cálculo invalida o resultado atual na nova tela. Fechar a janela
+cancela a avaliação da trajetória, sem publicar um resultado parcial.
+
+Não usar `addpath(genpath(...))`: há entradas antigas `app_stewart` nas duas
+famílias. A abertura integrada configura precedência e muda para a raiz.
+A interface dinâmica Stewart ganhou nome único `app_stewart_dinamica`;
+a entrada antiga permanece como wrapper na pasta dinâmica. Isso preserva
+os dois modos independentes e evita abrir o Stewart errado pela dinâmica.
+
+## Testes e estado de validação
+
+```matlab
+% Na raiz, apps fechados:
+verificar_integracao(false)  % ponte: 10 modos seriais + Stewart + sequências
+verificar_integracao(true)   % também suítes numéricas antigas das duas famílias
+
+% Opcional, uma figura mínima oculta:
+testar_interface_integracao
+```
+
+A suíte nova verifica geometria/frames, massas/inércias válidas, energia,
+termos dinâmicos, identidade de potência e Newton–Euler, além de adulteração
+geométrica, falta de dados e rejeição de tarefas inválidas. Stewart verifica
+conversão de twist com ferramenta excêntrica e base rotacionada.
+
+Nesta implementação, parser dos 134 arquivos MATLAB
+passou e lint dos arquivos alterados/novos passou. A auditoria independente
+cinemática anterior também foi repetida. Referência Python/SciPy da ponte:
+840 configurações, maior diferença de frames/TCP 4,44e-16; o ErroRRR.mat da
+usuária coincidiu até 8,88e-16. Conversão de twist: erro de velocidade abaixo
+de 8e-12, aceleração por diferença finita abaixo de 4e-6.
+
+Esses testes independentes NÃO executam o MATLAB/Octave, os novos callbacks
+ou a suíte nativa. O ambiente não tem runtime MATLAB/Octave disponível.
+Execução das suítes e inspeção da nova tela no MATLAB são pendências reais.
+As aprovações nativas anteriores pertencem aos programas antes da integração.
+Não foi retomado o simbólico totalmente paramétrico RRR 6 GL adiado.

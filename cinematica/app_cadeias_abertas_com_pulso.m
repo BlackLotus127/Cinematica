@@ -145,7 +145,7 @@ uilabel(zp,'Text','Limiar singular'); Limiar=uieditfield(zp,'numeric','Value',1e
 uilabel(zp,'Text','Velocidade anim.'); Vel=uidropdown(zp,'Items',{'0.25x','0.5x','1x','2x'},'Value','1x');
 
 % Atalhos reunidos em uma aba propria para nao esconder os campos tecnicos.
-zaAt=uigridlayout(pgAtalhos,[13 1]);zaAt.RowHeight={32,18,26,26,26,26,26,26,18,26,26,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
+zaAt=uigridlayout(pgAtalhos,[14 1]);zaAt.RowHeight={32,18,26,26,26,26,26,26,18,26,26,32,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
 uilabel(zaAt,'Text','Atalhos de demonstracao: aplicam valores nos campos. Depois clique em SIMULAR.','WordWrap','on');
 uilabel(zaAt,'Text','Configuracao e excentricidades','FontWeight','bold');
 uibutton(zaAt,'Text','Usar pose de demonstracao','ButtonPushedFcn',@usarPoseDemonstracao);
@@ -159,6 +159,7 @@ uibutton(zaAt,'Text','Aplicar plano inclinado de demonstracao','ButtonPushedFcn'
 uibutton(zaAt,'Text','Restaurar plano vertical padrao','ButtonPushedFcn',@restaurarPlanoVertical);
 uibutton(zaAt,'Text','Exemplo de caminho afastado da base','ButtonPushedFcn',@aplicarCaminhoAfastado);
 uibutton(zaAt,'Text','RRR compacto: escala UR3e + exemplo','ButtonPushedFcn',@aplicarRRRCompacto);
+uibutton(zaAt,'Text','Enviar resultado para dinamica','ButtonPushedFcn',@enviarDinamica);
 uilabel(zw,'Text','Origem {0} em W [m]'); OW0=uieditfield(zw,'text','Value','[0 0 0]');
 lblEW0=uilabel(zw,'Text','Euler {0} em W ZYX [rad]'); EW0=uieditfield(zw,'text','Value','[0 0 0]');
 uilabel(zw,'Text','Celula min em W [m]'); Wmin=uieditfield(zw,'text','Value','[-1 -1 -0.60]');
@@ -570,6 +571,15 @@ function aplicarPlanoInclinado(~,~)
     atualizarEquacoes(lerCfg());
     atualizarResumo(lerCfg(),false);
     status.Value='Plano inclinado aplicado (normal [0.20 0.40 1.00]). Clique em SIMULAR.';
+end
+function enviarDinamica(~,~)
+    if ~janelaDisponivel() || isequal(getappdata(f,'CalculoEmAndamento'),true),return,end
+    pararTimer();parado=true;
+    if exist('abrir_dinamica_integrada','file')~=2
+        status.Value='Abra pela raiz usando app_robotica_integrada para enviar a dinamica.';return
+    end
+    if isempty(out),status.Value='Primeiro clique em SIMULAR para gerar o resultado a enviar.';return,end
+    abrir_dinamica_integrada(out);
 end
 function aplicarCaminhoAfastado(~,~)
     aplicarExemploRRR(false);

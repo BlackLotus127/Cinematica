@@ -1,26 +1,51 @@
 # Dinâmica e Cinemática Robótica
 
-Arquivos importados dos dois ZIPs enviados, organizados em projetos separados:
+Os dois programas acadêmicos permanecem nas pastas `cinematica/` e `dinamica/`.
+A ponte em `integracao/` envia o mesmo robô e resultado cinemático ao motor
+numérico de dinâmica, sem reinterpretá-los como outro modelo canônico.
 
-- `dinamica/`: conteúdo de `Robotica_dinamica-main.zip` — 138 arquivos.
-- `cinematica/`: conteúdo de `Robotica_cinematica_git_20261125_163759.zip` — 88 arquivos.
+## MATLAB: abertura integrada
 
-Os arquivos foram preservados byte a byte, inclusive PDFs, imagens, dados MAT e registros. Somente as pastas internas `.git` dos projetos antigos foram omitidas: este repositório possui seu próprio histórico Git.
-
-## MATLAB
-
-Para a dinâmica, abra a pasta `dinamica` e execute:
+Na raiz deste repositório:
 
 ```matlab
-app_dinamica
+app_robotica_integrada
 ```
 
-Para a cinemática, abra a pasta `cinematica` e execute:
+Simule na cinemática. Depois use **Atalhos → Enviar resultado para dinâmica**
+nos manipuladores, ou o botão de mesmo nome na Stewart. Complete massas,
+CM/inércias ausentes, calcule uma amostra ou a trajetória e exporte o pacote.
+Não são inferidos tensores físicos só pelos comprimentos. Hipóteses didáticas
+exigem escolha explícita. Forças e gravidade são indicadas no frame W.
+
+[Descrição, convenções e limites](docs/INTEGRACAO_CINEMATICA_DINAMICA.md).
+
+## Verificar antes de usar
+
+Com os aplicativos fechados, na raiz:
 
 ```matlab
-app_simulador_robotica
+verificar_integracao(false)  % testes novos da ponte
+verificar_integracao(true)   % também suítes numéricas independentes anteriores
+% Teste opcional com uma figura oculta:
+testar_interface_integracao
 ```
 
-Os projetos ainda são independentes. Evite adicionar as duas pastas simultaneamente ao path com `genpath`: existem funções de mesmo nome, como `app_stewart`. Ao alternar, feche o aplicativo anterior, remova do path a pasta do outro projeto caso a tenha adicionado, troque a pasta atual e execute `clear functions`.
+Parser/lint e referências independentes foram executados no desenvolvimento.
+A ponte e as interfaces novas ainda precisam de execução nativa no MATLAB;
+aprovações das versões anteriores não certificam esta integração.
+O simbólico totalmente paramétrico RRR 6 GL continua adiado.
 
-Consulte também os documentos e instruções originais dentro de cada pasta. Esta importação não modifica nem integra os cálculos dos dois programas.
+## Uso independente
+
+- Na pasta `cinematica`: `app_simulador_robotica`.
+- Na pasta `dinamica`: `app_dinamica`.
+
+Não adicionar tudo com `genpath`: as entradas antigas `app_stewart` têm nomes
+iguais. A abertura integrada configura o path e o diretório; a interface
+Stewart da dinâmica usa agora o nome único `app_stewart_dinamica`, com wrapper
+para compatibilidade de uso independente.
+
+A importação inicial preservou os ZIPs (exceto `.git` internos). Alterações de
+integração posteriores estão registradas no histórico deste repositório;
+os repositórios originais não foram modificados por esta integração.

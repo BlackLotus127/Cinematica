@@ -1,0 +1,8 @@
+{
+  "limite": "Referencia Python/SciPy e contratos de fonte; nao executa MATLAB ou Octave.",
+  "casos_frames_e_tcp": 840,
+  "erro_max_frames": 4.440892098500626e-16,
+  "erro_tcp_mat_usuario": 8.881784197001252e-16,
+  "erro_velocidade_plataforma": 7.859901213306955e-12,
+  "erro_aceleracao_plataforma": 3.563199651264338e-06
+}

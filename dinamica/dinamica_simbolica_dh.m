@@ -11,6 +11,7 @@ for i=1:n
  th=angulo_exato(r.dh(i,1)); d=sym(r.dh(i,2),'r');
  if r.tipo(i)=='R', th=th+r.sentido(i)*q(i); else, d=d+r.sentido(i)*q(i); end
  T=T*transformacao_dh(th,d,sym(r.dh(i,3),'r'),angulo_exato(r.dh(i,4)));
+ if isfield(r,'pos_transformacoes'),T=T*sym(r.pos_transformacoes(:,:,i),'r');end
  R=T(1:3,1:3);
  % Velocidade angular a partir de Rdot*R.' (todos no referencial fixo).
  dR=sym(zeros(3));

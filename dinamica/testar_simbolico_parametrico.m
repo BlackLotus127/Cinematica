@@ -53,7 +53,12 @@ for k=1:size(out.parametros,1)
  vars=[vars;sym(nomep,'real')];val=[val;x]; %#ok<AGROW>
 end
 expr=[s.M(:);s.C(:);s.h;s.G;s.D;s.Qext;s.Qdis;s.tau;s.K;s.P];
-favaliar=matlabFunction(expr,'Vars',vars.');entradas=num2cell(val);a=favaliar(entradas{:});
+if isfield(out,'representacao')&&strcmp(out.representacao,'rrr6_dag_v1')
+ v=avaliar_rrr6_parametrico(out,cfg.q,cfg.dq,cfg.ddq,val(3*n+1:end));
+ a=[v.M(:);v.C(:);v.h;v.G;v.D;v.Qext;v.Qdis;v.tau;v.K;v.P];
+else
+ favaliar=matlabFunction(expr,'Vars',vars.');entradas=num2cell(val);a=favaliar(entradas{:});
+end
 b=[d.M(:);d.C(:);d.h;d.G;d.D;d.Qext;d.Qdis;d.tau;d.K;d.P];
 assert(norm(a-b,inf)<1e-8*max(1,norm(b,inf)),'Simbolico parametrico diverge do motor numerico.');
 fprintf('%s %d GL: M, h, G, cargas, atrito, esforcos e energias apos substituicao: OK\n',nome,gl);

@@ -1,3 +1,7 @@
+> Atualização: RRR 6 GL XYX paramétrico implementado em forma fatorada.
+> Consulte [documentação atual](../docs/RRR6_SIMBOLICO_PARAMETRICO.md).
+> Menções abaixo a adiamento registram o estado anterior. Validação nativa pendente.
+
 # Conferência com as fotos do quadro e do caderno
 
 ## Conclusão

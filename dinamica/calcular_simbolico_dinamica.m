@@ -3,6 +3,9 @@ function out = calcular_simbolico_dinamica(cfg,progresso)
 % Modelos canonicos; cargas simbolicas no ponto padrao (livro) ou corpo final.
 if nargin<2,progresso=[];end
 assert(exist('sym','file')~=0||exist('sym','class')~=0,'A resolucao simbolica exige Symbolic Math Toolbox.');
+if strcmp(cfg.fonte,'rrr6_integrado')
+ out=rrr6_simbolico_parametrico('integrado',cfg.origem,progresso);return
+end
 persistent cache
 if isempty(cache),cache=struct();end
 if strcmp(cfg.fonte,'livro')
@@ -18,6 +21,9 @@ else
  chave=sprintf('%s_%d_%s_%s',cfg.nome,gl,ordem,punho);
 end
 if isfield(cache,chave),out=cache.(chave);return;end
+if strcmp(cfg.fonte,'manipulador')&&strcmp(cfg.nome,'antropomorfico')&&gl==6&&strcmp(punho,'XYX')
+ out=rrr6_simbolico_parametrico('canonico',struct,progresso);cache.(chave)=out;return
+end
 parametros=cell(0,3);aux=sym(zeros(0,1));expAux=aux;descrAux={};unAux={};grupos={[],[],[]};
 if strcmp(cfg.fonte,'livro')
  informar('Derivando o exemplo do livro com parametros livres...');

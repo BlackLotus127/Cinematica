@@ -3,7 +3,7 @@ function relatorio = auditar_programa(incluir_simbolico,incluir_interface)
 % auditar_programa(false,false): numerico, sem toolboxes nem janelas.
 % auditar_programa(true,true): inclui simbolico e testes das interfaces.
 % Feche o app antes de testar interfaces. Pode levar varios minutos.
-% Nao inclui antropomorfico totalmente parametrico de 6 GL (adiado).
+% Inclui RRR 6 GL parametrico fatorado quando incluir_simbolico=true.
 if nargin<1,incluir_simbolico=true;end
 if nargin<2,incluir_interface=false;end
 assert(islogical(incluir_simbolico)&&isscalar(incluir_simbolico),'Use true/false.');
@@ -16,9 +16,9 @@ nomes=cellfun(@func2str,testes,'UniformOutput',false);
 testes{end+1}=@()testar_painel_dinamica(incluir_simbolico);nomes{end+1}='testar_painel_dinamica';
 if incluir_simbolico
  extra={@testar_rotina,@testar_etapas_professor,@testar_notas_dinamica_simbolica, ...
- @testar_simbolico_seis_gdl,@()testar_simbolico_parametrico(false),@testar_simbolico_stewart};
+ @testar_simbolico_seis_gdl,@testar_rrr6_parametrico,@testar_simbolico_stewart};
  rotulos={'testar_rotina','testar_etapas_professor','testar_notas_dinamica_simbolica', ...
- 'testar_simbolico_seis_gdl','testar_simbolico_parametrico_3GL','testar_simbolico_stewart'};
+ 'testar_simbolico_seis_gdl','testar_rrr6_parametrico','testar_simbolico_stewart'};
  testes=[testes extra];nomes=[nomes rotulos];
 end
 if incluir_interface
@@ -29,7 +29,7 @@ if incluir_interface
  if incluir_simbolico,testes{end+1}=@testar_interface_simbolica;nomes{end+1}='testar_interface_simbolica';end
 end
 relatorio=struct('data',datestr(now,31),'simbolico',incluir_simbolico, ...
- 'interface',incluir_interface,'excluido','Antropomorfico totalmente parametrico de 6 GL: adiado.', ...
+ 'interface',incluir_interface,'excluido','Expansao global do RRR 6 GL: usa representacao fatorada exata.', ...
  'testes',struct('nome',{},'aprovado',{},'segundos',{},'erro',{}),'aprovado',false);
 for k=1:numel(testes)
  fprintf('\n[%d/%d] %s\n',k,numel(testes),nomes{k});inicio=tic;ok=true;mensagem='';

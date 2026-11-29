@@ -1,3 +1,7 @@
+> Atualização: RRR 6 GL XYX paramétrico implementado em forma fatorada.
+> Consulte [documentação atual](RRR6_SIMBOLICO_PARAMETRICO.md).
+> Menções abaixo a adiamento registram o estado anterior. Validação nativa pendente.
+
 # Conferência entre cinemática, dinâmica e pedidos registrados
 
 Base: texto inicial do projeto cinemático, fotos do quadro transcritas em

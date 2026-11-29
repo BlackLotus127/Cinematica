@@ -35,7 +35,9 @@ testar_interface_integracao
 Parser/lint e referências independentes foram executados no desenvolvimento.
 A ponte e as interfaces novas ainda precisam de execução nativa no MATLAB;
 aprovações das versões anteriores não certificam esta integração.
-O simbólico totalmente paramétrico RRR 6 GL continua adiado.
+O RRR 6 GL XYX simbólico paramétrico está disponível em forma fatorada exata,
+com geometria, massas, CM e tensores livres. [Uso e validação](docs/RRR6_SIMBOLICO_PARAMETRICO.md).
+Requer Symbolic Math Toolbox; a nova rotina ainda precisa de execução nativa.
 
 ## Uso independente
 

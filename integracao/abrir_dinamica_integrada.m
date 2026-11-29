@@ -32,6 +32,12 @@ bCal=uibutton(g,'Text','Calcular esta amostra','Tag','CalcularDinamicaIntegrada'
 bTudo=uibutton(g,'Text','Calcular trajetoria inteira','Tag','CalcularTrajetoriaIntegrada','ButtonPushedFcn',@(~,~)calcular(true));
 info=uilabel(g,'Text','Primeiro informe as propriedades fisicas. Nenhum tensor ausente foi copiado de outro robo.','WordWrap','on');info.Layout.Column=[1 4];
 bCarregar=uibutton(g,'Text','Carregar propriedades de um resultado integrado .mat','ButtonPushedFcn',@carregarFisica);bCarregar.Layout.Column=[1 4];
+if strcmp(pacote.familia,'serial')&&n==6&&strcmp(char(out.cfg.tipo),'Antropomorfico RRR') ...
+ &&strcmp(regexprep(upper(char(out.cfg.sequenciaPulso)),'[^XYZ]',''),'XYX')
+ g.RowHeight{9}=34;
+ bs=uibutton(g,'Text','Equacoes RRR 6 GL com parametros livres','Tag','SimbolicoRRR6Integrado','ButtonPushedFcn',@abrirSimbolico);
+ bs.Layout.Row=9;bs.Layout.Column=[1 4];
+end
 complementos=painel_complementos_integracao(guias,pacote,@invalidarResultado);
 gradeAmostra=uigridlayout(tabAmostra,[1 1]);gradeAmostra.Padding=[12 12 12 12];
 axAmostra=uiaxes(gradeAmostra,'Tag','GraficoEsforcosAmostra');
@@ -49,6 +55,17 @@ setappdata(fig,'PacoteCinematicaDinamica',pacote);
 setappdata(fig,'DinamicaCalculando',false);
 setappdata(fig,'InicializacaoIntegradaConcluida',true);
 if mostrarJanela,fig.Visible='on';end
+    function abrirSimbolico(~,~)
+        if ~isgraphics(fig)||isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
+        try
+            extraSimbolico=complementos.ler();
+            fisicaSimbolica=struct('cargasAdicionais',extraSimbolico.cargasAdicionais);
+            origemSimbolica=struct('cfg',out.cfg,'fisica',fisicaSimbolica);
+            app_equacoes_dinamica(struct('fonte','rrr6_integrado','origem',origemSimbolica));
+        catch err
+            if isgraphics(fig),uialert(fig,err.message,'Equacoes parametricas');end
+        end
+    end
     function demonstrar(~,~)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
         escolha=uiconfirm(fig,['Hipotese de corpos esfericos de raio 2 cm, CM na origem local. ' ...

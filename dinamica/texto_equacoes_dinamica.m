@@ -27,12 +27,17 @@ elseif strcmp(campo,'definicoes')
  if ~isfield(out,'auxiliares')||isempty(out.auxiliares.simbolos),linhas{end+1}='Este modelo nao usa abreviacoes auxiliares.';
  else
   au=out.auxiliares;
-  for k=1:numel(au.simbolos)
+  ids=1:numel(au.simbolos);
+  if i>0&&~incluirDefinicoes,assert(i<=numel(ids),'Definicao fora do intervalo.');ids=i;end
+  for k=ids
    linhas{end+1}=[char(au.simbolos(k)) ' = ' char(au.expressoes(k))];
    linhas{end+1}=[au.descricao{k} ' [' au.unidade{k} ']'];
    linhas{end+1}='';
   end
-  linhas{end+1}='Para derivar em q, primeiro resolva as definicoes com expandir_definicoes_simbolicas(out,expr).';
+  linhas{end+1}='Para derivar em q, aplique a regra da cadeia ou expanda somente o componente necessario com expandir_definicoes_simbolicas(out,expr).';
+  if isfield(out,'representacao')
+   linhas{end+1}='RRR 6 GL: avaliar_rrr6_parametrico resolve os blocos em ordem, sem expansao global. Auxiliares NAO sao constantes ao derivar em q.';
+  end
  end
 elseif strcmp(campo,'parametros')
  linhas={'PARAMETRO : SIGNIFICADO [UNIDADE]';''};

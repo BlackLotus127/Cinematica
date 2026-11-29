@@ -58,11 +58,13 @@ if ishandle(fig),set(fig,'Pointer','arrow');end
  function trocar(varargin)
   campo=campos{get(secao,'Value')};dim=[1 1];
   if isfield(out.s,campo),dim=size(out.s.(campo));end
+  if strcmp(campo,'definicoes')&&isfield(out,'representacao'),dim=[numel(out.auxiliares.simbolos) 1];end
   set(linha,'String',arrayfun(@num2str,0:dim(1),'UniformOutput',false),'Value',1);
   set(coluna,'String',arrayfun(@num2str,0:dim(2),'UniformOutput',false),'Value',1);
   if numel(out.tipo)>3&&isfield(out.s,campo)&&numel(out.s.(campo))>1
    set(linha,'Value',2);set(coluna,'Value',2);
   end
+  if strcmp(campo,'definicoes')&&dim(1)>1,set(linha,'Value',2);end
   mostrar();
  end
  function mostrar(varargin)

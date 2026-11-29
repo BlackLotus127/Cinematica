@@ -43,6 +43,7 @@ r=getappdata(f,'ResultadoDinamicaIntegrada');
 assert(numel(r.t)==1&&~isempty(findall(axT,'Type','line')),...
  'Alternar abas perdeu a amostra ou apagou a trajetoria.');
 conferirConsultaMatrizes(rTrajetoria,fechar);
+testar_interface_pernas_stewart();
 
 
 % Uma edicao real deve invalidar consulta/exportacao antes de recalcular.

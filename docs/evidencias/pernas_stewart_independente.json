@@ -1,0 +1,9 @@
+{
+  "limite": "Referencia Python/NumPy; nao executa os arquivos MATLAB.",
+  "casos": 24,
+  "erro_jacobianos": 1.1102230246251565e-15,
+  "erro_M": 3.552713678800501e-15,
+  "erro_G_gradiente_P": 4.547757725958945e-10,
+  "erro_NE_Christoffel": 3.094413614235236e-11,
+  "erro_identidade_energia_C": 1.1102230246251565e-15
+}

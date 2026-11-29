@@ -1,6 +1,6 @@
 function verificar_integracao(executarSuites)
 % Testa a ponte e, opcionalmente, as suites numericas anteriores sem GUI.
-% Nao executa o simbolico totalmente parametrico RRR 6 GL adiado.
+% Nao executa consultas simbolicas; RRR 6 GL tem teste proprio.
 if nargin<1,executarSuites=false;end
 raiz=fileparts(mfilename('fullpath'));anterior=pwd;pathAnterior=path;
 limpar=onCleanup(@()restaurar(anterior,pathAnterior));
@@ -61,6 +61,7 @@ for i=[2 3]
  end
 end
 conferirStewart();
+testar_pernas_stewart();
 if executarSuites
  cd(fullfile(raiz,'cinematica'));
  diagnosticar_compatibilidade;verificar_codigo_simulador;verificar_simulador_robotica;
@@ -142,6 +143,21 @@ assert(abs(extra.energias(2)-r.energias(2,2)-energiaMolas)<1e-9,'Potencial elast
 assert(max(extra.verificacoes.erroNewtonEuler)<1e-6,'Newton-Euler com molas/cargas divergente.');
 recuperada=validar_fisica_salva(preparar_integracao(o),extra);
 assert(isequal(recuperada.molasK,fExtra.molasK),'Recarga perdeu molas.');
+fPernas=fExtra;fPernas.pernas=exemplo_pernas_stewart(d.L0+o.Q(:,1));
+comPernas=calcular_integracao(preparar_integracao(o),fPernas);
+assert(norm(comPernas.esforcos(:,2)-extra.esforcos,inf)>1e-5,'Massas das pernas foram ignoradas.');
+assert(all(comPernas.verificacoes.erroNewtonEuler<1e-6),'Pernas da ponte divergem da referencia.');
+assert(isequal(comPernas.modelo.pernas,fPernas.pernas),'Ponte mudou as propriedades das pernas.');
+recuperada=validar_fisica_salva(preparar_integracao(o),comPernas);
+assert(isequal(recuperada.pernas,fPernas.pernas),'Recarga perdeu as propriedades das pernas.');
+for j=1:numel(comPernas.t)
+ s=comPernas.detalhes{j};
+ aRec=dinamica_direta_stewart(comPernas.modelo,comPernas.estados(:,1,j),comPernas.estados(:,2,j),...
+  s.forcas,struct('forca',zeros(3,1),'momento',zeros(3,1),'ponto',zeros(3,1)));
+ % Conferencia direta com todas as cargas usando seus esforcos generalizados.
+ diferenca=s.M*(aRec-comPernas.estados(:,3,j))+s.Qext+s.Qdis;
+ assert(norm(diferenca,inf)<1e-7,'Direta reduzida com pernas nao preserva as cargas.');
+end
 
 pacote=preparar_integracao(o);adulterado=pacote;adulterado.origem.d.e(1)=d.e(1)+.02;
 exigirErro(@()calcular_integracao(adulterado,f,1));

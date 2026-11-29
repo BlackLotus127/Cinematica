@@ -22,6 +22,7 @@ else
  assert(numel(f.massas)==1&&isequal(size(f.cm),[3 1])&&isequal(size(f.inercias),[3 3]),'Stewart requer massa, CM e tensor de uma plataforma.');
  p.massa=f.massas(1);p.cm=f.cm(:,1);p.inercia=f.inercias(:,:,1);
  p.gravidade=d.RW0.'*f.gravidade(:);p.b=diag(f.B);p.k=zeros(6,1);p.l0=zeros(6,1);
+ if isfield(f,'pernas'),p.pernas=f.pernas;end
  if isfield(f,'molasK'),p.k=f.molasK(:);end
  if isfield(f,'molasRepouso'),p.l0=f.molasRepouso(:);end
  p.comprimento_min=d.L0(:)+d.qmin(:);p.comprimento_max=d.L0(:)+d.qmax(:);

@@ -15,7 +15,7 @@ abaA=uitab(guias,'Title','Atrito e molas');ga=uigridlayout(abaA,[3 1]);ga.RowHei
 if serial
  descricao='B simetrica semidefinida positiva: D=B*dq, Rayleigh=dq''*B*dq/2. B acoplada permite amortecimento por velocidades relativas. Desmarcado usa b diagonal de Dados fisicos.';
 else
- descricao='Stewart: coeficientes k [N/m] e comprimentos de repouso [m] das molas nas pernas. Repouso da mola NAO e L0 (zero do atuador). Amortecimento b continua em Dados fisicos. Pernas permanecem ideais sem massa.';
+ descricao='Stewart: coeficientes k [N/m] e comprimentos de repouso [m] das molas nas pernas. Repouso da mola NAO e L0 (zero do atuador). Amortecimento b continua em Dados fisicos. Massas/inercia ficam na aba Pernas e atuadores.';
 end
 uilabel(ga,'Text',descricao,'WordWrap','on');
 usarB=uicheckbox(ga,'Text','Usar matriz B acoplada (serial)','Value',false,'ValueChangedFcn',@alterarB,'Tag','UsarBAcopladaIntegrada');
@@ -25,6 +25,13 @@ else
  usarB.Visible='off';tB=[];
  tM=uitable(ga,'Data',zeros(6,2),'ColumnName',{'k [N/m]','Repouso [m]'},'RowName',{'Perna 1','Perna 2','Perna 3','Perna 4','Perna 5','Perna 6'},...
   'ColumnEditable',[true true],'CellEditCallback',@avisar,'Tag','MolasStewartIntegradas');
+end
+editorPernas=[];
+if ~serial
+ abaP=uitab(guias,'Title','Pernas e atuadores');
+ o=pacote.origem;comprimentos=o.d.L0(:)+o.Q(:,1);
+ inicial=parametros_pernas_stewart();if isfield(pacote.fisica,'pernas'),inicial=pacote.fisica.pernas;end
+ editorPernas=painel_pernas_stewart(abaP,inicial,comprimentos,aoEditar);
 end
 painel.ler=@ler;painel.aplicar=@aplicar;painel.habilitar=@habilitar;
     function avisar(~,~)
@@ -50,7 +57,8 @@ painel.ler=@ler;painel.aplicar=@aplicar;painel.habilitar=@habilitar;
         end
         extras=extras(1:quantidade);
         p=struct('cargasAdicionais',extras,'usarB',serial&&usarB.Value,'B',zeros(n),'molasK',zeros(6,1),'molasRepouso',zeros(6,1));
-        if serial,p.B=tB.Data;else,p.molasK=tM.Data(:,1);p.molasRepouso=tM.Data(:,2);end
+        p.pernas=parametros_pernas_stewart();
+        if serial,p.B=tB.Data;else,p.molasK=tM.Data(:,1);p.molasRepouso=tM.Data(:,2);p.pernas=editorPernas.ler();end
     end
     function aplicar(p)
         a=cell(0,11);
@@ -68,6 +76,8 @@ painel.ler=@ler;painel.aplicar=@aplicar;painel.habilitar=@habilitar;
             if isfield(p,'molasK'),a(:,1)=p.molasK(:);end
             if isfield(p,'molasRepouso'),a(:,2)=p.molasRepouso(:);end
             tM.Data=a;
+            pernas=parametros_pernas_stewart();if isfield(p,'pernas'),pernas=p.pernas;end
+            editorPernas.aplicar(pernas);
         end
     end
     function alterarEdicaoB()
@@ -78,6 +88,6 @@ painel.ler=@ler;painel.aplicar=@aplicar;painel.habilitar=@habilitar;
         estado='off';if ativo,estado='on';end
         bAdd.Enable=estado;bRem.Enable=estado;usarB.Enable=estado;
         tC.ColumnEditable=repmat(ativo,1,11);
-        if serial,tB.ColumnEditable=repmat(ativo&&usarB.Value,1,n);else,tM.ColumnEditable=repmat(ativo,1,2);end
+        if serial,tB.ColumnEditable=repmat(ativo&&usarB.Value,1,n);else,tM.ColumnEditable=repmat(ativo,1,2);editorPernas.habilitar(ativo);end
     end
 end

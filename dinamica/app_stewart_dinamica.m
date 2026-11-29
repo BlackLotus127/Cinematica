@@ -1,18 +1,20 @@
 function fig = app_stewart_dinamica(cfg,visivel)
-% Interface de dinamica Stewart reduzida; sem 3D e sem toolboxes.
+% Interface de dinamica Stewart; pernas inerciais opcionais, sem toolboxes.
 if nargin<1||isempty(cfg)
  cfg=struct('p',parametros_stewart(),'q',[0;0;.8;0;0;0],'dq',zeros(6,1), ...
  'ddq',zeros(6,1),'forcas',zeros(6,1),'Qdis',zeros(6,1), ...
  'carga',struct('forca',zeros(3,1),'momento',zeros(3,1),'ponto',zeros(3,1)),'modo',1);
 end
 if nargin<2,visivel='on';end
+if ~isfield(cfg.p,'pernas'),cfg.p.pernas=parametros_pernas_stewart();end
+janelaPernas=[];
 bg=[.95 .97 .98];fg=[.12 .19 .24];verde=[0 .38 .33];
 fig=figure('Name','Stewart | Dinamica de cadeia fechada','NumberTitle','off','MenuBar','none', ...
  'ToolBar','none','Color',bg,'Units','pixels','Position',posicao_janela_dinamica(),'Visible','off','Tag','app_stewart');
 conteudo=adaptar_janela_dinamica(fig);
 S=struct('configuracao',cfg,'resultado',[],'ultimo_erro','','handles',struct());
 texto(conteudo,'STEWART: DINAMICA DE CADEIA FECHADA',[.025 .94 .95 .045],18);
-texto(conteudo,'Modelo reduzido: plataforma rigida; pernas ideais SEM MASSA. Dados iniciais ilustrativos.', ...
+texto(conteudo,'Plataforma rigida; massas/inercia das pernas opcionais na aba Atuadores. Dados ilustrativos.', ...
  [.025 .903 .95 .028],11);
 H.modo=uicontrol(conteudo,'Style','popupmenu','String',{'Inversa: movimento -> seis forcas','Direta: seis forcas -> aceleracao'}, ...
  'Units','normalized','Position',[.025 .844 .43 .045],'Value',cfg.modo,'Callback',@mudar,'Tag','modo_stewart');
@@ -61,6 +63,8 @@ texto(p,{'Atrito viscoso b >= 0. Mola k >= 0; comprimento livre l0.', ...
 H.atuadores=tab(p,[.02 .18 .96 .48],{'b (N*s/m)','k (N/m)','l0 (m)','Qdis (N)','min (m)','max (m)'},true(1,6));
 set(H.atuadores,'Data',[cfg.p.b cfg.p.k cfg.p.l0 cfg.Qdis cfg.p.comprimento_min cfg.p.comprimento_max], ...
  'RowName',{'Perna 1','Perna 2','Perna 3','Perna 4','Perna 5','Perna 6'},'ColumnWidth',repmat({82},1,6));
+H.pernas=uicontrol(p,'Style','pushbutton','String','Massas e inercias das pernas...', ...
+ 'Units','normalized','Position',[.02 .04 .96 .09],'Callback',@abrirPernas,'Tag','EditarPernasStewart');
 nomes={'Resumo','Massa M','Coriolis C','Termos','Cadeia fechada'};
 for j=1:5
  H.abasR(j)=uicontrol(R,'Style','pushbutton','String',nomes{j},'Units','normalized', ...
@@ -94,14 +98,34 @@ H.calcular=uicontrol(conteudo,'Style','pushbutton','String','Calcular dinamica',
 H.exportar=uicontrol(conteudo,'Style','pushbutton','String','Exportar .MAT','Units','normalized', ...
  'Position',[.27 .085 .17 .05],'Enable','off','Callback',@exportar);
 H.status=texto(conteudo,'Edite os dados e calcule.',[.46 .075 .51 .07],11);
-texto(conteudo,'Sem 3D. Modelo 6-UPS ideal: nao inclui inercia das pernas, folgas ou limites de forca.',[.025 .02 .95 .04],10);
-H.simbolico=uicontrol(conteudo,'Style','pushbutton','String','Resolucao simbolica','Units','normalized', ...
+texto(conteudo,'6-UPS rigida: cilindros/hastes e inercia refletida opcionais; sem folgas, flexibilidade ou limites de forca.',[.025 .02 .95 .04],10);
+H.simbolico=uicontrol(conteudo,'Style','pushbutton','String','Simbolico: pernas ideais','Units','normalized', ...
  'Position',[.755 .94 .22 .045],'FontSize',10, ...
  'Callback',@(a,b)app_equacoes_dinamica(struct('fonte','stewart')),'Tag','calcular_simbolico');
 H.ajuda=uicontrol(conteudo,'Style','pushbutton','String','Entenda os termos','Units','normalized', ...
  'Position',[.755 .89 .22 .04],'FontSize',10, ...
  'Callback',@(a,b)app_ajuda_dinamica(),'Tag','ajuda_dinamica');
+set(fig,'CloseRequestFcn',@fecharTudo);
 S.handles=H;guidata(fig,S);aba(1,true);aba(1,false);ajustarModo();aplicar_tema_dinamica(fig);set(fig,'Visible',visivel);calcular();
+ function fecharTudo(~,~)
+  if ~isempty(janelaPernas)&&isgraphics(janelaPernas),delete(janelaPernas);end
+  delete(fig);
+ end
+ function abrirPernas(~,~)
+  if ~isempty(janelaPernas)&&isgraphics(janelaPernas),figure(janelaPernas);return,end
+  geometria=S.configuracao.p;vFix=get(H.fixacoes,'Data');geometria.base=vFix(:,1:3).';geometria.plataforma=vFix(:,4:6).';
+  geometria.pernas=parametros_pernas_stewart();vEstado=get(H.estado,'Data');pose=vEstado(:,1);referencia=nucleo_stewart(geometria,pose);
+  janelaPernas=uifigure('Name','Stewart: propriedades das pernas','Position',posicao_janela_dinamica(),'Tag','EditorPernasStewart');
+  raizP=uigridlayout(janelaPernas,[2 1]);raizP.RowHeight={'1x',36};
+  conteudoP=uipanel(raizP);editorP=painel_pernas_stewart(conteudoP,S.configuracao.p.pernas,referencia.comprimentos);
+  uibutton(raizP,'Text','Aplicar propriedades e recalcular depois','ButtonPushedFcn',@aplicarPernas);
+  function aplicarPernas(~,~)
+   if ~ishandle(fig),delete(janelaPernas);return,end
+   try
+    dadosPernas=editorP.ler();S.configuracao.p.pernas=dadosPernas;mudar([],[]);delete(janelaPernas);
+   catch erroPernas,uialert(janelaPernas,erroPernas.message,'Propriedades invalidas');end
+  end
+ end
  function h=texto(parent,str,pos,tam)
   if strcmp(get(parent,'Type'),'figure'),cor=get(parent,'Color');else,cor=get(parent,'BackgroundColor');end
   h=uicontrol(parent,'Style','text','String',str,'Units','normalized','Position',pos, ...
@@ -154,7 +178,7 @@ S.handles=H;guidata(fig,S);aba(1,true);aba(1,false);ajustarModo();aplicar_tema_d
     'Residuo dinamico: %.2g; restricao: %.2g\nErro Newton-Euler nas forcas: %.2g N\n' ...
     'K=%.5g J; P=%.5g J; rcond(J)=%.3g'],norm(t.residuo_dinamica,inf), ...
     norm(t.residuo_restricao,inf),norm(t.erro,inf),t.K,t.P,t.rcondJ));
-   set(H.exportar,'Enable','on');set(H.status,'String','Calculo concluido. Confira Resumo e Cadeia fechada.','ForegroundColor',verde);
+   set(H.exportar,'Enable','on');set(H.status,'String',['Calculo concluido (' t.modeloPernas '). Confira Resumo e Cadeia fechada.'],'ForegroundColor',verde);
   catch err
    S.resultado=[];S.ultimo_erro=err.message;limpar();set(H.status,'String',['Erro: ' err.message],'ForegroundColor',[.7 .1 .1]);
   end

@@ -10,7 +10,7 @@ assert(islogical(incluir_simbolico)&&isscalar(incluir_simbolico),'Use true/false
 assert(islogical(incluir_interface)&&isscalar(incluir_interface),'Use true/false.');
 rngAnterior=rng;limpeza=onCleanup(@()rng(rngAnterior)); %#ok<NASGU>
 testes={@conferir_rrr,@testar_manipuladores,@testar_seis_gdl,@testar_cilindricos, ...
- @testar_stewart,@testar_condicoes_professor,@testar_capitulo2, ...
+ @testar_stewart,@testar_pernas_stewart,@testar_condicoes_professor,@testar_capitulo2, ...
  @testar_notas_dinamica,@testar_revisao_livros};
 nomes=cellfun(@func2str,testes,'UniformOutput',false);
 testes{end+1}=@()testar_painel_dinamica(incluir_simbolico);nomes{end+1}='testar_painel_dinamica';
@@ -23,8 +23,8 @@ if incluir_simbolico
 end
 if incluir_interface
  extra={@()testar_interface_dinamica(incluir_simbolico),@testar_interface_seis_gdl, ...
- @testar_interface_stewart,@testar_layout_dinamica};
- rotulos={'testar_interface_dinamica','testar_interface_seis_gdl','testar_interface_stewart','testar_layout_dinamica'};
+ @testar_interface_stewart,@testar_interface_pernas_stewart,@testar_layout_dinamica};
+ rotulos={'testar_interface_dinamica','testar_interface_seis_gdl','testar_interface_stewart','testar_interface_pernas_stewart','testar_layout_dinamica'};
  testes=[testes extra];nomes=[nomes rotulos];
  if incluir_simbolico,testes{end+1}=@testar_interface_simbolica;nomes{end+1}='testar_interface_simbolica';end
 end

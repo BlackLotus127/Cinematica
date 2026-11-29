@@ -16,6 +16,11 @@ end
 G=-Jc.'*(p.massa*p.gravidade)+J.'*(p.k.*(l-p.l0));
 s=struct('R',R,'E',E,'Jcm',Jc,'W',W,'Iglobal',I,'M',M,'J',J,'comprimentos',l, ...
  'direcoes',U,'pontos',q(1:3)+rp,'G',G,'posicao_cm',q(1:3)+rc);
+s.P=-p.massa*p.gravidade.'*s.posicao_cm+.5*sum(p.k.*(l-p.l0).^2);
+s.pernas=struct('corpos',struct([]),'M',zeros(6),'G',zeros(6,1),'P',0,'massaRefletida',zeros(6,1));
+if isfield(p,'pernas')&&p.pernas.ativo
+ s.pernas=nucleo_pernas_stewart(p,s);s.M=s.M+s.pernas.M;s.G=s.G+s.pernas.G;s.P=s.P+s.pernas.P;
+end
 end
 function A=cruz(v)
 A=[0 -v(3) v(2);v(3) 0 -v(1);-v(2) v(1) 0];

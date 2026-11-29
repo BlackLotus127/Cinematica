@@ -3,7 +3,7 @@ function fig=abrir_dinamica_integrada(out,mostrarJanela)
 if nargin<2,mostrarJanela=true;end
 validateattributes(mostrarJanela,{'logical'},{'scalar'});
 pacote=preparar_integracao(out);f= pacote.fisica;nb=numel(f.massas);
-if strcmp(pacote.familia,'serial'),n=size(out.q,1);nome=char(out.cfg.tipo);else,n=6;nome='Stewart 6-UPS (pernas ideais sem massa)';end
+if strcmp(pacote.familia,'serial'),n=size(out.q,1);nome=char(out.cfg.tipo);else,n=6;nome='Stewart 6-UPS';end
 resultado=[];resultadoAmostra=[];resultadoTrajetoria=[];ultimoModo='amostra';
 fig=uifigure('Visible','off','Name',['Dinamica do mesmo robo: ' nome],'Position',posicao_janela_segura([1050 740]));
 setappdata(fig,'InicializacaoIntegradaConcluida',false);
@@ -18,7 +18,7 @@ canvas=area_rolavel_responsiva(tabDados,[940 540]);g=uigridlayout(canvas,[8 4]);
 g.RowHeight={66,'1x',30,30,30,34,42,34};g.ColumnWidth={'1x','1x','1x','1x'};
 nota=uilabel(g,'Text',{'Snapshot da ultima simulacao. Geometria e q/dq/ddq em SI; nao usa os padroes de outro robo.';...
  'CM e tensores no frame LOCAL de cada corpo, tensor no CM (kg.m^2). Preencha NaN. Massas importadas podem ser didaticas.';...
- 'Stewart: CM no frame da plataforma, pernas sem massa. Cargas/gravidade em W. Resultado numerico, sem simbolico 6 GL.'},'WordWrap','on');nota.Layout.Column=[1 4];
+ 'Stewart: CM local da plataforma. Inercia das pernas e transmissao na aba propria. Cargas/gravidade em W.'},'WordWrap','on');nota.Layout.Column=[1 4];
 tabela=uitable(g,'Data',dadosTabela(f),'ColumnName',{'m [kg]','CMx [m]','CMy','CMz','Ixx','Iyy','Izz','Ixy','Ixz','Iyz'},...
  'ColumnEditable',true(1,10),'Tag','FisicaMesmoRobo');tabela.Layout.Column=[1 4];
 uilabel(g,'Text','g em W [m/s²]');grav=uieditfield(g,'text','Value','[0 0 -9.81]');
@@ -68,15 +68,23 @@ if mostrarJanela,fig.Visible='on';end
     end
     function demonstrar(~,~)
         if ~isgraphics(fig) || isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
-        escolha=uiconfirm(fig,['Hipotese de corpos esfericos de raio 2 cm, CM na origem local. ' ...
+        hipotese='Hipotese de corpos esfericos de raio 2 cm, CM na origem local. ';
+        if strcmp(pacote.familia,'stewart')
+            hipotese='Hipotese de plataforma disco fino uniforme, CM na origem, raio igual ao maior raio das fixacoes locais. Pernas sao configuradas na aba propria. ';
+        end
+        escolha=uiconfirm(fig,[hipotese ...
          'Preserva massas importadas; corpos sem massa informada recebem 0.1 kg. ' ...
-         'Nao sao parametros de fabricante nem inferidos dos comprimentos. Usar somente como demonstracao?'],...
+         'Sao modelos geometricos idealizados, sem identificacao de fabricante. Usar somente como demonstracao?'],...
          'Propriedades didaticas','Options',{'Aplicar hipotese','Cancelar'},'DefaultOption',2,'CancelOption',2);
         if ~isgraphics(fig) || ~strcmp(escolha,'Aplicar hipotese'),return,end
         ff=f;ff.massas(~isfinite(ff.massas))=.1;ff.cm=zeros(3,nb);
         for b=1:nb,ff.inercias(:,:,b)=eye(3)*(.4*ff.massas(b)*.02^2);end
+        if strcmp(pacote.familia,'stewart')
+            raio=max(sqrt(sum(out.d.P.^2,1)));
+            ff.inercias(:,:,1)=diag([1/4 1/4 1/2])*ff.massas(1)*raio^2;
+        end
         tabela.Data=dadosTabela(ff);invalidarResultado([],[]);
-        info.Text='Hipotese didatica aceita: esferas r=0.02 m nos frames locais; nao e uma identificacao fisica do robo.';
+        info.Text=['HIPOTESE DIDATICA aceita: ' hipotese 'Nao e uma identificacao fisica do robo.'];
     end
     function carregarFisica(~,~)
         if ~isgraphics(fig)||isequal(getappdata(fig,'DinamicaCalculando'),true),return,end
@@ -111,7 +119,7 @@ if mostrarJanela,fig.Visible='on';end
         ff.gravidade=vetor(grav.Value,3);ff.B=diag(vetor(viscoso.Value,n));
         ff.forcaW=vetor(forca.Value,3);ff.momentoW=vetor(momento.Value,3);ff.Qdis=vetor(qd.Value,n);
         extra=complementos.ler();ff.cargasAdicionais=extra.cargasAdicionais;
-        ff.molasK=extra.molasK;ff.molasRepouso=extra.molasRepouso;
+        ff.molasK=extra.molasK;ff.molasRepouso=extra.molasRepouso;ff.pernas=extra.pernas;
         if extra.usarB,ff.B=extra.B;end
         ff.descricaoFisica=char(info.Text);
     end
@@ -151,6 +159,11 @@ if mostrarJanela,fig.Visible='on';end
                 guias.SelectedTab=tabAmostra;
             end
             status.Value=sprintf('%d estado(s) calculados. Maior diferenca geometrica: %.3g. Geometria conferida; propriedades fisicas conforme tabela.',numel(ids),max(resultado.erroGeometria(:)));
+            if strcmp(pacote.familia,'stewart')
+                modeloTexto='Pernas ideais sem massa.';
+                if ff.pernas.ativo,modeloTexto=['Pernas com massa/inercia. ' ff.pernas.descricao];end
+                status.Value=[string(status.Value);string(modeloTexto)];
+            end
         catch ME
             if isgraphics(fig),status.Value=['Calculo nao concluido: ' ME.message];end
         end

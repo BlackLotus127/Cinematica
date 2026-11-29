@@ -53,11 +53,11 @@ inferidas por esta tabela; devem ser modeladas explicitamente.
 - Controle por torque computado, evolução temporal por integração da dinâmica,
   saturação/motores e simulação de stick-slip foram expressamente adiados.
   A animação percorre a trajetória calculada; não é integração da planta.
-- RRR simbólico 6 GL totalmente paramétrico permanece adiado. A consulta
-  canônica simbólica não é apresentada como uma equação automática do robô
-  personalizado enviado pela cinemática.
-- Dinâmica das pernas da Stewart, flexibilidade e colisões físicas completas
-  não são representadas pelo modelo reduzido de plataforma rígida.
+- RRR 6 GL XYX paramétrico foi implementado em forma fatorada, com consulta
+  integrada própria. A execução nativa dessa geração ainda precisa ser conferida.
+- Dinâmica rígida das pernas da Stewart implementada com cilindro/haste e
+  transmissão equivalente, mediante propriedades explícitas. Flexibilidade,
+  folgas, dinâmica hidráulica/elétrica e colisões físicas completas continuam fora.
 - Restrições gerais phi/Jphi e multiplicadores permanecem no núcleo existente;
   não há identificação automática de mecanismos fechados a partir de desenhos.
 - Molas seriais arbitrárias exigem Pextra no modelo apropriado. Não se inventa

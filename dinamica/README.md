@@ -18,7 +18,7 @@ As duas interfaces abrem com tamanho limitado ao monitor e usam rolagem em telas
 
 ## Plataforma de Stewart
 
-Execute `app_stewart` ou use o botão **Stewart (6 GDL)** em `app_dinamica`. [Modelo, hipóteses, interface e testes](STEWART_DINAMICA.md): dinâmica direta/inversa, M/C, potenciais, atrito, cargas e restrições de cadeia fechada. Modelo reduzido com pernas ideais sem massa; dados iniciais ilustrativos.
+Execute `app_stewart` ou use o botão **Stewart (6 GDL)** em `app_dinamica`. [Modelo, hipóteses, interface e testes](STEWART_DINAMICA.md): dinâmica direta/inversa, M/C, potenciais, atrito, cargas e restrições de cadeia fechada. Pernas ideais por padrão; cilindros/hastes e inércia refletida opcionais. Dados iniciais ilustrativos.
 
 ## Interface de dinâmica
 

@@ -98,11 +98,14 @@ Para r=R*e, a ponte usa:
 
 Gravidade/forças/momentos em W são transformados para a base 0. Fixações
 superiores são locais à plataforma, e inferiores são as mesmas B da
-cinemática. O motor reduzido existente calcula forças nas pernas e mantém
-sua conferência por Newton–Euler. Pernas ideais sem massa; molas inicialmente
-zero; não inclui inércia dos atuadores/pernas nem limites angulares passivos.
-CM/tensor referem-se apenas ao corpo móvel. Gimbal lock de Euler ou Jacobiano
-mecânico singular bloqueiam a dinâmica, com erro explícito.
+cinemática. O motor calcula forças nas pernas e mantém a conferência por
+Newton–Euler. Na aba **Pernas e atuadores**, habilite dois corpos por perna
+e a inércia refletida da transmissão. [Hipóteses e uso](STEWART_PERNAS_INERCIA.md).
+O CM/tensor de Dados físicos refere-se à plataforma; cilindros/hastes têm
+suas próprias tabelas. O padrão e MATs antigos usam pernas ideais sem massa.
+Gimbal lock de Euler, Jacobiano mecânico singular ou singularidade da
+montagem universal bloqueiam o cálculo. Não há certificação de colisões
+ou de limites angulares passivos.
 
 ## Segurança de consistência e funcionamento
 

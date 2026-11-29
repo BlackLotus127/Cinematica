@@ -18,4 +18,5 @@ for campo={'b','k','l0','comprimento_min','comprimento_max'}
   'Parametros dos atuadores devem ser 6 x 1 reais finitos nao negativos.');
 end
 assert(all(p.comprimento_max>p.comprimento_min),'Curso maximo deve superar minimo.');
+if isfield(p,'pernas'),validar_pernas_stewart(p.pernas);end
 end

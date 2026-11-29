@@ -4,7 +4,7 @@
 
 Esta é uma rotina numérica de dinâmica para uma Stewart ideal **6-UPS**, com seis atuadores axiais e seis graus de liberdade da plataforma. Os pontos de fixação são configuráveis, inclusive fora de planos. Como não foram fornecidos dados reais, `parametros_stewart` contém uma geometria ilustrativa.
 
-**Hipótese essencial:** a plataforma é rígida e as pernas são ideais sem massa/inércia. A massa, o centro de massa e o tensor informados representam a plataforma e qualquer carga rigidamente fixada. A rotina não representa a dinâmica completa dos corpos telescópicos, motores ou juntas passivas. Essa aproximação aparece na tela; não se deve comparar diretamente seus resultados a uma máquina real com pernas pesadas.
+**Hipóteses:** plataforma e corpos das pernas rígidos; articulações ideais. O padrão mantém pernas sem massa. A opção **Atuadores → Massas e inércias das pernas** acrescenta cilindro, haste e inércia refletida da transmissão por perna. [Modelo ampliado, parâmetros e exemplo didático](../docs/STEWART_PERNAS_INERCIA.md). Os dados do corpo principal continuam sendo somente da plataforma/carga rígida; não some a massa das pernas nesse campo.
 
 Abra pelo botão **Stewart (6 GDL)** em `app_dinamica`, ou execute:
 
@@ -14,13 +14,13 @@ app_stewart
 
 ![Interface da Stewart](interface_stewart.png)
 
-Não exige toolboxes nem modelo 3D. São usados controles tradicionais do MATLAB. A tela divide **entradas** e **resultados**:
+Não exige toolboxes nem modelo 3D. A janela principal usa controles tradicionais; o editor de pernas usa uifigure. A tela divide **entradas** e **resultados**:
 
 - **Estado:** pose, velocidades e acelerações da plataforma; forças axiais para o modo direto. A coluna não usada pelo modo fica bloqueada para edição.
 - **Fixações:** cada linha liga um ponto da base a um ponto local da plataforma.
 - **Corpo:** massa, centro de massa, tensor no CM e gravidade.
 - **Cargas:** uma força e um momento livre externos, com ponto de aplicação local editável.
-- **Atuadores:** atrito viscoso, molas, esforços Qdis e limites de comprimento.
+- **Atuadores:** atrito viscoso, molas, esforços Qdis, limites de comprimento e editor das propriedades das pernas.
 
 **Inversa** calcula as seis forças para o movimento informado. **Direta** calcula a aceleração para as seis forças informadas. Os resultados aparecem em **Resumo**; matrizes M e C, parcelas das forças e conferência da cadeia fechada têm abas próprias. Uma edição apaga resultados anteriores e bloqueia exportação até novo cálculo. Arraste divisórias ou use a rolagem das tabelas para ampliar valores.
 
@@ -92,7 +92,7 @@ Jphi*ddy = -dJphi*dy
 [ Jphi        0     ] [ lambda ]   [ -dJphi*dy            ]
 ```
 
-`Mredundante=blkdiag(M,zeros(6))`: as pernas sem massa não acrescentam energia cinética. O sistema completo é 18 x 18 e pode ser invertível mesmo com esse bloco de massa singular. Com esta convenção, a força de restrição é `-Jphi'*lambda` e `lambda=-f+b.*dl-Qdis`. As molas foram representadas pelo potencial em q; portanto lambda não é, em geral, o negativo da força de comando f. Não confundir os multiplicadores com as reações completas de juntas reais.
+`Mredundante=blkdiag(M,zeros(6))`: M já inclui a energia das pernas/transmissão quando habilitadas, reduzida às coordenadas q. O bloco zero corresponde a l redundante, cuja energia não deve ser contada novamente. O sistema completo é 18 x 18 e pode ser invertível mesmo com esse bloco de massa singular. Com esta convenção, a força de restrição é `-Jphi'*lambda` e `lambda=-f+b.*dl-Qdis`. As molas foram representadas pelo potencial em q; portanto lambda não é, em geral, o negativo da força de comando f. Não confundir os multiplicadores com as reações completas de juntas reais.
 
 ## Uso sem interface
 

@@ -15,6 +15,8 @@ app_robotica_integrada
 Simule na cinemática. Depois use **Atalhos → Enviar resultado para dinâmica**
 nos manipuladores, ou o botão de mesmo nome na Stewart. Complete massas,
 CM/inércias ausentes, calcule uma amostra ou a trajetória e exporte o pacote.
+Na Stewart, **Pernas e atuadores** permite incluir massa/inércia dos cilindros,
+hastes e transmissão. [Modelo e exemplo didático](docs/STEWART_PERNAS_INERCIA.md).
 Não são inferidos tensores físicos só pelos comprimentos. Hipóteses didáticas
 exigem escolha explícita. Forças e gravidade são indicadas no frame W.
 

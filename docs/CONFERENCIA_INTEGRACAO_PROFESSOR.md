@@ -1,3 +1,5 @@
+> Estado atual consolidado: [Auditoria geral](AUDITORIA_GERAL_ATUAL.md).
+
 > Atualização: RRR 6 GL XYX paramétrico implementado em forma fatorada.
 > Consulte [documentação atual](RRR6_SIMBOLICO_PARAMETRICO.md).
 > Menções abaixo a adiamento registram o estado anterior. Validação nativa pendente.

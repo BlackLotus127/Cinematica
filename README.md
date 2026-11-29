@@ -25,6 +25,11 @@ exigem escolha explícita. Forças e gravidade são indicadas no frame W.
 
 ## Verificar antes de usar
 
+[Auditoria geral atual: atendimento, evidências e pendências](docs/AUDITORIA_GERAL_ATUAL.md).
+Auditoria unificada na raiz: `relatorio = auditar_projeto;` (numérico) ou
+`relatorio = auditar_projeto(true,true);` (inclui simbólico e interfaces).
+Os resultados são gravados em `relatorio_auditoria_projeto.txt` e `.mat`.
+
 Com os aplicativos fechados, na raiz:
 
 ```matlab

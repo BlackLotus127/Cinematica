@@ -19,7 +19,7 @@ if strcmp(pacote.familia,'serial')
  cargas=cargas_da_integracao(f,pacote,r);
 else
  n=6;d=out.d;p=parametros_stewart();p.base=d.B;p.plataforma=d.P;
- assert(numel(f.massas)==1&&isequal(size(f.cm),[3 1])&&isequal(size(f.inercias),[3 3]),'Stewart requer massa, CM e tensor de uma plataforma.');
+ assert(isscalar(f.massas)&&isequal(size(f.cm),[3 1])&&isequal(size(f.inercias),[3 3]),'Stewart requer massa, CM e tensor de uma plataforma.');
  p.massa=f.massas(1);p.cm=f.cm(:,1);p.inercia=f.inercias(:,:,1);
  p.gravidade=d.RW0.'*f.gravidade(:);p.b=diag(f.B);p.k=zeros(6,1);p.l0=zeros(6,1);
  if isfield(f,'pernas'),p.pernas=f.pernas;end

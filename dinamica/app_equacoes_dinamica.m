@@ -29,7 +29,7 @@ exportar=uicontrol(c,'Style','pushbutton','Units','normalized','Position',[.025 
 status=label('Calculando...',[.30 .08 .675 .07],10);
 label('O texto pode ser selecionado e copiado. Em modelos grandes, prefira consultar um componente de cada vez.',[.025 .02 .95 .04],10);
 aplicar_tema_dinamica(fig);set(fig,'Visible',visivel,'Pointer','watch');drawnow;
-limpezaCalculo=onCleanup(@()cursor_padrao(fig)); %#ok<NASGU>
+limpezaCalculo=onCleanup(@()cursor_padrao(fig));
 try
  out=calcular_simbolico_dinamica(cfg,@progresso);
  if ~ishandle(fig),return;end
@@ -71,7 +71,9 @@ if ishandle(fig),set(fig,'Pointer','arrow');end
   try
    str=texto_equacoes_dinamica(out,campos{get(secao,'Value')},get(linha,'Value')-1,get(coluna,'Value')-1);
    set(texto,'String',str);
-  catch err,set(status,'String',err.message,'ForegroundColor',[.7 .1 .1]);end
+  catch err
+   set(status,'String',err.message,'ForegroundColor',[.7 .1 .1]);
+  end
  end
  function salvar(varargin)
   [nome,pasta]=uiputfile({'*.txt','Texto da equacao';'*.tex','Expressao LaTeX'},'Salvar expressao simbolica','equacao_dinamica.txt');
@@ -80,9 +82,11 @@ if ishandle(fig),set(fig,'Pointer','arrow');end
    [~,~,ext]=fileparts(nome);estilo='texto';if strcmpi(ext,'.tex'),estilo='latex';end
    str=texto_equacoes_dinamica(out,campos{get(secao,'Value')},get(linha,'Value')-1,get(coluna,'Value')-1,estilo,true);
    fid=fopen(fullfile(pasta,nome),'w');assert(fid>=0,'Nao foi possivel abrir o arquivo.');
-   limpeza=onCleanup(@()fclose(fid)); %#ok<NASGU>
+   limpeza=onCleanup(@()fclose(fid));
    fprintf(fid,'%s',str);set(status,'String','Expressao salva. Os resultados numericos nao foram alterados.');
-  catch err,set(status,'String',err.message,'ForegroundColor',[.7 .1 .1]);end
+  catch err
+   set(status,'String',err.message,'ForegroundColor',[.7 .1 .1]);
+  end
  end
 end
 

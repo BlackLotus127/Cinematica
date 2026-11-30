@@ -8,10 +8,10 @@ validateattributes(j,{'numeric'},{'real','finite','scalar','integer','>=',1,'<='
 serial=strcmp(r.pacote.familia,'serial');
 coordenadas=cell(1,n);generalizados=cell(1,n);linhasEsforco=cell(1,n);
 if serial
- for k=1:n
-  unidade='rad';esforco='N.m';if r.modelo.tipo(k)=='P',unidade='m';esforco='N';end
-  coordenadas{k}=sprintf('q%d [%s]',k,unidade);
-  generalizados{k}=sprintf('Q%d [%s]',k,esforco);linhasEsforco{k}=generalizados{k};
+ for indiceCoordenada=1:n
+  unidade='rad';esforco='N.m';if r.modelo.tipo(indiceCoordenada)=='P',unidade='m';esforco='N';end
+  coordenadas{indiceCoordenada}=sprintf('q%d [%s]',indiceCoordenada,unidade);
+  generalizados{indiceCoordenada}=sprintf('Q%d [%s]',indiceCoordenada,esforco);linhasEsforco{indiceCoordenada}=generalizados{indiceCoordenada};
  end
  nome=char(r.pacote.origem.cfg.tipo);
  notaM='M*ddq e C*dq produzem esforcos generalizados. As unidades de cada entrada dependem da linha e da coluna.';
@@ -19,7 +19,7 @@ if serial
 else
  coordenadas={'x_0 [m]','y_0 [m]','z_0 [m]','roll [rad]','pitch [rad]','yaw [rad]'};
  generalizados={'Fx_0 [N]','Fy_0 [N]','Fz_0 [N]','Q_roll [N.m]','Q_pitch [N.m]','Q_yaw [N.m]'};
- for k=1:n,linhasEsforco{k}=sprintf('Perna %d [N]',k);end
+ for indiceCoordenada=1:n,linhasEsforco{indiceCoordenada}=sprintf('Perna %d [N]',indiceCoordenada);end
  nome='Stewart 6-UPS';
  notaM='M e C usam as coordenadas da PLATAFORMA em {0}: posicao + Euler. As linhas angulares sao esforcos generalizados de Euler, nao momentos cartesianos diretos.';
  notaTermos='Aqui as parcelas ja foram convertidas em FORCAS NAS PERNAS [N]. Portanto nao sao as componentes generalizadas da plataforma exibidas em M/C. Negativo indica tracao na convencao do modelo.';

@@ -8,7 +8,7 @@ if nargin<1,incluir_simbolico=true;end
 if nargin<2,incluir_interface=false;end
 assert(islogical(incluir_simbolico)&&isscalar(incluir_simbolico),'Use true/false.');
 assert(islogical(incluir_interface)&&isscalar(incluir_interface),'Use true/false.');
-rngAnterior=rng;limpeza=onCleanup(@()rng(rngAnterior)); %#ok<NASGU>
+rngAnterior=rng;limpeza=onCleanup(@()rng(rngAnterior));
 testes={@conferir_rrr,@testar_manipuladores,@testar_seis_gdl,@testar_cilindricos, ...
  @testar_stewart,@testar_pernas_stewart,@testar_condicoes_professor,@testar_capitulo2, ...
  @testar_notas_dinamica,@testar_revisao_livros};
@@ -28,7 +28,7 @@ if incluir_interface
  testes=[testes extra];nomes=[nomes rotulos];
  if incluir_simbolico,testes{end+1}=@testar_interface_simbolica;nomes{end+1}='testar_interface_simbolica';end
 end
-relatorio=struct('data',datestr(now,31),'simbolico',incluir_simbolico, ...
+relatorio=struct('data',char(datetime('now','Format','yyyy-MM-dd HH:mm:ss')),'simbolico',incluir_simbolico, ...
  'interface',incluir_interface,'excluido','Expansao global do RRR 6 GL: usa representacao fatorada exata.', ...
  'testes',struct('nome',{},'aprovado',{},'segundos',{},'erro',{}),'aprovado',false);
 for k=1:numel(testes)

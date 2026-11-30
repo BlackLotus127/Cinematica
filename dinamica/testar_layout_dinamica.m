@@ -13,7 +13,7 @@ for k=1:3
 end
 fprintf('Abertura: 8 resolucoes, limites e 3 monitores com coordenadas negativas: OK\n');
 f1=app_dinamica([],'off');f2=app_stewart([],'off');
-limpeza=onCleanup(@()fechar([f1 f2])); %#ok<NASGU>
+limpeza=onCleanup(@()fechar([f1 f2]));
 for f=[f1 f2]
  layout=getappdata(f,'layout_dinamica');
  titulos=findall(f,'Style','text');fontes=get(titulos,'FontSize');
@@ -37,7 +37,7 @@ for f=[f1 f2]
  end
 end
 % Abrir Stewart pelo botao reutiliza a existente em vez de criar outra.
-f=abrir_stewart_dinamica();assert(f==f2&&numel(findall(0,'Tag','app_stewart'))==1);set(f,'Visible','off');
+f=abrir_stewart_dinamica();assert(f==f2&&isscalar(findall(0,'Tag','app_stewart')));set(f,'Visible','off');
 fprintf('Duas interfaces: fontes, canvas, rolagem, 4K e reuso de janela: OK\nLAYOUT_DINAMICA_APROVADO\n');
 end
 function fechar(fs)

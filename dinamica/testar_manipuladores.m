@@ -107,6 +107,11 @@ erro=norm(a-b,'fro'); escala=max([1,norm(a,'fro'),norm(b,'fro')]);
 assert(erro<=tol*escala,sprintf('%s: erro relativo %.3g',nome,erro/escala));
 end
 function espera_erro(f)
-falhou=false; try, f(); catch, falhou=true; end
+falhou=false;
+try
+ f();
+catch
+ falhou=true;
+end
 assert(falhou,'Entrada invalida aceita.');
 end

@@ -1,3 +1,8 @@
+> Execução nativa recebida em 30/11: integração e 23/23 baterias aprovadas
+> no MATLAB R2026b Update 2, com 95 apontamentos do Code Analyzer.
+> [Correções e validação da revisão seguinte](CORRECAO_CODE_ANALYZER.md).
+> As pendências nativas abaixo descrevem a auditoria anterior a esse retorno.
+
 # Auditoria geral — 29/11/2026
 
 ## Conclusão e alcance

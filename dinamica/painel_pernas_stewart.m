@@ -8,7 +8,7 @@ barra=uigridlayout(raiz,[1 2]);barra.Padding=[0 0 0 0];
 ativo=uicheckbox(barra,'Text','Incluir massa/inercia das pernas','Tag','UsarInerciaPernasStewart','ValueChangedFcn',@editar);
 exemplo=uibutton(barra,'Text','Preencher exemplo DIDATICO','Tag','ExemploPernasStewart','ButtonPushedFcn',@demonstrar);
 abas=uitabgroup(raiz);corpos=uitab(abas,'Title','Cilindros e hastes');g=uigridlayout(corpos,[1 1]);
-nomes=cell(12,1);for i=1:6,nomes{i}=sprintf('Cilindro %d',i);nomes{i+6}=sprintf('Haste %d',i);end
+nomes=cell(12,1);for indiceNome=1:6,nomes{indiceNome}=sprintf('Cilindro %d',indiceNome);nomes{indiceNome+6}=sprintf('Haste %d',indiceNome);end
 fisica=uitable(g,'Data',zeros(12,10),'ColumnName',{'m [kg]','CMx [m]','CMy','CMz','Ixx','Iyy','Izz','Ixy','Ixz','Iyz'},...
  'RowName',nomes,'ColumnEditable',true(1,10),'CellEditCallback',@editar,'Tag','CorposPernasStewart');
 montagem=uitab(abas,'Title','Montagem das juntas U');g=uigridlayout(montagem,[2 1]);g.RowHeight={60,'1x'};
@@ -29,19 +29,23 @@ painel=struct('ler',@ler,'aplicar',@aplicar,'habilitar',@habilitar);
         p=parametros_pernas_stewart();
         if ~ativo.Value,return,end
         p.ativo=true;a=fisica.Data;assert(isnumeric(a)&&isequal(size(a),[12 10]),'Tabela das pernas deve ter 12 x 10 numeros.');
-        for j=1:2,for i=1:6
-            v=a(i+(j-1)*6,:);p.massas(i,j)=v(1);p.cm(:,i,j)=v(2:4).';
-            p.inercias(:,:,i,j)=[v(5) v(8) v(9);v(8) v(6) v(10);v(9) v(10) v(7)];
-        end,end
+        for j=1:2
+            for i=1:6
+                v=a(i+(j-1)*6,:);p.massas(i,j)=v(1);p.cm(:,i,j)=v(2:4).';
+                p.inercias(:,:,i,j)=[v(5) v(8) v(9);v(8) v(6) v(10);v(9) v(10) v(7)];
+            end
+        end
         a=referencias.Data;assert(isnumeric(a)&&isequal(size(a),[6 3])&&isreal(a)&&all(isfinite(a(:))),'Montagens U devem ser 6 x 3 reais finitas.');
         for i=1:6,p.referenciasU(:,:,i)=rotacao(a(i,:));end
         p.massaRefletida=refletida.Data;p.descricao=nota.Text;validar_pernas_stewart(p);
     end
     function aplicar(p)
         validar_pernas_stewart(p);a=zeros(12,10);angulos=zeros(6,3);
-        for j=1:2,for i=1:6
-            I=p.inercias(:,:,i,j);a(i+(j-1)*6,:)=[p.massas(i,j) p.cm(:,i,j).' I(1,1) I(2,2) I(3,3) I(1,2) I(1,3) I(2,3)];
-        end,end
+        for j=1:2
+            for i=1:6
+                I=p.inercias(:,:,i,j);a(i+(j-1)*6,:)=[p.massas(i,j) p.cm(:,i,j).' I(1,1) I(2,2) I(3,3) I(1,2) I(1,3) I(2,3)];
+            end
+        end
         for i=1:6
             R=p.referenciasU(:,:,i);b=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
             if hypot(R(1,1),R(2,1))>1e-10,a1=atan2(R(3,2),R(3,3));c=atan2(R(2,1),R(1,1));

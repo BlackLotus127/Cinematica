@@ -49,7 +49,7 @@ bVer=uibutton(rodape,'Text','Ver M/C/termos do resultado selecionado','ButtonPus
 status=uitextarea(rodape,'Editable','off','Value','Preencha os dados ou aceite explicitamente a hipotese didatica.');status.Layout.Row=2;status.Layout.Column=[1 4];
 camposFisicos={grav,viscoso,forca,momento,qd};
 tabela.CellEditCallback=@invalidarResultado;
-for iCampo=1:numel(camposFisicos),camposFisicos{iCampo}.ValueChangedFcn=@invalidarResultado;end
+for indiceInicial=1:numel(camposFisicos),camposFisicos{indiceInicial}.ValueChangedFcn=@invalidarResultado;end
 guias.SelectionChangedFcn=@selecionarResultado;
 setappdata(fig,'PacoteCinematicaDinamica',pacote);
 setappdata(fig,'DinamicaCalculando',false);

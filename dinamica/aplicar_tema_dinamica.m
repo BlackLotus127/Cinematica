@@ -14,7 +14,9 @@ for k=1:numel(controles)
  if strcmp(estilo,'pushbutton')
   if any(strcmp(tag,{'calcular','calcular_stewart'}))
    set(h,'ForegroundColor',[1 1 1],'BackgroundColor',[0 .38 .33]);
-  else,set(h,'ForegroundColor',texto,'BackgroundColor',controle);end
+  else
+   set(h,'ForegroundColor',texto,'BackgroundColor',controle);
+  end
  elseif any(strcmp(estilo,{'popupmenu','listbox','edit'}))
   set(h,'ForegroundColor',texto,'BackgroundColor',[1 1 1]);
  elseif strcmp(estilo,'slider')

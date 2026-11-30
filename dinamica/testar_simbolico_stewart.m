@@ -27,11 +27,12 @@ for k=1:size(out.parametros,1)
  assert(isfinite(x),['Parametro de teste ausente: ' nome]);
  vars=[vars;sym(nome,'real')];val=[val;x]; %#ok<AGROW>
 end
-aux=out.auxiliares;
+aux=out.auxiliares;quantidadeBase=numel(vars);
+vars=[vars;aux.simbolos];val=[val;zeros(numel(aux.simbolos),1)];
 for grupo=1:numel(aux.grupos)
  ids=aux.grupos{grupo};if isempty(ids),continue;end
  fav=matlabFunction(aux.expressoes(ids(:)),'Vars',vars.');entradas=num2cell(val);calculados=fav(entradas{:});
- vars=[vars;aux.simbolos(ids(:))];val=[val;calculados(:)];
+ val(quantidadeBase+ids(:))=calculados(:);
 end
 expr=[s.M(:);s.C(:);s.h;s.G;s.D;s.Qext;s.Qdis;s.tau;s.K;s.P;s.J(:)];
 ref=[d.M(:);d.C(:);d.h;d.G;d.D;d.Qext;d.Qdis;d.J.'*d.forcas;d.K;d.P;d.J(:)];

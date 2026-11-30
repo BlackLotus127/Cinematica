@@ -74,6 +74,10 @@ fprintf('Rejeicao de K nao quadratica, P com velocidade e M singular: OK\n');
 end
 function espera_erro(f)
 falhou=false;
-try, f(); catch, falhou=true; end
+try
+ f();
+catch
+ falhou=true;
+end
 assert(falhou,'Entrada invalida foi aceita.');
 end

@@ -29,11 +29,14 @@ elseif strcmp(campo,'definicoes')
   au=out.auxiliares;
   ids=1:numel(au.simbolos);
   if i>0&&~incluirDefinicoes,assert(i<=numel(ids),'Definicao fora do intervalo.');ids=i;end
-  for k=ids
-   linhas{end+1}=[char(au.simbolos(k)) ' = ' char(au.expressoes(k))];
-   linhas{end+1}=[au.descricao{k} ' [' au.unidade{k} ']'];
-   linhas{end+1}='';
+  definicoes=cell(3*numel(ids),1);
+  for posicaoDef=1:numel(ids)
+   k=ids(posicaoDef);baseDef=3*(posicaoDef-1);
+   definicoes{baseDef+1}=[char(au.simbolos(k)) ' = ' char(au.expressoes(k))];
+   definicoes{baseDef+2}=[au.descricao{k} ' [' au.unidade{k} ']'];
+   definicoes{baseDef+3}='';
   end
+  linhas=[linhas;definicoes];
   linhas{end+1}='Para derivar em q, aplique a regra da cadeia ou expanda somente o componente necessario com expandir_definicoes_simbolicas(out,expr).';
   if isfield(out,'representacao')
    linhas{end+1}='RRR 6 GL: avaliar_rrr6_parametrico resolve os blocos em ordem, sem expansao global. Auxiliares NAO sao constantes ao derivar em q.';
@@ -67,10 +70,13 @@ else
   indices=1:tam(1);if i>0,indices=i;end
   for k=1:numel(indices)
    idx=indices(k);
-   if strcmp(out.fonte,'stewart'),rotulo=sprintf('Q_%d',idx);
+   if strcmp(out.fonte,'stewart')
+    rotulo=sprintf('Q_%d',idx);
    elseif isfield(s,'esforcos'),rotulo=s.esforcos{idx};
    elseif out.tipo(idx)=='P',rotulo=sprintf('F_%d',idx);
-   else,rotulo=sprintf('tau_%d',idx);end
+   else
+    rotulo=sprintf('tau_%d',idx);
+   end
    linhas{end+1}=[rotulo ' = ' char(expr(k))]; %#ok<AGROW>
   end
  else
@@ -99,8 +105,10 @@ if strcmp(estilo,'latex')&&~isempty(expr)
  end
  texto=sprintf('%% %s\n\\[\n%s = %s\n\\]\n',out.nome,lhs,latex(expr));
 elseif strcmp(estilo,'latex')
- texto=sprintf('\\begin{verbatim}\n%s\n\\end{verbatim}\n',strjoin([cab;linhas(:)],sprintf('\n')));
-else,texto=strjoin([cab;linhas(:)],sprintf('\n'));end
+ texto=sprintf('\\begin{verbatim}\n%s\n\\end{verbatim}\n',strjoin([cab;linhas(:)],newline));
+else
+ texto=strjoin([cab;linhas(:)],newline);
+end
 if (incluirDefinicoes||strcmp(estilo,'latex'))&&~strcmp(campo,'definicoes')&&isfield(out,'auxiliares')&&~isempty(out.auxiliares.simbolos)
  defs=texto_equacoes_dinamica(out,'definicoes',0,0,'texto',false);
  if strcmp(estilo,'latex'),defs=sprintf('\\begin{verbatim}\n%s\n\\end{verbatim}\n',defs);end

@@ -3,8 +3,12 @@ function pos = posicao_janela_dinamica(monitores,ponteiro)
 % Argumentos opcionais permitem testar sem depender do monitor instalado.
 if nargin<1
  unidades=get(0,'Units');set(0,'Units','pixels');
- limpeza=onCleanup(@()set(0,'Units',unidades)); %#ok<NASGU>
- try,monitores=get(0,'MonitorPositions');catch,monitores=get(0,'ScreenSize');end
+ limpeza=onCleanup(@()set(0,'Units',unidades));
+ try
+  monitores=get(0,'MonitorPositions');
+ catch
+  monitores=get(0,'ScreenSize');
+ end
  ponteiro=get(0,'PointerLocation');
 end
 if nargin<2 && ~exist('ponteiro','var'),ponteiro=monitores(1,1:2);end

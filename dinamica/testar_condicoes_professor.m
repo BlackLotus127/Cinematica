@@ -103,5 +103,10 @@ function perto(a,b)
 assert(norm(a-b,inf)<=1e-8*max(1,norm(b,inf)),'Conferencia de condicao especial falhou.');
 end
 function falha(fun)
-ok=false;try,fun();catch,ok=true;end;assert(ok,'Esperava rejeicao.');
+ok=false;
+try
+ fun();
+catch
+ ok=true;
+end;assert(ok,'Esperava rejeicao.');
 end

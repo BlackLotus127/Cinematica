@@ -1,5 +1,5 @@
 function testar_interface_seis_gdl()
-f=app_dinamica([],'off');limpeza=onCleanup(@()close(f)); %#ok<NASGU>
+f=app_dinamica([],'off');limpeza=onCleanup(@()close(f));
 s=guidata(f);h=s.handles;
 for escolha=1:3
  n=[3 4 6];n=n(escolha);set(h.gl,'Value',escolha);acionar(h.gl);

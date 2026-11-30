@@ -65,7 +65,10 @@ for i=1:n
  unB='N*s/m';unQ='N';descB='Coeficiente viscoso; fisicamente nao negativo';descQ='Esforco adicional aplicado, separado do viscoso';
  if strcmp(cfg.fonte,'stewart')
   descB='Coeficiente viscoso axial da perna';descQ='Forca axial adicional aplicada na perna';
- elseif tipo(i)=='R',unB='N*m*s/rad';unQ='N*m';end
+ elseif tipo(i)=='R'
+  unB='N*m*s/rad';
+  unQ='N*m';
+ end
  b(i)=parametro(sprintf('b_%d',i),descB,unB);
  Qd(i)=parametro(sprintf('Qdis_%d',i),descQ,unQ);
 end
@@ -124,7 +127,8 @@ cache.(chave)=out;
   end
   T=sym(r.base,'r');if strcmp(cfg.nome,'cartesiano'),T(3,4)=h;end
   g=sym(zeros(3,1));for j=1:3,g(j)=parametro(sprintf('g_%d',j),'Gravidade na base canonica','m/s^2');end
-  M=sym(zeros(n));P=sym(0);Jo=sym(zeros(3,n));Jomega=Jo;
+  Jo=sym(zeros(3,n));Jomega=Jo;
+  potencialSerial=sym(0);
   hb=sym(zeros(n,1));Gb=hb;wb=sym(zeros(3,1));ab=wb;aob=wb;
   passos=cell(n,1);massas=passos;centros=passos;inercias=passos;
   for j=1:n
@@ -138,7 +142,9 @@ cache.(chave)=out;
    if tipo(j)=='R'
     Jomega(:,j)=Jomega(:,j)+sg*[0;sin(al);cos(al)];
     Jo(:,j)=Jo(:,j)+sg*[0;aa*cos(al);-aa*sin(al)];
-   else,Jo(:,j)=Jo(:,j)+sg*[0;sin(al);cos(al)];end
+   else
+    Jo(:,j)=Jo(:,j)+sg*[0;sin(al);cos(al)];
+   end
    T(1:3,1:3)=T(1:3,1:3)*pre;T=T*A;R=T(1:3,1:3);
    c=sym(zeros(3,1));for k=1:3,c(k)=parametro(sprintf('c%d_%d',j,k),sprintf('Coordenada do CM do corpo %d nos eixos DH',j),'m');end
    massa=parametro(sprintf('m_%d',j),sprintf('Massa do corpo %d',j),'kg');
@@ -147,7 +153,7 @@ cache.(chave)=out;
    if tipo(j)=='R',Sw=Sv;Sv=sg*[sym(0);aa*cos(al);-aa*sin(al)];end
    passos{j}=struct('R',Rt,'tp',pre*[aa*cos(th);aa*sin(th);d],'tl',desloc,'t2',aa^2+d^2,'Sv',Sv,'Sw',Sw);
    massas{j}=massa;centros{j}=c;inercias{j}=I;
-   P=P-massa*g.'*(T(1:3,4)+R*c);
+   potencialSerial=potencialSerial-massa*g.'*(T(1:3,4)+R*c);
    % Bias por Newton-Euler local: conserva produtos fatorados, sem derivar M.
    wp=Rt.'*wb;ap=Rt.'*ab;ao=Rt.'*aob;eixo=sg*[sym(0);sin(al);cos(al)];
    if tipo(j)=='R'
@@ -164,7 +170,7 @@ cache.(chave)=out;
   % Nenhuma simplificacao global custosa em modelos de seis juntas.
   informar('Montando M, C e termos de velocidade. Em 6 GL esta etapa pode demorar...');
   M=massa_simbolica_composta(passos,massas,centros,inercias);
-  s=montar_termos_simbolicos(q,v,a,M,P,hb,Gb,@informar);
+  s=montar_termos_simbolicos(q,v,a,M,potencialSerial,hb,Gb,@informar);
   pe=sym(zeros(3,1));for k=1:3,pe(k)=parametro(sprintf('pe_%d',k),'Ponto da carga no corpo final (eixos DH)','m');end
   Jv=R*(Jo-cruz(pe)*Jomega);Jw=R*Jomega;
   nome=sprintf('%s - %d GL - parametrico',cfg.nome,n);
@@ -190,7 +196,7 @@ cache.(chave)=out;
    pe(k)=parametro(sprintf('pe_%d',k),'Ponto da carga em eixos da plataforma','m');
   end
   massa=parametro('m','Massa da plataforma e carga rigida','kg');I=tensor('Icm');
-  Jc=[sym(eye(3)) -cruz(R*c)*E];W=[sym(zeros(3)) Eb];
+  Jc=[sym(eye(3)) -cruz(R*c)*E];
   acoplamento=-massa*R*cruz(c)*Eb;
   Iorigem=I+massa*((c.'*c)*sym(eye(3))-c*c.');
   M=[massa*sym(eye(3)) acoplamento;acoplamento.' Eb.'*Iorigem*Eb];

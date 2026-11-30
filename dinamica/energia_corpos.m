@@ -7,7 +7,7 @@ function [K,P,Mgeo] = energia_corpos(q,dq,corpos,gravidade,Pextra)
 % Para 3D: usar tensor completo rotacionado R*Icorpo*R.'.
 if nargin<5, Pextra=sym(0); end
 q=q(:); dq=dq(:); gravidade=gravidade(:);
-K=sym(0); P=Pextra; Mgeo=sym(zeros(numel(q)));
+K=sym(0); P=Pextra; Mgeo=sym(zeros(numel(q),numel(q)));
 for i=1:numel(corpos)
     b=corpos(i);
     assert(numel(b.r)==3 && numel(b.omega)==3 && isequal(size(b.I),[3 3]), ...

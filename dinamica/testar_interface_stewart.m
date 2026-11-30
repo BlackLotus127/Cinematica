@@ -1,5 +1,5 @@
 function testar_interface_stewart()
-f=app_stewart([],'off');limpeza=onCleanup(@()close(f)); %#ok<NASGU>
+f=app_stewart([],'off');limpeza=onCleanup(@()close(f));
 s=guidata(f);assert(isempty(s.ultimo_erro)&&~isempty(s.resultado));H=s.handles;
 f0=s.resultado.forcas;
 % Os mesmos seis esforcos recuperam aceleracao nula no modo direto.
@@ -22,7 +22,7 @@ for k=1:5
  chamar(H.abas(k),'Callback');chamar(H.abasR(k),'Callback');
  assert(strcmp(get(H.paineis(k),'Visible'),'on')&&strcmp(get(H.paineisR(k),'Visible'),'on'));
 end
-configuracao=s.configuracao;resultado=s.resultado;arquivo=[tempname '.mat']; %#ok<NASGU>
+configuracao=s.configuracao;resultado=s.resultado;arquivo=[tempname '.mat'];
 save(arquivo,'configuracao','resultado','-v7');r=load(arquivo);delete(arquivo);
 f2=app_stewart(r.configuracao,'off');s2=guidata(f2);close(f2);
 assert(norm(s2.resultado.forcas-r.resultado.forcas,inf)<1e-10);

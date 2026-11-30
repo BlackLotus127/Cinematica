@@ -2,7 +2,7 @@ function testar_rrr6_parametrico()
 % Requer Symbolic Math Toolbox. Nao e chamado pelas verificacoes numericas.
 % Canonico: inclui a substituicao RRR 6 GL versus o motor DH.
 % Tambem funciona a partir da pasta dinamica, sem inicializar a interface.
-pathAnterior=path;limparPath=onCleanup(@()path(pathAnterior)); %#ok<NASGU>
+pathAnterior=path;limparPath=onCleanup(@()path(pathAnterior));
 raiz=fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(raiz,'integracao'),'-begin');
 testar_simbolico_parametrico(true);

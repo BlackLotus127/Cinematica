@@ -123,7 +123,9 @@ S.handles=H;guidata(fig,S);aba(1,true);aba(1,false);ajustarModo();aplicar_tema_d
    if ~ishandle(fig),delete(janelaPernas);return,end
    try
     dadosPernas=editorP.ler();S.configuracao.p.pernas=dadosPernas;mudar([],[]);delete(janelaPernas);
-   catch erroPernas,uialert(janelaPernas,erroPernas.message,'Propriedades invalidas');end
+   catch erroPernas
+    uialert(janelaPernas,erroPernas.message,'Propriedades invalidas');
+   end
   end
  end
  function h=texto(parent,str,pos,tam)
@@ -188,7 +190,7 @@ S.handles=H;guidata(fig,S);aba(1,true);aba(1,false);ajustarModo();aplicar_tema_d
   if isempty(S.resultado),return;end
   [nome,pasta]=uiputfile('*.mat','Salvar dinamica Stewart','resultado_stewart.mat');
   if isequal(nome,0),return;end
-  resultado=S.resultado;configuracao=S.configuracao; %#ok<NASGU>
+  resultado=S.resultado;configuracao=S.configuracao;
   save(fullfile(pasta,nome),'resultado','configuracao','-v7');
  end
 end

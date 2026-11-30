@@ -41,9 +41,9 @@ nomesAbas={'Estado','Geometria','Corpos','Cargas','Base'};
 for j=1:5
  H.abasEntrada(j)=uicontrol(esq,'Style','pushbutton','String',nomesAbas{j}, ...
   'Units','normalized','Position',[.02+(j-1)*.194 .918 .184 .055], ...
-  'FontSize',10,'Callback',@(a,b) mostrarEntrada(j)); %#ok<AGROW>
+  'FontSize',10,'Callback',@(a,b) mostrarEntrada(j));
  H.entrada(j)=uipanel(esq,'Units','normalized','Position',[.01 .01 .98 .89], ...
-  'BorderType','none','BackgroundColor',cores.painel,'Visible','off'); %#ok<AGROW>
+  'BorderType','none','BackgroundColor',cores.painel,'Visible','off');
 end
 p=H.entrada(1);
 label(p,'Estado e esforços adicionais',[.025 .89 .95 .075],13,true);
@@ -96,9 +96,9 @@ abasSaida={'Esforços','Matriz M','Matriz C','Conferência'};
 for j=1:4
  H.abasSaida(j)=uicontrol(dir,'Style','pushbutton','String',abasSaida{j}, ...
   'Units','normalized','Position',[.02+(j-1)*.244 .918 .234 .055], ...
-  'FontSize',10,'Callback',@(a,b) mostrarSaida(j)); %#ok<AGROW>
+  'FontSize',10,'Callback',@(a,b) mostrarSaida(j));
  H.saida(j)=uipanel(dir,'Units','normalized','Position',[.01 .01 .98 .89], ...
-  'BorderType','none','BackgroundColor',cores.painel,'Visible','off'); %#ok<AGROW>
+  'BorderType','none','BackgroundColor',cores.painel,'Visible','off');
 end
 p=H.saida(1);
 label(p,'Esforços necessários dos atuadores',[.025 .89 .95 .075],13,true);
@@ -112,7 +112,7 @@ H.equacao=label(p,'tau = M*ddq + H1 + H2 + D + G - Qext - Qdis',[.025 .025 .95 .
 for j=2:3
  p=H.saida(j); titulo='Matriz de massa M'; if j==3,titulo='Matriz C (h = C*dq)';end
  label(p,titulo,[.025 .89 .95 .075],13,true);
- H.matrizes(j-1)=tabela(p,[.025 .35 .95 .49],{},false,[]); %#ok<AGROW>
+ H.matrizes(j-1)=tabela(p,[.025 .35 .95 .49],{},false,[]);
  label(p,{'Linhas e colunas seguem a ordem das juntas.', ...
   'Com juntas R/P misturadas, nao ha uma unidade unica para a matriz.', ...
   'Os dados exportados preservam toda a precisao numerica.'},[.025 .07 .95 .23],10,false);
@@ -160,7 +160,9 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
   if ~isempty(larguras),set(h,'ColumnWidth',num2cell(larguras));end
  end
  function publicar()
-  if ishandle(fig), guidata(fig,S); end
+  if ishandle(fig)
+   S.ocupado=isequal(getappdata(fig,'DinamicaOcupada'),true);guidata(fig,S);
+  end
  end
  function mostrarEntrada(indice)
   for ii=1:5
@@ -190,7 +192,9 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
    set(H.modo,'Value',1);set(H.opcao,'String',rotulosAtuais,'Value',find(strcmp(c.nome,familias),1));
    if strcmp(c.nome,'cilindrico')
     set(H.ordem,'Visible','on','Value',1+strcmp(c.parametros.ordem,'PRP'));
-   else,set(H.ordem,'Visible','off');end
+   else
+    set(H.ordem,'Visible','off');
+   end
   else
    set(H.gl,'Visible','off');
    set(H.modo,'Value',2);set(H.opcao,'String',livros,'Value',c.numero);set(H.ordem,'Visible','off');
@@ -278,11 +282,12 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
   set(H.status,'String','Entradas alteradas. Revise CM/inercias e recalcule.','ForegroundColor',cores.muted);publicar();
  end
  function calcular(~,~)
-  if S.ocupado,return;end
-  S.ocupado=true;S.resultado=[];S.ultimo_erro='';limpar();
+  if isequal(getappdata(fig,'DinamicaOcupada'),true),return;end
+  setappdata(fig,'DinamicaOcupada',true);S.ocupado=true;S.resultado=[];S.ultimo_erro='';limpar();
   set(H.calcular,'Enable','off');set(H.simbolico,'Enable','off');set(fig,'Pointer','watch');
+  limpeza=onCleanup(@()liberarDinamica(fig,H));
   set(H.status,'String','Calculando e conferindo...','ForegroundColor',cores.muted);drawnow;
-  limpeza=onCleanup(@terminarCalculo); %#ok<NASGU>
+  if ~ishandle(fig),return,end
   try
    c=lerEntradas();out=calcular_painel_dinamica(c);
    S.cfg=c; S.resultado=out;
@@ -305,7 +310,9 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
    end
    if isfield(out.dinamica,'K')
     set(H.energia,'String',sprintf('K = %.7g J\nP = %.7g J',out.dinamica.K,out.dinamica.P));
-   else,set(H.energia,'String','Referencia independente: Newton-Euler.');end
+   else
+    set(H.energia,'String','Referencia independente: Newton-Euler.');
+   end
    set(H.exportar,'Enable','on');publicar();
   catch erro
    S.ultimo_erro=erro.message;set(H.status,'String',['Confira as entradas: ' erro.message],'ForegroundColor',cores.erro);publicar();
@@ -313,15 +320,11 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
   end
  end
  function calcularSimbolico(~,~)
-  if S.ocupado,return;end
+  if isequal(getappdata(fig,'DinamicaOcupada'),true),return;end
   % Apenas a estrutura identifica o caso; nao substitui numeros das tabelas.
-  S.ocupado=true;publicar();set(H.calcular,'Enable','off');set(H.simbolico,'Enable','off');
-  limpezaSimbolica=onCleanup(@terminarCalculo); %#ok<NASGU>
+  setappdata(fig,'DinamicaOcupada',true);S.ocupado=true;publicar();set(H.calcular,'Enable','off');set(H.simbolico,'Enable','off');
+  limpezaSimbolica=onCleanup(@()liberarDinamica(fig,H));
   app_equacoes_dinamica(S.cfg);
- end
- function terminarCalculo()
-  S.ocupado=false;
-  if ishandle(fig),set(H.calcular,'Enable','on');set(H.simbolico,'Enable','on');set(fig,'Pointer','arrow');publicar();end
  end
  function n=glAtual()
   opcoes=[3 4 6];n=opcoes(get(H.gl,'Value'));
@@ -347,16 +350,19 @@ aplicar_tema_dinamica(fig);set(fig,'Visible',visivel); publicar();
   mostrarEntrada(1);mostrarSaida(1);
  end
  function restaurar(~,~)
-  if strcmp(S.cfg.fonte,'livro'),c=configuracao_dinamica('livro',S.cfg.numero);
+  if strcmp(S.cfg.fonte,'livro')
+   c=configuracao_dinamica('livro',S.cfg.numero);
   elseif strcmp(S.cfg.nome,'cilindrico'),c=configuracao_dinamica('manipulador','cilindrico',S.cfg.parametros.ordem,glAtual());
-  else,c=configuracao_dinamica('manipulador',S.cfg.nome,'RPP',glAtual());end
+  else
+   c=configuracao_dinamica('manipulador',S.cfg.nome,'RPP',glAtual());
+  end
   carregar(c);
  end
  function exportar(~,~)
   if isempty(S.resultado),return;end
   [arquivo,pasta]=uiputfile('*.mat','Salvar resultado e entradas','resultado_dinamica.mat');
   if isequal(arquivo,0),return;end
-  resultado=S.resultado;configuracao=resultado.configuracao; %#ok<NASGU>
+  resultado=S.resultado;configuracao=resultado.configuracao;
   try
    save(fullfile(pasta,arquivo),'resultado','configuracao','-v7');
    set(H.status,'String','Arquivo .MAT salvo com resultados e entradas.','ForegroundColor',cores.verde);
@@ -381,7 +387,9 @@ if iscell(dados)
   v=dados{i};assert(isnumeric(v) && isreal(v) && isscalar(v) && isfinite(v), ...
    'Use numeros reais finitos em formato decimal, nao expressoes.');x(i)=v;
  end
-else,x=dados;end
+else
+ x=dados;
+end
 assert(isnumeric(x) && isreal(x) && all(isfinite(x(:))),'Use numeros reais finitos.');
 end
 function v=valorParametro(c,k)
@@ -409,4 +417,15 @@ end
 end
 function dados=formatar(x)
 dados=cell(size(x));for i=1:numel(x),dados{i}=sprintf('%.7g',x(i));end
+end
+
+function liberarDinamica(fig,H)
+% Captura apenas handles: a limpeza nao depende do workspace compartilhado S.
+if ~ishandle(fig),return,end
+setappdata(fig,'DinamicaOcupada',false);
+dados=guidata(fig);
+if isstruct(dados),dados.ocupado=false;guidata(fig,dados);end
+if ishandle(H.calcular),set(H.calcular,'Enable','on');end
+if ishandle(H.simbolico),set(H.simbolico,'Enable','on');end
+set(fig,'Pointer','arrow');
 end

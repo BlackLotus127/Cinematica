@@ -4,7 +4,7 @@ rng(6125);nomes={'scara','esferico','cilindrico','antropomorfico','cartesiano'};
 for gl=[4 6]
  for j=1:5
   nome=nomes{j};p=parametros_manipulador(nome,gl);r=criar_manipulador(nome,p);
-  q=[.3;.4;.2;.2;-.3;.15];q=q(1:gl);z=zeros(gl,1);
+  q=[.3;.4;.2;.2;-.3;.15];q=q(1:gl);
   % Orientacao/posicao da ferramenta por uma construcao independente do punho.
   p3=parametros_manipulador(nome);r3=criar_manipulador(nome,p3);c3=cinematica_dh(r3,q(1:3));
   c=cinematica_dh(r,q);Ra=c3.T(:,:,3);R=Ra(1:3,1:3);

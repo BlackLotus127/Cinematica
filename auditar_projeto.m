@@ -7,10 +7,10 @@ if nargin<2,incluirInterface=false;end
 validateattributes(incluirSimbolico,{'logical'},{'scalar'});
 validateattributes(incluirInterface,{'logical'},{'scalar'});
 raiz=fileparts(mfilename('fullpath'));anterior=pwd;pathAnterior=path;rngAnterior=rng;
-limpar=onCleanup(@()restaurar(anterior,pathAnterior,rngAnterior)); %#ok<NASGU>
+limpar=onCleanup(@()restaurar(anterior,pathAnterior,rngAnterior));
 addpath(raiz,fullfile(raiz,'integracao'),fullfile(raiz,'dinamica'),fullfile(raiz,'cinematica'));
 cd(raiz);
-relatorio=struct('data',datestr(now,31),'versaoMATLAB',version,...
+relatorio=struct('data',char(datetime('now','Format','yyyy-MM-dd HH:mm:ss')),'versaoMATLAB',version,...
  'raiz',raiz,'simbolicoSolicitado',incluirSimbolico,'interfaceSolicitada',incluirInterface,...
  'passos',struct('nome',{},'estado',{},'segundos',{},'mensagem',{}),...
  'codigo',struct('arquivo',{},'apontamentos',{}),'requisitos',requisitos(raiz),...
@@ -120,7 +120,7 @@ for k=1:size(linhas,1)
 end
 end
 function gravarTexto(arquivo,r)
-fid=fopen(arquivo,'w');assert(fid>=0,'Falha ao abrir o relatorio TXT.');fechar=onCleanup(@()fclose(fid)); %#ok<NASGU>
+fid=fopen(arquivo,'w');assert(fid>=0,'Falha ao abrir o relatorio TXT.');fechar=onCleanup(@()fclose(fid));
 fprintf(fid,'Auditoria do projeto — %s\nMATLAB: %s\n\n',r.data,r.versaoMATLAB);
 for k=1:numel(r.passos)
  p=r.passos(k);fprintf(fid,'[%s] %s (%.2f s)\n%s\n\n',p.estado,p.nome,p.segundos,p.mensagem);

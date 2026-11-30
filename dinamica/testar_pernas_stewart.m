@@ -29,7 +29,8 @@ for caso=1:8
  assert(norm(grad-s.G,inf)<1e-6,'G nao e gradiente do potencial total.');
  Mdot=zeros(6);for k=1:6,Mdot=Mdot+s.dM(:,:,k)*dq(k);end
  assert(norm((Mdot-2*s.C)+(Mdot-2*s.C).','fro')<1e-8);
- K=0;for k=1:numel(s.pernas.corpos)
+ K=0;
+ for k=1:numel(s.pernas.corpos)
   b=s.pernas.corpos(k);v=b.Jv*dq;w=b.W*dq;K=K+.5*b.massa*(v.'*v)+.5*w.'*b.Iglobal*w;
  end
  K=K+.5*sum(p.pernas.massaRefletida.*s.velocidades.^2);
@@ -57,6 +58,11 @@ r.pernas.referenciasU(:,:,1)=[u v cross(u,v)];falha(@()dinamica_stewart(r,q,dq,d
 fprintf('STEWART_PERNAS_INERCIA_APROVADA_NO_ESCOPO_EXECUTADO\n');
 end
 function falha(fun)
-errou=false;try,fun();catch,errou=true;end
+errou=false;
+try
+ fun();
+catch
+ errou=true;
+end
 assert(errou,'Entrada invalida deveria ser rejeitada.');
 end

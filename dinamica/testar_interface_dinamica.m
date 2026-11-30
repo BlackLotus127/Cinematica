@@ -1,7 +1,7 @@
 function testar_interface_dinamica(incluir_livro)
 % Testes dos controles/callbacks da interface classica (requer ambiente grafico).
 if nargin<1,incluir_livro=true;end
-f=app_dinamica([], 'off'); limpeza=onCleanup(@()fechar(f)); %#ok<NASGU>
+f=app_dinamica([], 'off'); limpeza=onCleanup(@()fechar(f));
 s=guidata(f);h=s.handles;
 assert(~isempty(s.resultado) && s.resultado.coincide && isempty(s.ultimo_erro));
 % Troca de abas deve mostrar precisamente a selecionada.

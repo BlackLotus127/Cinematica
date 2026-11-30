@@ -60,6 +60,11 @@ e=norm(a-b,'fro');esc=max([1,norm(a,'fro'),norm(b,'fro')]);
 assert(e<1e-9*esc,sprintf('Diferenca relativa %g',e/esc));
 end
 function espera_erro(f)
-falhou=false;try,f();catch,falhou=true;end
+falhou=false;
+try
+ f();
+catch
+ falhou=true;
+end
 assert(falhou,'Entrada invalida foi aceita.');
 end

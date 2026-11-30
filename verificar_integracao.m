@@ -170,7 +170,12 @@ f.inercias(:)=NaN;exigirErro(@()calcular_integracao(preparar_integracao(o),f));
 fprintf('[OK] Integracao Stewart: mesmas fixacoes/cursos, TCP excentrico, base rotacionada e twist/Euler.\n');
 end
 function exigirErro(funcao)
-falhou=false;try,funcao();catch,falhou=true;end
+falhou=false;
+try
+ funcao();
+catch
+ falhou=true;
+end
 assert(falhou,'Entrada inconsistente deveria ser rejeitada.');
 end
 function restaurar(pasta,caminho)

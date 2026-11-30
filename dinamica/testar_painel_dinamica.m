@@ -25,8 +25,8 @@ cfg=configuracao_dinamica();cfg.b(1)=-1;espera_erro(@()calcular_painel_dinamica(
 cfg=configuracao_dinamica();cfg.parametros.massas(1)=-1;espera_erro(@()calcular_painel_dinamica(cfg));
 cfg=configuracao_dinamica();cfg.cargas(1).ativa=true;cfg.cargas(1).elo=8;espera_erro(@()calcular_painel_dinamica(cfg));
 % Exportacao dos mesmos dados numericos que a janela salva.
-cfg=configuracao_dinamica();resultado=calcular_painel_dinamica(cfg);configuracao=resultado.configuracao; %#ok<NASGU>
-arquivo=[tempname '.mat'];limpeza=onCleanup(@()remover(arquivo)); %#ok<NASGU>
+cfg=configuracao_dinamica();resultado=calcular_painel_dinamica(cfg);configuracao=resultado.configuracao;
+arquivo=[tempname '.mat'];limpeza=onCleanup(@()remover(arquivo));
 save(arquivo,'resultado','configuracao','-v7'); rec=load(arquivo);
 perto(rec.resultado.dinamica.tau,resultado.dinamica.tau);
 recalculado=calcular_painel_dinamica(rec.configuracao);
@@ -82,7 +82,12 @@ function perto(a,b)
 assert(norm(a-b,'fro')<=1e-9*max([1,norm(a,'fro'),norm(b,'fro')]),'Adaptador diverge do motor.');
 end
 function espera_erro(f)
-falhou=false;try,f();catch,falhou=true;end;assert(falhou,'Entrada invalida aceita.');
+falhou=false;
+try
+ f();
+catch
+ falhou=true;
+end;assert(falhou,'Entrada invalida aceita.');
 end
 function remover(p)
 if exist(p,'file'),delete(p);end

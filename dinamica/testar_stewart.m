@@ -17,7 +17,7 @@ s=dinamica_stewart(p,q,dq,ddq,c,Qdis);
 assert(norm(s.M-s.M.','fro')<1e-12&&min(eig(s.M))>0);
 assert(norm(s.erro,inf)<1e-10&&norm(sum(s.termos,2)-s.forcas,inf)<1e-10);
 assert(norm(s.residuo_dinamica,inf)<1e-10&&norm(s.residuo_restricao,inf)<1e-10);
-[a,t,lambda,info]=dinamica_direta_stewart(p,q,dq,s.forcas,c,Qdis);
+[a,~,lambda,info]=dinamica_direta_stewart(p,q,dq,s.forcas,c,Qdis);
 assert(norm(a-ddq,inf)<1e-10&&norm(lambda-s.lambda,inf)<1e-10);
 assert(norm(info.aceleracoes_atuadores-s.aceleracoes,inf)<1e-10);
 assert(norm(info.residuo_dinamica,inf)<1e-10&&norm(info.residuo_restricao,inf)<1e-10);
@@ -63,5 +63,10 @@ q(5)=pi/2;falha(@()dinamica_stewart(p,q,z,z));
 fprintf('Entradas invalidas, cursos e singularidades: OK\nSTEWART_DINAMICA_APROVADA\n');
 end
 function falha(fun)
-ok=false;try,fun();catch,ok=true;end;assert(ok,'Esperava rejeicao da entrada.');
+ok=false;
+try
+ fun();
+catch
+ ok=true;
+end;assert(ok,'Esperava rejeicao da entrada.');
 end

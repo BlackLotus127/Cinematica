@@ -12,8 +12,8 @@ referencia.dhAlpha=[pi/2;0;0;pi/2;-pi/2;0];
 referencia.alcanceUR5e=.850;
 referencia.velocidadeMaxUR5e=pi;
 referencia.cursoUR5e=2*pi;
-referencia.documentoManual='docs/99404_UR5e_User_Manual_en_Global.pdf';
-referencia.documentoDH='docs/Universal Robots - Parâmetros DH para cálculos de cinemática e dinâmica.pdf';
+referencia.documentoManual='docs/fontes/99404_UR5e_User_Manual_en_Global.pdf';
+referencia.documentoDH='docs/fontes/Universal Robots - Parâmetros DH para cálculos de cinemática e dinâmica.pdf';
 
 referencia.fonte='https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/blob/0eb1a861f7772fceb38510d90fa2f98ec668070c/config/ur5e/default_kinematics.yaml';
 referencia.aviso='Dimensoes de referencia, nao uma replica: pulso XYX, offsets e limites sao didaticos.';

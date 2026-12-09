@@ -1,46 +1,37 @@
-# Cinemática Robótica — primeiro trabalho
+# Cinemática Robótica — comece aqui
 
-Cinemática direta e inversa dos manipuladores PPP, cilíndrico RPP, esférico RRP,
-SCARA RRP e antropomórfico RRR, com versões de 3 GL e com pulso de 4/6 GL.
-A plataforma de Stewart permanece disponível para estudo cinemático.
+**Para apresentar ao professor, mantenha aberto apenas o
+[Guia de apresentação](cinematica/docs/GUIA_APRESENTACAO.md).**
+Ele reúne roteiro de demonstração, explicações, fórmulas e o mapa das funções.
 
-Na raiz, no MATLAB R2019b ou posterior:
+Na raiz do projeto, no MATLAB R2019b ou posterior:
 
 ```matlab
 app_robotica_cinematica
 ```
 
-O comando anterior `app_robotica_integrada` também abre somente a cinemática.
-Não é necessário adicionar pastas de dinâmica nem usar `genpath`.
-Os arquivos de dinâmica e integração foram retirados desta entrega; continuam
-recuperáveis no histórico Git anterior à atualização.
+O comando antigo `app_robotica_integrada` continua funcionando e abre somente
+cinemática. Não é necessário usar `genpath`.
 
-## Ferramenta e movimento
+O simulador inclui PPP, cilíndrico, esférico, SCARA e antropomórfico, sem pulso
+(3 GL) ou com pulso (4/6 GL), além da cinemática da plataforma de Stewart.
+No modo com pulso, **Orientação da ferramenta → Superfície: normal + tangente**
+alinha a ferramenta à superfície, desde que a orientação seja alcançável.
 
-Na aba de planejamento, **Orientacao da ferramenta** permite escolher:
+| Pasta | Uso |
+|---|---|
+| `cinematica/` | Código MATLAB. Procure os comentários `TEORIA` junto às contas. |
+| `cinematica/docs/GUIA_APRESENTACAO.md` | Único documento para estudar e apresentar. |
+| `cinematica/docs/fontes/` | PDFs técnicos de consulta. |
+| `cinematica/docs/historico/` | Notas antigas consolidadas e evidências de versões anteriores. |
 
-- **Manual:** orientação inicial/final por Euler, interpolada em SO(3).
-- **Superficie:** eixo x do TCP contra a normal e eixo z tangente ao percurso.
-  O eixo y completa a base ortonormal. Esta escolha respeita a extensão física
-  da ferramenta ao longo de x; não altera a geometria nem os eixos das juntas.
-
-As tríades TCP e Desejado acompanham a animação 2D/3D. Em 3 GL, só a tríade
-real do TCP é mostrada, pois a tarefa controla posição, não orientação livre.
-O SCARA mostra separadamente sua coluna vertical e o primeiro braço horizontal.
-
-4 GL não permitem orientação espacial arbitrária. Uma tarefa incompatível é
-rejeitada, assim como alvos fora do alcance, limites e saltos entre amostras.
-Isso é um simulador cinemático de mecanismos didáticos: não certifica colisões,
-esforços, controle, nem reprodução de um robô industrial específico.
-
-## Verificação e relatório
+Para executar as verificações numéricas no MATLAB:
 
 ```matlab
 addpath('cinematica')
 verificar_simulador_robotica
 ```
 
-A suíte inclui `verificar_referencial_ferramenta` para a convenção normal/tangente.
-O roteiro matemático e as limitações desta revisão estão em
-[cinematica/docs/ENTREGA_CINEMATICA.md](cinematica/docs/ENTREGA_CINEMATICA.md).
-A validação nativa das interfaces e da suíte completa no MATLAB ainda é necessária.
+A análise de sintaxe foi executada; a suíte completa e as interfaces desta versão
+ainda precisam de validação nativa no MATLAB. Dinâmica e integração foram
+retiradas desta entrega e permanecem recuperáveis no histórico Git.

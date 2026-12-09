@@ -1,4 +1,11 @@
 function [X,info]=resolver_direta_stewart(q,X0,par,tol,lambda,maxIter)
+% TEORIA - direta de cadeia fechada: resolver simultaneamente
+% f_i(X)=norm(p+R(X)*P_i-B_i)-L0_i-q_i=0, i=1..6.
+% Posicao/orientacao: Cap. 2; linearizacao por Jacobiano: Cap. 3.
+% Escolha computacional: Gauss-Newton amortecido (DLS) com busca de passo.
+% X0 seleciona uma vizinhanca/modo de montagem; pode haver outras poses.
+% R=Rz(psi)*Ry(theta)*Rx(phi); E converte taxas Euler em omega da base.
+% Convergencia local nao prova unicidade, ausencia de colisao ou dinamica.
 % RESOLVER_DIRETA_STEWART Recuperacao local da pose pelas seis pernas.
 % Residuo em metros; DLS com busca de passo. Nao usa a pose desejada
 % como resposta nem certifica unicidade do modo de montagem da plataforma.

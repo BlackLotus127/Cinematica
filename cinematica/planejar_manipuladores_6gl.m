@@ -1,4 +1,13 @@
 function out=planejar_manipuladores_6gl(cfg)
+% TEORIA - Cap. 2: desacoplamento de posicao e orientacao com
+% pulso ideal cujos eixos rotativos se interceptam no centro do pulso.
+% p_centro=p_TCP-R_TCP*d; primeiro resolve-se o braco, depois
+% R_3T=R_03'*R_0Td. PPP/SCARA tem pulso Z (4 GL); cilindrico e
+% esferico usam ZYX por padrao; RRR usa XYX (6 GL).
+% A composicao e feita por rotacoes/translacoes explicitas, sem inferir DH.
+% Cap. 3: Jacobiano diferencial da pose completa; a regularizacao e os
+% limites de passo sao criterios numericos, nao um controlador dinamico.
+% docs/GUIA_APRESENTACAO.md descreve cada arquitetura e os ramos.
 % PLANEJAR_CADEIA_ABERTA_PULSO
 % Planejador cinemático dos cinco manipuladores abertos com pulso.
 % PPP e SCARA recebem um eixo Rz (4 GL). RPP, RRP e RRR recebem
@@ -248,6 +257,11 @@ end
 end
 
 function [q,ok]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
+% TEORIA - inversa de posicao (Cap. 2): projecao radial/altura no
+% esferico e triangulo 2R por lei dos cossenos no SCARA/RRR nominal.
+% Para os casos restantes ou com offsets, usa-se resolverBaseNumerica:
+% Jacobiano por diferencas centrais e passo DLS, testando a direta completa.
+% A solucao aceita precisa respeitar limites e o ramo solicitado.
 % Para o SCARA, a IK analitica evita que a busca numerica fique presa na
 % configuracao inicial totalmente estendida (uma singularidade do plano XY).
 % Para o esferico RRP, a solucao analitica evita o mesmo problema quando
@@ -421,6 +435,11 @@ a=atan2(sin(a),cos(a));
 end
 
 function [q,ok]=ikPulso(tipo,Rrel,q0,qmin,qmax,sequencia)
+% TEORIA - orientacao relativa em SO(3), Cap. 2. Pulso axial:
+% extrai yaw por atan2 e verifica a rotacao inteira (nao so esse angulo).
+% Tres eixos: decomposicoes ZYX ou XYX, com ramos equivalentes.
+% A verificacao usa o angulo de R_calculada'*R_pedida; a busca numerica
+% residual nao transforma uma orientacao inviavel em solucao exata.
 q0=min(max(q0(:),qmin(:)),qmax(:));
 if isscalar(q0)
     [q,achou]=selecionarContinua(atan2(Rrel(2,1),Rrel(1,1)),q0,qmin,qmax,true);

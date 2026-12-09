@@ -31,6 +31,11 @@ R = [cos(psi)*cos(theta), ...
 end
 
 function q = cinematica_inversa(X,par)
+% TEORIA - fechamento vetorial de cadeia paralela (Cap. 2, conceitos
+% de posicao/orientacao): s_i=p+R*P_i-B_i. P_i e ancoragem local
+% na plataforma; B_i e ancoragem fixa na base; L_i=norm(s_i).
+% Atuador q_i=L_i-L0_i. As seis restricoes fecham as pernas 6-UPS.
+% Nao e a inversa serial por lei dos cossenos nem um modelo dinamico.
 p = X(1:3);
 R = rotacao_zyx(X(4),X(5),X(6));
 s = p + R*par.P - par.B;
@@ -38,6 +43,10 @@ q = sqrt(sum(s.^2,1)).' - par.L0;
 end
 
 function Jq = jacobiano_stewart(X,par)
+% TEORIA - Cap. 3: derivar L_i^2=s_i'*s_i fornece
+% qdot_i=u_i'*v+(r_i cross u_i)'*omega, u_i=s_i/L_i.
+% Este Jacobiano recebe twist [v;omega], NAO taxas Euler diretamente;
+% o solver de pose converte taxas Euler para omega com a matriz E.
 p = X(1:3);
 R = rotacao_zyx(X(4),X(5),X(6));
 Jq = zeros(6,6);

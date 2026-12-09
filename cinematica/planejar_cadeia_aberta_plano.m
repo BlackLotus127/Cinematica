@@ -1,4 +1,15 @@
 function out=planejar_cadeia_aberta_plano(cfg)
+% TEORIA (materiais da disciplina, Cap. 2: analise de posicao):
+% Coordenadas homogeneas e composicao de movimentos rigidos em cadeia aberta.
+% PPP: tres translacoes ortogonais; RPP: coordenadas cilindricas;
+% RRP esferico: coordenadas esfericas com Ry positivo levando x para -z;
+% SCARA: mecanismo planar 2R e deslocamento vertical P.
+% Direta em matrizesModelo; inversa geometrica em ikModelo, com ramos e
+% refinamento DLS em resolverModelo/refinarTCP para incluir o offset do TCP.
+% Cap. 3: J=d(p_TCP)/dq liga velocidades articulares/cartesianas.
+% Cap. 5: o perfil temporal parametriza o caminho, nao altera a geometria.
+% Sao transformacoes elementares explicitas, nao uma tabela DH automatica.
+% Guia de apresentacao: docs/GUIA_APRESENTACAO.md.
 % PLANEJAR_CADEIA_ABERTA_PLANO - planejador comum para PPP, RPP, RRP e SCARA.
 % Mantem o contrato de saida do planejador do RRR: plano {F}, base {0},
 % celula {W}, trajetoria, cinematica, Jacobianos e dados para os graficos.
@@ -190,6 +201,13 @@ for i=1:size(sementes,2)
 end
 end
 function q=ikModelo(tipo,p,l,qAnterior)
+% TEORIA - inversa nominal (Cap. 2). PPP: q=p. Cilindrico:
+% q1=atan2(y,x), q2=z-l0, q3=hypot(x,y). Esferico:
+% q2=atan2(l0-z,hypot(x,y)), q3=norm([x;y;l0-z])-a.
+% SCARA: lei dos cossenos no triangulo de lados a,b e hypot(x,y);
+% q2=+/-acos(c), q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2)).
+% Esta funcao gera uma semente nominal; resolverModelo testa o outro ramo,
+% limites, continuidade e residuo da direta. O clamp de c nao aprova alcance.
 x=p(1);y=p(2);z=p(3);r=hypot(x,y);
 switch tipo
     case 'Cartesiano PPP',q=p;
@@ -203,6 +221,10 @@ end
 if r<1e-10 && ismember(tipo,{'Cilindrico RPP','Esferico RRP'}),q(1)=qAnterior(1);end
 end
 function [q,ok]=refinarTCP(tipo,q,l,e,p)
+% TEORIA - cinematica diferencial (Cap. 3) aplicada a IK numerica:
+% erro=p_d-p(q); delta_q=J'*(J*J'+lambda^2*I)^(-1)*erro.
+% DLS (minimos quadrados amortecidos) regulariza o passo perto de
+% singularidades; e escolha numerica, nao prova de alcance/convergencia.
 ok=false;
 for it=1:80
     erro=p-tcpModelo(tipo,q,l,e);
@@ -272,6 +294,11 @@ switch tipo
 end
 end
 function [T01,T12,T23]=matrizesModelo(tipo,q,l)
+% TEORIA - direta por produto de transformacoes (Cap. 2).
+% T03=T01*T12*T23; translacoes sao expressas no referencial local vigente.
+% PPP: Tx Ty Tz; cilindrico: Rz Tz Tx; esferico: Rz Tz Ry Tx;
+% SCARA: Rz Tz Tx Rz Tx Tz. TCP acrescenta translacao local eTCP.
+% l=[altura;a;b] no SCARA; no esferico l(2) e a extensao radial fixa.
 Rz=@(a)[cos(a) -sin(a) 0 0;sin(a) cos(a) 0 0;0 0 1 0;0 0 0 1];Ry=@(a)[cos(a) 0 sin(a) 0;0 1 0 0;-sin(a) 0 cos(a) 0;0 0 0 1];
 Dx=@(d)[1 0 0 d;0 1 0 0;0 0 1 0;0 0 0 1];Dy=@(d)[1 0 0 0;0 1 0 d;0 0 1 0;0 0 0 1];Dz=@(d)[1 0 0 0;0 1 0 0;0 0 1 d;0 0 0 1];
 switch tipo

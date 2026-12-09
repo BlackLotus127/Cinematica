@@ -1,4 +1,11 @@
 function out = planejar_antropomorfico_plano(cfg)
+% TEORIA - Cap. 2: cadeia aberta RRR com eixos locais Z-Y-Y,
+% transformacoes homogeneas e inversa geometrica no plano do ombro.
+% A lei dos cossenos fornece sementes de cotovelo/ombro; ikNumerica
+% refina a direta completa, incluindo excentricidades, por DLS (Cap. 3).
+% Nao e a cinematica DH completa de um UR5e: apenas escala dimensional.
+% 3 GL controlam posicao; orientacao resulta das juntas, nao e livre.
+% Veja docs/GUIA_APRESENTACAO.md para a deducao nominal e limitacoes.
 % PLANEJAR_ANTROPOMORFICO_PLANO
 % Planejamento de uma reta no plano {F} para o manipulador antropomorfico
 % R(z)-R(y)-R(y). A funcao e independente do app para que possa ser
@@ -419,6 +426,10 @@ if ~ok,motivo=sprintf('residuo %.3g m',melhor);end
 end
 
 function S=sementesAnaliticas(p,c,qAnterior)
+% TEORIA - triangulo planar do RRR (Cap. 2): v=l0-z e
+% c3=(rho^2+v^2-a^2-b^2)/(2*a*b). Os sinais de rho e de sin(q3)
+% distinguem ramos de ombro/cotovelo. Com offsets, servem como sementes;
+% somente o residuo da direta completa permite aceitar a solucao.
 x=p(1);y=p(2);z=p(3);r=hypot(x,y);h=c.l(1)-z;
 co=(r^2+h^2-c.l(2)^2-c.l(3)^2)/(2*c.l(2)*c.l(3));
 if abs(co)>1+1e-10,S=[];return,end
@@ -448,6 +459,9 @@ S=wrapToPiLocal(S);
 end
 
 function [p,R,T01,T12,T23,TTCP]=direta(q,c)
+% TEORIA - Cap. 2: T0T=T01*T12*T23*T3T. Cada rotacao/translacao
+% atua no frame local; e1/e2/e3 sao offsets locais, nao vetores globais.
+% Rz(q1) orienta o plano do braco; Ry(q2),Ry(q3) articulam os elos.
 q=q(:);T01=Rz(q(1))*Tr([0;0;c.l(1)])*Tr(c.e1);
 T12=Ry(q(2))*Tr([c.l(2);0;0])*Tr(c.e2);
 T23=Ry(q(3))*Tr([c.l(3);0;0])*Tr(c.e3);

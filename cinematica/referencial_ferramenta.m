@@ -1,4 +1,9 @@
 function R=referencial_ferramenta(tangente,normal,anterior)
+% TEORIA - base ortonormal e matriz de rotacao (Cap. 2), associadas
+% a tangente diferencial (Cap. 3). Aplica a orientacao normal/tangente
+% exigida no plano v2, p. 3; nao e o triedro de Frenet por curvatura.
+% Como a extensao fisica esta em X, x=-normal e z=tangente projetada.
+% Produto vetorial completa a base destrógira; o TCP real vem da direta.
 % REFERENCIAL_FERRAMENTA Orientacao em {0}, para ferramenta axial X.
 % x_TCP=-normal (aproximacao); z_TCP=tangente projetada; y=z cross x.
 % A derivada geometrica e usada mesmo com velocidade temporal nula.

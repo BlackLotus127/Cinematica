@@ -35,6 +35,8 @@ for s=linspace(0,1,31)
     assert(ok && all(isfinite(qtraj)),...
         'A reta padrão possui uma amostra fora dos limites dos atuadores.');
 end
+conferirTarefaSuperficie(par);
+conferirDominioGeometrico(par);
 conferirOrientacaoEspecial();
 conferirHistoricoPoses();
 conferirCorteWorkspace(par);
@@ -160,4 +162,68 @@ assert(contains(fonte,'pose_plataforma_stewart(Xtcp(:,k),d.e)') && ...
  ~contains(fonte,'rotZYX(Xtcp(4),Xtcp(5),Xtcp(6))'),...
  'App Stewart nao usa a orientacao da amostra atual.');
 fprintf('[OK] Stewart: historico com rotacao variavel, recuo TCP e frames por amostra.\n');
+end
+
+function conferirTarefaSuperficie(par)
+d=par;d.e=[.01;-.005;.02];d.OF=[0;0;.416];d.R0F=eye(3);
+d.PiF=[-.03;-.02;0];d.PfF=[.04;.02;0];d.CF=zeros(3,1);
+d.pontosF=[];d.superficie=struct;d.caminho='reta';
+d.Xi=[d.OF+d.PiF;0;0;0];d.Xf=[d.OF+d.PfF;.02;-.03;.04];
+d.orientacaoFerramenta='superficie';
+for tipo=1:2
+    if tipo==2
+        d.caminho='superficie_elipsoide';
+        d.superficie=struct('centro',[0;0;0],'raios',[.05;.04;.03],...
+            'uvInicial',[0;.1],'uvFinal',[0;.2]);
+    end
+    for u=linspace(0,1,11)
+        [X,n,~,~,w,a]=funcoes_stewart('pose_caminho',u,d);
+        R=funcoes_stewart('rotacao',X(4),X(5),X(6));
+        assert(norm(R(:,3)-d.R0F*n)<1e-8,'Eixo Z nao acompanha a normal.');
+        [~,t]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,u,d.pontosF,d.superficie);
+        assert(dot(R(:,1),d.R0F*t)>0 && abs(det(R)-1)<1e-10);
+        assert(all(isfinite([w;a])),'Derivadas angulares invalidas.');
+        if strcmp(d.caminho,'reta')
+            assert(norm(w)<1e-7 && norm(a)<1e-5);
+        else
+            % Meridiano elipsoidal: inclinacao beta=atan2(c*sin(v),a*cos(v)).
+            v=.1+.1*u;aa=.05;cc=.03;den=aa^2*cos(v)^2+cc^2*sin(v)^2;
+            betaS=aa*cc*.1/den;
+            betaSS=2*aa*cc*(aa^2-cc^2)*sin(v)*cos(v)*.1^2/den^2;
+            assert(norm(w-[0;betaS;0])<1e-5 && norm(a-[0;betaSS;0])<1e-4,...
+                'Derivadas da orientacao nao coincidem com o meridiano analitico.');
+        end
+        [Xp,~,~]=pose_plataforma_stewart(X,d.e);
+        q=funcoes_stewart('inversa',Xp,par);
+        [rec,info]=resolver_direta_stewart(q,Xp+[.002;-.001;.003;.004;-.003;.002],par);
+        assert(info.convergiu && norm(rec(1:3)-Xp(1:3))<1e-5);
+        Rrec=funcoes_stewart('rotacao',rec(4),rec(5),rec(6));
+        assert(norm(Rrec-R,'fro')<1e-4,'Direta recuperou outro modo de montagem.');
+    end
+end
+% Compatibilidade: modo manual ainda usa Euler inicial/final.
+d.orientacaoFerramenta='manual';X=funcoes_stewart('pose_caminho',0,d);
+assert(norm(X(4:6)-d.Xi(4:6))<1e-10);
+fprintf('[OK] Stewart: normal/tangente, derivadas finitas e direta/inversa com offset.\n');
+end
+
+function conferirDominioGeometrico(par)
+d=par;d.e=[.01;-.02;.03];d.qmin=.28*ones(6,1);d.qmax=.72*ones(6,1);
+R=funcoes_stewart('rotacao',.1,-.08,.2);
+[mn,mx]=funcoes_stewart('dominio_workspace',d,R);
+% Nao fornece caminho ou pontos: o dominio deve depender so da geometria.
+assert(all(mn<mx));
+for x=linspace(-.5,.5,7)
+    for y=linspace(-.5,.5,7)
+        for z=linspace(.1,.8,7)
+            centro=[x;y;z];A=centro+R*d.P;
+            q=vecnorm(A-d.B).'-d.L0;
+            if all(q>=d.qmin & q<=d.qmax) && all(A(3,:)>0)
+                tcp=centro+R*d.e;
+                assert(all(tcp>=mn-1e-10 & tcp<=mx+1e-10),'Caixa excluiu pose valida.');
+            end
+        end
+    end
+end
+fprintf('[OK] Stewart: dominio do workspace independente da trajetoria.\n');
 end

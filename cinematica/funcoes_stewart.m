@@ -3,6 +3,10 @@ function varargout = funcoes_stewart(acao,varargin)
 % Este arquivo nao deve ser executado sozinho.
 
 switch lower(acao)
+    case 'pose_caminho'
+        [varargout{1:nargout}]=pose_caminho(varargin{:});
+    case 'dominio_workspace'
+        [varargout{1},varargout{2}]=dominio_workspace(varargin{:});
     case 'geometria'
         [varargout{1},varargout{2}]=geometria_ancoragens(varargin{:});
     case 'rotacao'
@@ -104,4 +108,70 @@ aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
 aP=aP([6 1 2 3 4 5]);
 B=[rb*cos(aB);rb*sin(aB);zeros(1,6)];
 P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
+end
+
+function [X,n,vS,aS,wS,wSS]=pose_caminho(u,d)
+% TEORIA: tarefa em {F}, pose e twist em {0}. Ferramenta axial Z na Stewart:
+% z_TCP=normal e x_TCP=tangente. Aproximacao da superficie ao longo de -z.
+[p,dp,ddp,n]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,u,d.pontosF,d.superficie);
+vS=d.R0F*dp;aS=d.R0F*ddp;
+if isfield(d,'orientacaoFerramenta') && strcmp(d.orientacaoFerramenta,'superficie')
+    R=rotacao_superficie(u,d);h=1e-4;
+    if u<h
+        R1=rotacao_superficie(u+h,d);R2=rotacao_superficie(u+2*h,d);R3=rotacao_superficie(u+3*h,d);
+        dR=(-3*R+4*R1-R2)/(2*h);ddR=(2*R-5*R1+4*R2-R3)/h^2;
+    elseif u>1-h
+        R1=rotacao_superficie(u-h,d);R2=rotacao_superficie(u-2*h,d);R3=rotacao_superficie(u-3*h,d);
+        dR=(3*R-4*R1+R2)/(2*h);ddR=(2*R-5*R1+4*R2-R3)/h^2;
+    else
+        Rm=rotacao_superficie(u-h,d);Rp=rotacao_superficie(u+h,d);
+        dR=(Rp-Rm)/(2*h);ddR=(Rp-2*R+Rm)/h^2;
+    end
+    % dR/du * R' e a matriz antissimetrica de omega por unidade de u.
+    W=dR*R.';A=ddR*R.'+dR*dR.';
+    wS=vetor_antissimetrico(W);wSS=vetor_antissimetrico(A);
+else
+    modo='rotacao_minima';if isfield(d,'interpolacaoOrientacao'),modo=d.interpolacaoOrientacao;end
+    if strcmp(modo,'euler_zyx')
+        [R,wS,wSS]=interpolar_orientacao(d.Xi(4:6),d.Xf(4:6),u,modo);
+    else
+        Ri=rotacao_zyx(d.Xi(4),d.Xi(5),d.Xi(6));Rf=rotacao_zyx(d.Xf(4),d.Xf(5),d.Xf(6));
+        [R,wS,wSS]=interpolar_orientacao(Ri,Rf,u);
+    end
+end
+theta=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
+if abs(cos(theta))>1e-10
+    e=[atan2(R(3,2),R(3,3));theta;atan2(R(2,1),R(1,1))];
+else
+    e=[0;theta;atan2(-R(1,2),R(2,2))];
+end
+X=[d.OF+d.R0F*p;e];
+end
+
+function R=rotacao_superficie(u,d)
+[~,t,~,n]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,u,d.pontosF,d.superficie);
+if norm(t)<1e-12
+    v=min(1,u+1e-4);if u>=1,v=1-1e-4;end
+    [~,t]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,v,d.pontosF,d.superficie);
+end
+% Reusa a ortonormalizacao; muda somente a montagem axial X -> Z.
+Q=referencial_ferramenta(d.R0F*t,d.R0F*n);
+R=[Q(:,3) Q(:,2) -Q(:,1)];
+end
+
+function v=vetor_antissimetrico(M)
+M=(M-M.')/2;v=[M(3,2);M(1,3);M(2,1)];
+end
+
+function [mn,mx]=dominio_workspace(d,R)
+% TEORIA: ||p_TCP-C_i|| <= Lmax_i, C_i=B_i-R*P_i+R*e.
+% A intersecao das caixas dessas esferas limita TODO o corte translacional
+% na orientacao fixa R, independentemente de qualquer trajeto.
+L=d.L0(:)+d.qmax(:);
+validateattributes(L,{'numeric'},{'real','finite','positive','numel',6});
+C=d.B-R*d.P+R*d.e(:);
+mn=max(bsxfun(@minus,C,L.'),[],2);mx=min(bsxfun(@plus,C,L.'),[],2);
+% Modo de montagem superior: todas as ancoragens moveis acima da base.
+r=R*d.P;off=R*d.e(:);mn(3)=max(mn(3),off(3)-min(r(3,:))+1e-6);
+if any(mn>=mx),error('robotica:WorkspaceVazio','Sem dominio superior para os cursos e orientacao informados.');end
 end

@@ -149,7 +149,7 @@ ui.textoE=painel_documentacao(tabE,'Equacoes da Stewart');
 ui.textoR=painel_documentacao(tabR,'Resumo da simulacao');
 ui.textoH=painel_documentacao(tabH,'Ajuda por assunto');
 
-dados=[]; timerAnim=[]; indiceAnim=1; pausado=false;
+dados=[];workspaceFig=[]; timerAnim=[]; indiceAnim=1; pausado=false;
 cena=[];cena2=[];relogioAnim=[];tempoRetomada=0;velocidadeAnim=1;ultimoTexto=-inf;
 controles=findall(fig);
 for iControle=1:numel(controles)
@@ -223,7 +223,7 @@ end
         p=criarConteudoRolavel(parent,570);
         % Campos compactos: todos os dados do planejamento cabem na guia
         % antes do painel de acoes, mesmo com escala/DPI alto.
-        g=uigridlayout(p,[22 2]); g.RowHeight=repmat({22},1,22); g.ColumnWidth={175,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={175,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
         uilabel(g,'Text','Origem O_F em {0} [m]');ui.of=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Orientacao do plano');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',@atualizarModoPlano);
         uilabel(g,'Text','Euler do plano ZYX [rad]');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
@@ -234,7 +234,9 @@ end
         uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
         uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.08 -0.064 0]');
         uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.096 0.08 0]');
-        uilabel(g,'Text','Euler inicial da plataforma [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','manual');
+        ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
+        uilabel(g,'Text','Euler inicial / corte [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.08 -0.06 0.10]');
         uilabel(g,'Text','Percurso no plano');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
@@ -287,6 +289,7 @@ end
     end
 
     function valoresPadrao(varargin)
+        ui.orientacao.Value='manual';
         ui.rb.Value='0.40'; ui.rp.Value='0.24'; ui.ab.Value='20'; ui.ap.Value='10'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
         ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
         ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
@@ -311,9 +314,11 @@ end
             'Pi e Pf em F [m]: pontos inicial/final da trajetoria; o terceiro valor deve ser zero para a reta permanecer no plano.',...
             'Euler inicial/final da plataforma [rad]: [phi theta psi]=[roll pitch yaw] da parte movel. Eles nao inclinam o plano; orientam a plataforma ao longo da trajetoria.',...
             'Controle C em F [m]: ponto de controle usado somente na parabola e nos trechos reta-parabola-reta; use z_F=0.',...
+            'Triades 3D: X vermelho, Y verde, Z azul. A triade curta acompanha a direta; a longa mostra a orientacao pedida.',...
             'Tipo de tarefa: No plano usa o seletor Percurso no plano; Sobre superficie usa um seletor separado na aba Superficies. O referencial {F}, perfil e tempo sao compartilhados.',...
             'Percursos planares incluem reta, parabola, varias retas, spline C2, arco, circulo, elipse e figuras regulares. Lista de pontos pode ser digitada, importada ou marcada por mouse.',...
             'C: controle da parabola/RPR, ponto intermediario do arco, centro do circulo/elipse/poligono. Elipse usa Pi-C e Pf-C como semieixos perpendiculares.',...
+            'Orientacao da ferramenta: Manual usa Euler; Superficie alinha z_TCP com a normal e x_TCP com a tangente. O corte de workspace usa sempre o campo Euler inicial / corte.',...
             'Tangente: o app informa nos Dados e ajuda a tangente no inicio e no fim. Como Pi, Pf e C tem z_F=0, toda tangente e perpendicular a normal do plano; em reta ela e constante, em curva ela varia.',...
             'Aba Pontos e massas: mostra cada ponto B_i da base, A_i da plataforma, o centro da plataforma e o ponto terminal em W. O centro de massa e um modelo concentrado: base em O_W0 e plataforma no centro movel; as pernas nao entram no calculo.',...
             '## ORIENTACAO',...
@@ -335,7 +340,7 @@ end
             'Aba Animacao 2D (F): projeta o TCP desejado, recuperado e atual no proprio plano de planejamento; x_F/y_F permanecem claros mesmo quando o plano esta inclinado.',...
             'Aba Perfil/arranque: s, s ponto, s dois pontos e jerk. Em LSPB o jerk impulsivo das transicoes nao e desenhado como infinito.',...
             '## ESPACO DE TRABALHO',...
-            'Espaco de trabalho: mostra um corte 3D translacional LOCAL ao redor da trajetoria, com a orientacao inicial fixa, mais as projecoes XY, XZ e YZ. A envoltoria azul translúcida e uma aproximacao por amostragem; os pontos indicam as poses efetivamente testadas. Azul = margem segura (cond(J)<=limite/10), laranja = alerta e vermelho escuro = risco por cond(J) acima do limite. O espaco completo de uma Stewart e 6D (posicao + orientacao) e nao cabe em uma unica figura 3D.',...
+            'Espaco de trabalho: mostra um corte 3D translacional superior calculado pela geometria e cursos, sem depender da trajetoria, com a orientacao inicial fixa, mais as projecoes XY, XZ e YZ. A envoltoria azul translúcida e uma aproximacao por amostragem; os pontos indicam as poses efetivamente testadas. Azul = margem segura (cond(J)<=limite/10), laranja = alerta e vermelho escuro = risco por cond(J) acima do limite. O espaco completo de uma Stewart e 6D (posicao + orientacao) e nao cabe em uma unica figura 3D.',...
             'Depois de alterar qualquer dado, clique em SIMULAR. Cores: x vermelho, y verde, z azul.'});
     end
 
@@ -362,6 +367,7 @@ end
         liberar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
         try
             encerrarAnimacao();
+            if ~mostrarEspacoTrabalho(),return,end
             d=lerEntradas();
             ui.status.Value='Calculando cinemática, Jacobianos e trajetória...'; drawnow;
             if ~janelaDisponivel(),return,end
@@ -538,6 +544,7 @@ end
         d.PiF=vetor(ui.pif.Value,3,'Pi em F');d.PfF=vetor(ui.pff.Value,3,'Pf em F');d.CF=vetor(ui.ctrl.Value,3,'controle C em F');
         if strcmp(DominioTarefa.Value,'plano') && (abs(d.PiF(3))>1e-10||abs(d.PfF(3))>1e-10||abs(d.CF(3))>1e-10),error('Pi, Pf e C devem ter z_F=0 para permanecer no plano.');end
 
+        d.orientacaoFerramenta=ui.orientacao.Value;
         d.eulerI=vetor(ui.eulerI.Value,3,'Euler inicial da plataforma');d.eulerF=vetor(ui.eulerF.Value,3,'Euler final da plataforma');
         d.Xi=[d.OF+d.R0F*d.PiF;d.eulerI];d.Xf=[d.OF+d.R0F*d.PfF;d.eulerF];d.C=d.OF+d.R0F*d.CF;
         d.OW0=vetor(ui.ow0.Value,3,'origem da base em W');d.eulerW=vetor(ui.ew0.Value,3,'Euler da base em W');d.RW0=rotZYX(d.eulerW(1),d.eulerW(2),d.eulerW(3));d.Wmin=vetor(ui.wmin.Value,3,'celula min');d.Wmax=vetor(ui.wmax.Value,3,'celula max');
@@ -581,7 +588,17 @@ end
             twist(:,k)=[vS*SD(k);wS*SD(k)];ddTwist(:,k)=[aS*SD(k)^2+vS*SDD(k);wSS*SD(k)^2+wS*SDD(k)];
             [Xplat(:,k),Tbp(:,:,k),Tbtcp(:,:,k)]=pose_plataforma_stewart(Xtcp(:,k),d.e);
             R=Tbp(1:3,1:3,k);
+            if k>1
+                D=Tbp(1:3,1:3,k-1).'*R;
+                passo=atan2(norm([D(3,2)-D(2,3);D(1,3)-D(3,1);D(2,1)-D(1,2)])/2,(trace(D)-1)/2);
+                if passo>pi/4
+                    error('Salto de orientacao em t=%.3f s. Refine amostras ou suavize o caminho; cantos podem exigir transicao de orientacao.',t(k));
+                end
+            end
             A0hist(:,:,k)=bsxfun(@plus,Xplat(1:3,k),R*d.P);
+            if any(A0hist(3,:,k)<=0)
+                error('Montagem superior invalida em t=%.3f s: ancoragem movel abaixo da base.',t(k));
+            end
             AW(:,:,k)=bsxfun(@plus,d.RW0*A0hist(:,:,k),d.OW0);
             PcentroW(:,k)=d.RW0*Xplat(1:3,k)+d.OW0;
             PcmW(:,1,k)=d.OW0;
@@ -594,7 +611,7 @@ end
             sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
         end
         dQ=derivada(Q,t);ddQ=derivada(dQ,t);
-        Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);
+        Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);erroP=residuoDireta;erroR=residuoDireta;
         % O primeiro palpite apenas escolhe a vizinhanca de montagem.
         % Todas as poses, inclusive a primeira, sao recuperadas pelas pernas.
         palpite=Xplat(:,1)+[.003;-.002;.004;.005;-.004;.003];
@@ -603,6 +620,13 @@ end
             residuoDireta(k)=infoDireta.residuo;
             if ~infoDireta.convergiu
                 error('Direta Stewart nao convergiu em t=%.3f s: residuo das pernas = %.3g m. Comparacao nao aprovada.',t(k),infoDireta.residuo);
+            end
+            Rd=rotZYX(Xdir(4,k),Xdir(5,k),Xdir(6,k));
+            Rpedida=Tbp(1:3,1:3,k);D=Rd.'*Rpedida;
+            erroR(k)=atan2(norm([D(3,2)-D(2,3);D(1,3)-D(3,1);D(2,1)-D(1,2)])/2,(trace(D)-1)/2);
+            erroP(k)=norm(Xdir(1:3,k)+Rd*d.e-Xtcp(1:3,k));
+            if erroP(k)>max(1e-5,10*d.tol) || erroR(k)>1e-4
+                error('Direta recuperou outra pose em t=%.3f s: erro TCP %.3g m, rotacao %.3g rad.',t(k),erroP(k),erroR(k));
             end
             palpite=Xdir(:,k);
         end
@@ -617,22 +641,14 @@ end
         dentroW=all(XtcpW(1:3,:)>=d.Wmin & XtcpW(1:3,:)<=d.Wmax,1);
         out=struct('d',d,'t',t,'Xtcp',Xtcp,'Xplat',Xplat,'Q',Q,'dQ',dQ,'ddQ',ddQ, ...
             'twist',twist,'ddTwist',ddTwist,'twist_W',twistW,'ddTwist_W',ddTwistW,'J',J,'condJ',condJ,'smin',smin,'Tbp',Tbp,'Tbtcp',Tbtcp,'Xdir',Xdir,...
-            'residuo_direta',residuoDireta,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
+            'erro_posicao',erroP,'erro_orientacao_rad',erroR,'residuo_direta',residuoDireta,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
             's',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'indices_singulares',find(condJ>=d.condmax));
         out.normal_superficie_F=NormaisF;out.normal_superficie_0=d.R0F*NormaisF;
         out.normal_superficie_W=d.RW0*out.normal_superficie_0;
     end
 
     function [X,normal,vS,aS,wS,wSS]=poseCaminho(u,d)
-        [pF,dpF,ddpF,normal]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,u,d.pontosF,d.superficie);
-        p=d.OF+d.R0F*pF;
-        modo='rotacao_minima';if isfield(d,'interpolacaoOrientacao'),modo=d.interpolacaoOrientacao;end
-        if strcmp(modo,'euler_zyx')
-            [R,wS,wSS]=interpolar_orientacao(d.Xi(4:6),d.Xf(4:6),u,modo);
-        else
-            [R,wS,wSS]=interpolar_orientacao(rotZYX(d.Xi(4),d.Xi(5),d.Xi(6)),rotZYX(d.Xf(4),d.Xf(5),d.Xf(6)),u);
-        end
-        X=[p;eulerZYX(R)];vS=d.R0F*dpF;aS=d.R0F*ddpF;
+        [X,normal,vS,aS,wS,wSS]=funcoes_stewart('pose_caminho',u,d);
     end
 
     function [descricao,tInicioF,tFinalF]=dadosTangentePlano(d)
@@ -741,10 +757,13 @@ end
         if isempty(dados), return; end
         k=max(1,min(indiceAnim,numel(dados.t))); ax=ui.ax3;
         if ~enquadrar && ~isempty(cena) && isgraphics(cena.movel)
-            d=dados.d;R=rotZYX(dados.Xplat(4,k),dados.Xplat(5,k),dados.Xplat(6,k));
-            A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*d.P)),d.OW0);
-            movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*cena.circulo)),d.OW0);
-            centro=d.RW0*dados.Xplat(1:3,k)+d.OW0;tcp=dados.Xtcp_W(1:3,k);
+            d=dados.d;R=rotZYX(dados.Xdir(4,k),dados.Xdir(5,k),dados.Xdir(6,k));
+            A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*d.P)),d.OW0);
+            movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*cena.circulo)),d.OW0);
+            centro=d.RW0*dados.Xdir(1:3,k)+d.OW0;tcp=centro+d.RW0*R*d.e;
+            atualizarTriade(cena.real,tcp,d.RW0*R,.07);
+            Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
+            atualizarTriade(cena.pedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
             set(cena.discoMovel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
             set(cena.movel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
             set(cena.centro,'XData',centro(1),'YData',centro(2),'ZData',centro(3));
@@ -771,9 +790,9 @@ end
             limites={xlim(ax),ylim(ax),zlim(ax)};
         end
         cla(ax); hold(ax,'on');
-        d=dados.d; R=rotZYX(dados.Xplat(4,k),dados.Xplat(5,k),dados.Xplat(6,k));
+        d=dados.d; R=rotZYX(dados.Xdir(4,k),dados.Xdir(5,k),dados.Xdir(6,k));
         B=bsxfun(@plus,d.RW0*d.B,d.OW0);
-        A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*d.P)),d.OW0);
+        A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*d.P)),d.OW0);
         % Plano de planejamento {F}, transformado para a célula {W}.
         % Ele torna visível onde Pi, Pf e a trajetória foram definidos.
         escalaPlano=abs(d.PfF-d.PiF)+.12;
@@ -797,7 +816,7 @@ end
         end
         ang=linspace(0,2*pi,73);
         base=bsxfun(@plus,d.RW0*[d.rb*cos(ang);d.rb*sin(ang);zeros(size(ang))],d.OW0);
-        movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])),d.OW0);
+        movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])),d.OW0);
         % Discos no plano fisico das ancoragens. O topo recebe a mesma
         % rotacao/translacao que A_i=p+R*P_i; nao e centrado no TCP.
         patch(ax,base(1,:),base(2,:),base(3,:),[.42 .47 .54],...
@@ -808,7 +827,7 @@ end
             'LineWidth',2.8,'DisplayName','Base fixa');
         hMovel=plot3(ax,movel(1,:),movel(2,:),movel(3,:),'Color',[.08 .48 .98], ...
             'LineWidth',3.6,'DisplayName','Plataforma movel');
-        centroMovelW=d.RW0*dados.Xplat(1:3,k)+d.OW0;
+        centroMovelW=d.RW0*dados.Xdir(1:3,k)+d.OW0;
         hCentro=plot3(ax,centroMovelW(1),centroMovelW(2),centroMovelW(3),'o','MarkerSize',9, ...
             'MarkerFaceColor',[.08 .48 .98],'MarkerEdgeColor',[1 .55 .08],'DisplayName','Centro movel');
         hCorpo=gobjects(1,6);hHaste=gobjects(1,6);hJunta=gobjects(1,6);
@@ -840,10 +859,15 @@ end
             tcpDireta(:,j)=d.RW0*(dados.Xdir(1:3,j)+Rj*d.e)+d.OW0;
         end
         hDireta=plot3(ax,tcpDireta(1,:),tcpDireta(2,:),tcpDireta(3,:),'m-','LineWidth',1.5,'DisplayName','TCP (direta)');
-        hTcp=plot3(ax,dados.Xtcp_W(1,k),dados.Xtcp_W(2,k),dados.Xtcp_W(3,k),'ro','MarkerFaceColor','r','DisplayName','TCP');
+        tcpReal=centroMovelW+d.RW0*R*d.e;
+        hTcp=plot3(ax,tcpReal(1),tcpReal(2),tcpReal(3),'ro','MarkerFaceColor','r','DisplayName','TCP');
+        hReal=criarTriade(ax);hPedida=criarTriade(ax);
+        atualizarTriade(hReal,tcpReal,d.RW0*R,.07);
+        Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
+        atualizarTriade(hPedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
         % Offset fisico entre centro movel e ponto terminal, se houver.
-        hOffset=plot3(ax,[centroMovelW(1) dados.Xtcp_W(1,k)],[centroMovelW(2) dados.Xtcp_W(2,k)], ...
-            [centroMovelW(3) dados.Xtcp_W(3,k)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
+        hOffset=plot3(ax,[centroMovelW(1) tcpReal(1)],[centroMovelW(2) tcpReal(2)], ...
+            [centroMovelW(3) tcpReal(3)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
         grid(ax,'on'); axis(ax,'equal'); xlabel(ax,'x_W [m]'); ylabel(ax,'y_W [m]'); zlabel(ax,'z_W [m]'); title(ax,sprintf('Plataforma de Stewart 6-UPS na celula W — t = %.2f s',dados.t(k))); view(ax,vista);
         if enquadrar
             leg=legend(ax,[hTraj hDireta hTcp],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)'}, ...
@@ -863,7 +887,7 @@ end
         else
             xlim(ax,limites{1}); ylim(ax,limites{2}); zlim(ax,limites{3});
         end
-        cena=struct('discoMovel',hDiscoMovel,'movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
+        cena=struct('real',hReal,'pedida',hPedida,'discoMovel',hDiscoMovel,'movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
             'corpo',hCorpo,'haste',hHaste,'junta',hJunta,'B',B,...
             'circulo',[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))]);
         desenhar2D(k);
@@ -890,11 +914,11 @@ end
         pDirF=d.R0F.'*(tcpDir0-d.OF);
         plot(ax,pF(1,:),pF(2,:),'--','Color',[1 .75 .05],'LineWidth',2,'DisplayName','TCP desejado');
         plot(ax,pDirF(1,:),pDirF(2,:),'-','Color',[.95 .15 .85],'LineWidth',1.5,'DisplayName','TCP pela direta');
-        hAtual2=plot(ax,pF(1,k),pF(2,k),'ro','MarkerFaceColor','r','DisplayName','TCP atual');
+        hAtual2=plot(ax,pDirF(1,k),pDirF(2,k),'ro','MarkerFaceColor','r','DisplayName','TCP atual');
         plot(ax,d.PiF(1),d.PiF(2),'o','Color',[.10 .70 .40],'MarkerFaceColor',[.10 .70 .40],'DisplayName','Pi');
         plot(ax,d.PfF(1),d.PfF(2),'s','Color',[.10 .55 .95],'MarkerFaceColor',[.10 .55 .95],'DisplayName','Pf');
         grid(ax,'on');axis(ax,'equal');xlabel(ax,'x_F [m]');ylabel(ax,'y_F [m]');title(ax,sprintf('Projecao XY em {F} — t = %.2f s',dados.t(k)));legend(ax,'Location','best');
-        cena2=struct('tcp',hAtual2,'pF',pF);
+        cena2=struct('tcp',hAtual2,'pF',pDirF);
     end
 
     function desenharGraficos()
@@ -986,24 +1010,37 @@ end
         end
     end
 
-    function mostrarEspacoTrabalho(varargin)
-        % Corte translacional do espaco de trabalho: orientacao fixa na
-        % pose inicial. A cor tambem mostra a margem em relacao ao limite
+    function d=lerGeometriaWorkspace()
+        % O workspace pode ser aberto mesmo sem uma trajetoria definida.
+        d.rb=num(ui.rb.Value,'raio base');d.rp=num(ui.rp.Value,'raio movel');
+        [d.B,d.P]=funcoes_stewart('geometria',d.rb,d.rp,...
+            deg2rad(num(ui.ab.Value,'angulo base')),deg2rad(num(ui.ap.Value,'angulo movel')));
+        d.L0=vetor(ui.l0.Value,6,'L0');d.e=vetor(ui.ecc.Value,3,'offset TCP');
+        d.qmin=vetor(ui.qmin.Value,6,'q minimo');d.qmax=vetor(ui.qmax.Value,6,'q maximo');
+        if any(d.qmin>=d.qmax)||any(d.L0<0)||any(d.L0+d.qmin<=0)
+            error('Cursos invalidos: exija qmin<qmax e comprimentos positivos.');
+        end
+        d.condmax=ui.condmax.Value;
+        d.OW0=vetor(ui.ow0.Value,3,'origem base');e=vetor(ui.ew0.Value,3,'Euler base');
+        d.RW0=rotZYX(e(1),e(2),e(3));
+    end
+
+    function pronto=mostrarEspacoTrabalho(varargin)
+        pronto=false;
+        % Corte translacional superior: orientacao fixa informada no
+        % campo Euler inicial / corte. A cor tambem mostra a margem em relacao ao limite
         % de condicao do Jacobiano, em vez de esconder os pontos de risco.
         % A Stewart tem espaco completo 6D; esta figura mostra a projecao
         % 3D mais compreensivel para a apresentacao.
         try
-            d=lerEntradas();p0=d.Xi(1:3);orient=d.Xi(4:6);
-            % Circulos e percursos fechados podem ter extremos iguais.
-            % Delimita a janela local pela curva amostrada, nao so Pi/Pf.
-            sTraj=linspace(0,1,max(61,d.N));traj0=zeros(3,numel(sTraj));
-            for jj=1:numel(sTraj),Xj=poseCaminho(sTraj(jj),d);traj0(:,jj)=Xj(1:3);end
-            mn=min(traj0,[],2)-.20;mx=max(traj0,[],2)+.20;
-            mn(3)=max(.02,mn(3));Q=amostrar_juntas_workspace(mn,mx,4096);
+            d=lerGeometriaWorkspace();orient=vetor(ui.eulerI.Value,3,'orientacao fixa do corte');
+            Rfixo=rotZYX(orient(1),orient(2),orient(3));
+            [mn,mx]=funcoes_stewart('dominio_workspace',d,Rfixo);
+            Q=amostrar_juntas_workspace(mn,mx,8192);
             capacidade=size(Q,2);pontosSeguros=zeros(3,capacidade);nSeguro=0;
             pontosAlerta=zeros(3,capacidade);nAlerta=0;pontosRejeitados=zeros(3,capacidade);nRejeitado=0;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
-            ui.status.Value='Calculando workspace local da Stewart...';drawnow;
+            ui.status.Value='Calculando workspace pela geometria e cursos...';drawnow;
             for k=1:capacidade
                 X=[Q(:,k);orient];Xplat=X;Xplat(1:3)=X(1:3)-Rfixo*d.e;
                 [q,J]=ikStewart(Xplat,d);sv=svd(J);
@@ -1026,15 +1063,15 @@ end
             pontosSeguroW=bsxfun(@plus,d.RW0*pontosSeguros,d.OW0);
             pontosAlertaW=bsxfun(@plus,d.RW0*pontosAlerta,d.OW0);
             pontosRejeitadosW=bsxfun(@plus,d.RW0*pontosRejeitados,d.OW0);
+            aceitos=[pontosSeguros pontosAlerta];p0=aceitos(:,1);
             p0W=d.RW0*p0+d.OW0;
-            trajW=bsxfun(@plus,d.RW0*traj0,d.OW0);
             w.P=[pontosSeguroW pontosAlertaW pontosRejeitadosW];
             w.classes=[ones(1,nSeguro),2*ones(1,nAlerta),3*ones(1,nRejeitado)];
             w.cascaP=[pontosSeguroW pontosAlertaW];
             w.malha=struct('valida',false,'V',zeros(0,3),'F',zeros(0,3),...
-                'centro',p0W,'descricao','Envoltoria local da Stewart por amostragem; nao e esfera nem fronteira exata');
+                'centro',p0W,'descricao','Corte superior por geometria e cursos; envoltoria aproximada, nao fronteira exata');
             w.titulo='Espaco de trabalho — Stewart 6-UPS';
-            w.subtitulo=sprintf('TCP com orientacao fixa %s rad | dominio local ao redor da trajetoria',mat2str(orient.',3));
+            w.subtitulo=sprintf('TCP com orientacao fixa %s rad | dominio calculado por geometria e cursos',mat2str(orient.',3));
             w.legendas={'Condicionamento favoravel','Alerta de condicionamento','Condicao acima do limite'};
             w.nota='Casca com orientacao inicial fixa; a trajetoria pode variar orientacao. Cores de cond(J), nao de todo o espaco 6D.';
             ang=linspace(0,2*pi,73);centroPlat=p0-Rfixo*d.e;
@@ -1046,9 +1083,10 @@ end
             w.linhas=struct('P',base,'cor',[.75 .80 .88]);
             w.linhas(2)=struct('P',topo,'cor',[.10 .55 .95]);
             w.linhas(3)=struct('P',pernas,'cor',[.20 .75 .95]);
-            w.linhas(4)=struct('P',trajW,'cor',[1 .82 .08]);
-            w.linhas(5)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
-            visualizar_workspace(w);
+            w.linhas(4)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
+            nova=visualizar_workspace(w);
+            if ~isempty(workspaceFig) && isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+            workspaceFig=nova;pronto=true;
             ui.status.Value=sprintf('Workspace Stewart: %d poses testadas dentro dos limites dos atuadores.',size(w.P,2));
         catch ME
             if ~janelaDisponivel(),return,end
@@ -1291,4 +1329,19 @@ end
 function e=eulerZYX(R)
 theta=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
 if abs(cos(theta))>1e-10,e=[atan2(R(3,2),R(3,3));theta;atan2(R(2,1),R(1,1))];else,e=[0;theta;atan2(-R(1,2),R(2,2))];end
+end
+
+function h=criarTriade(ax)
+h=gobjects(3,1);cores=eye(3);
+for j=1:3
+    h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),...
+        'LineWidth',1.6,'AutoScale','off','HandleVisibility','off');
+end
+end
+function atualizarTriade(h,o,R,tamanho)
+for j=1:3
+    v=tamanho*R(:,j);
+    set(h(j),'XData',o(1),'YData',o(2),'ZData',o(3),...
+        'UData',v(1),'VData',v(2),'WData',v(3));
+end
 end

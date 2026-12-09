@@ -216,6 +216,50 @@ as mesmas convenções antes/depois. Esses valores validam essa trajetória
 didática, não todas as poses possíveis. A suíte MATLAB e a renderização
 nativa continuam pendentes de execução no MATLAB.
 
+## Stewart: operação básica após as correções
+
+1. Abra a Stewart e mantenha a geometria padrão para o primeiro teste.
+2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
+   **Euler inicial / corte** define a orientação fixa desse corte. O domínio
+   vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
+   Antes de cada simulação, o programa recalcula e mostra esse workspace.
+3. Escolha **Manual: Euler** para manter o comportamento anterior ou
+   **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
+   Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
+   uma ferramenta axial Z (nas cadeias abertas, a extensão é axial X).
+4. Execute **SIMULAR**. Poses com atuadores fora dos cursos, ancoragens
+   móveis abaixo da base ou saltos de orientação são rejeitadas. Singularidades
+   continuam sinalizadas; o workspace é aproximado e não certifica colisões.
+5. Confira comparação, erro, cursos e condicionamento antes de apresentar.
+
+A animação agora usa a pose recuperada pela cinemática direta. A tríade curta
+mostra a pose recuperada e a longa a desejada; X vermelho, Y verde, Z azul.
+A validação compara tanto o TCP reconstruído quanto a orientação, além do
+resíduo dos comprimentos, para detectar recuperação de outra pose de montagem.
+O offset entre o centro móvel e o TCP entra nessa comparação.
+
+O corte de workspace é restrito à montagem superior, na orientação informada.
+Sua caixa de amostragem é a interseção dos limites cartesianos das seis esferas
+`||p_TCP-(B_i-R*P_i+R*e)||<=Lmax_i`. Depois, cada amostra é testada contra
+os cursos mínimo/máximo e o condicionamento. A envoltória continua sendo uma
+aproximação por amostragem, não a fronteira exata do espaço 6D.
+
+Foram incluídas verificações nativas em `verificar_stewart` para alinhamento
+normal/tangente, derivadas angulares contra um meridiano elipsoidal analítico,
+reconstrução direta/inversa com offset e domínio independente da trajetória.
+A análise de sintaxe passou nos 58 arquivos. Uma conferência independente em
+Python/SciPy verificou 151 poses elipsoidais e 10 mil amostras do domínio;
+essa conferência não executa os arquivos MATLAB. A suíte nativa e a aparência
+das janelas ainda precisam ser verificadas no MATLAB.
+
+Na raiz do projeto, para a primeira execução:
+
+```matlab
+addpath('cinematica')
+verificar_stewart
+app_robotica_cinematica
+```
+
 ## 5. Referências dimensionais de consulta
 
 <details>

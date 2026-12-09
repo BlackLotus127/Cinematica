@@ -10,8 +10,8 @@ Na raiz do projeto, no MATLAB R2019b ou posterior:
 app_robotica_cinematica
 ```
 
-O comando antigo `app_robotica_integrada` continua funcionando e abre somente
-cinemática. Não é necessário usar `genpath`.
+Esta é a única entrada principal. O arquivo `app_robotica_integrada.m` foi
+removido para evitar confusão. Não é necessário usar `genpath`.
 
 O simulador inclui PPP, cilíndrico, esférico, SCARA e antropomórfico, sem pulso
 (3 GL) ou com pulso (4/6 GL), além da cinemática da plataforma de Stewart.
@@ -20,7 +20,7 @@ alinha a ferramenta à superfície, desde que a orientação seja alcançável.
 
 | Pasta | Uso |
 |---|---|
-| `cinematica/` | Código MATLAB. Procure os comentários `TEORIA` junto às contas. |
+| `cinematica/codigo/` | Implementação e testes MATLAB. Não precisa abrir todos os arquivos. |
 | `cinematica/docs/GUIA_APRESENTACAO.md` | Único documento para estudar e apresentar. |
 | `cinematica/docs/fontes/` | PDFs técnicos de consulta. |
 | `cinematica/docs/historico/` | Notas antigas consolidadas e evidências de versões anteriores. |
@@ -28,7 +28,7 @@ alinha a ferramenta à superfície, desde que a orientação seja alcançável.
 Para executar as verificações numéricas no MATLAB:
 
 ```matlab
-addpath('cinematica')
+addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica
 ```
 

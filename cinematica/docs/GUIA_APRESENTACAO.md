@@ -30,7 +30,7 @@ partir desses comprimentos e de uma estimativa inicial.
 ## Como se localizar quando o professor perguntar
 
 No MATLAB, abra o arquivo indicado na tabela abaixo e use **Ctrl+F** para
-`SE O PROFESSOR PERGUNTAR` ou `TEORIA`. Todos os 58 arquivos `.m` possuem
+`SE O PROFESSOR PERGUNTAR` ou `TEORIA`. Todos os arquivos `.m` possuem
 um cabeçalho que explica seu papel; os blocos matemáticos principais também
 explicam as equações junto às contas. Nos arquivos de cores, janelas e leitura,
 o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
@@ -59,8 +59,9 @@ certificados da versão atual. Recalcule antes de usá-los em apresentação.
 
 Os testes `verificar_*` permanecem porque detectam regressões. As funções de
 janelas, gráficos, validação e leitura permanecem porque são chamadas pelo programa.
-`app_cadeias_abertas`, `app_antropomorfico`, `simulador_6gl` e
-`app_robotica_integrada` são atalhos de compatibilidade, sem outro modelo de cálculo.
+`app_cadeias_abertas`, `app_antropomorfico` e `simulador_6gl` são atalhos
+internos de compatibilidade. O arquivo `app_robotica_integrada.m` foi removido;
+a entrada principal é `app_robotica_cinematica.m`, na raiz do repositório.
 Para uso normal, basta executar **`app_robotica_cinematica`**; não é necessário
 abrir ou executar manualmente todos esses arquivos.
 
@@ -82,14 +83,14 @@ arquivos para abrir separadamente. Os comentários `TEORIA` ficam junto às cont
 
 ## 3. Mapa mínimo de arquivos
 
-| O que procurar | Arquivo em `cinematica/` |
+| O que procurar | Arquivo em `cinematica/codigo/` |
 |---|---|
-| PPP, cilíndrico, esférico e SCARA de 3 GL | [planejar_cadeia_aberta_plano.m](../planejar_cadeia_aberta_plano.m) |
-| Antropomórfico de 3 GL | [planejar_antropomorfico_plano.m](../planejar_antropomorfico_plano.m) |
-| Todos os modelos com pulso | [planejar_manipuladores_6gl.m](../planejar_manipuladores_6gl.m) |
-| Orientação pela superfície | [referencial_ferramenta.m](../referencial_ferramenta.m) |
-| Inversa e Jacobiano da Stewart | [funcoes_stewart.m](../funcoes_stewart.m) |
-| Direta da Stewart | [resolver_direta_stewart.m](../resolver_direta_stewart.m) |
+| PPP, cilíndrico, esférico e SCARA de 3 GL | [planejar_cadeia_aberta_plano.m](../codigo/planejar_cadeia_aberta_plano.m) |
+| Antropomórfico de 3 GL | [planejar_antropomorfico_plano.m](../codigo/planejar_antropomorfico_plano.m) |
+| Todos os modelos com pulso | [planejar_manipuladores_6gl.m](../codigo/planejar_manipuladores_6gl.m) |
+| Orientação pela superfície | [referencial_ferramenta.m](../codigo/referencial_ferramenta.m) |
+| Inversa e Jacobiano da Stewart | [funcoes_stewart.m](../codigo/funcoes_stewart.m) |
+| Direta da Stewart | [resolver_direta_stewart.m](../codigo/resolver_direta_stewart.m) |
 
 O Cap. 2 dos materiais enviados é a referência conceitual de posição e orientação;
 o Cap. 3 fundamenta Jacobianos/velocidades; o Cap. 5 trata de trajetórias.
@@ -292,7 +293,7 @@ das janelas ainda precisam ser verificadas no MATLAB.
 Na raiz do projeto, para a primeira execução:
 
 ```matlab
-addpath('cinematica')
+addpath(fullfile('cinematica','codigo'))
 verificar_stewart
 app_robotica_cinematica
 ```

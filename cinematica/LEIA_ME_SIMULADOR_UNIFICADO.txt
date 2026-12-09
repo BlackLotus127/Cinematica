@@ -1,5 +1,0 @@
-COMECE PELO README.md NA RAIZ DO REPOSITORIO.
-
-Para apresentar: docs/GUIA_APRESENTACAO.md.
-Para executar: app_robotica_cinematica na raiz.
-As instrucoes antigas foram reunidas em docs/historico/REGISTROS_ANTERIORES.md.

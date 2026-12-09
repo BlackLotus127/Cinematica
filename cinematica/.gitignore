@@ -41,3 +41,6 @@ codegen/
 
 # Relatorio local de diagnostico, nao pertence ao codigo-fonte.
 robotica_ultimo_erro.txt
+
+# Saidas locais das auditorias; nao fazem parte da entrega.
+/resultados/

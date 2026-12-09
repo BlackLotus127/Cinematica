@@ -175,6 +175,47 @@ A função de construção do referencial recebe teste nativo sem GUI integrado 
 `verificar_simulador_robotica`. A suíte completa e a animação 2D/3D precisam ser
 executadas em MATLAB R2019b+; este ambiente não possui MATLAB/Octave instalado.
 
+## Ajuste da Stewart pedido no plano v2
+
+O plano v2 (p. 3) pede corrigir os discos e o alinhamento das pernas.
+Como o plano não fornece novas cotas de fabricação, foi mantida a escala
+didática existente (raios 0,40/0,24 m e meios ângulos de pares 20°/10°).
+A correspondência das ancoragens superiores passou da ordem angular simples
+para `[6 1 2 3 4 5]`. Isso alterna os desvios azimutais das pernas entre
+−30° e +30° na pose neutra, em vez de inclinar todas no mesmo sentido.
+Essa mudança altera a geometria cinemática: resultados antigos precisam ser
+recalculados; não reutilizar comprimentos antigos como se fossem da nova montagem.
+
+Os discos agora têm faces preenchidas, além do contorno. A base é fixa em
+`{0}` e o disco móvel é centrado em `p_plataforma`, com rotação R. Não se usa
+o TCP como centro quando há excentricidade. Cada perna liga `B_i` a
+`p_plataforma+R*P_i`, com as ancoragens na circunferência dos discos.
+`funcoes_stewart('geometria',...)` centraliza essa mesma definição para o
+simulador e os testes. A permutação identifica pernas; não é a ordem de
+desenho do contorno do disco.
+
+Para o relatório cinemático, as seis restrições escalares podem ser escritas:
+
+```
+Phi_i(X,q)=||p+R*P_i-B_i||²-(L0_i+q_i)²=0, i=1,...,6.
+```
+
+Há 6 coordenadas de pose e 6 deslocamentos de atuadores, ligados por 6
+restrições; em configuração regular, o mecanismo tem 6 graus de liberdade.
+A independência local deve ser conferida pelo Jacobiano. As juntas passivas
+UPS estão condensadas no fechamento pelo comprimento de cada perna.
+O plano também pede Euler–Lagrange com multiplicadores para a etapa dinâmica:
+essa formulação não foi implementada nesta entrega restrita à cinemática.
+
+Verificação independente em Python/NumPy, nas 151 poses da reta padrão:
+comprimentos corrigidos entre 0,4273 e 0,5499 m, dentro dos cursos de 0,28 a
+0,72 m. O maior condicionamento do Jacobiano geométrico passou de 81,77 para
+9,81; a maior inclinação das pernas em relação à vertical, de 52,33° para
+42,88°. O condicionamento depende das unidades/escalas; a comparação usou
+as mesmas convenções antes/depois. Esses valores validam essa trajetória
+didática, não todas as poses possíveis. A suíte MATLAB e a renderização
+nativa continuam pendentes de execução no MATLAB.
+
 ## 5. Referências dimensionais de consulta
 
 <details>

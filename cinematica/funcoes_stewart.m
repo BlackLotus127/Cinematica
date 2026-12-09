@@ -3,6 +3,8 @@ function varargout = funcoes_stewart(acao,varargin)
 % Este arquivo nao deve ser executado sozinho.
 
 switch lower(acao)
+    case 'geometria'
+        [varargout{1},varargout{2}]=geometria_ancoragens(varargin{:});
     case 'rotacao'
         varargout{1} = rotacao_zyx(varargin{1},varargin{2},varargin{3});
     case 'inversa'
@@ -85,4 +87,21 @@ for i = 1:6
     si = p + R*par.P(:,i) - par.B(:,i);
     F(i) = si.'*si - (q(i)+par.L0(i))^2;
 end
+end
+
+function [B,P]=geometria_ancoragens(rb,rp,ab,ap)
+% TEORIA - seis fechamentos vetoriais B_i -> p+R*P_i.
+% Pares na base centrados em 0/120/240 graus; na plataforma em 60/180/300.
+% A ordem das COLUNAS define a ligacao fisica das pernas, nao o contorno.
+% Permutar [6 1 2 3 4 5] alterna os desvios angulares das pernas;
+% usar as duas listas ordenadas ligava todas no mesmo sentido azimutal.
+validateattributes(rb,{'numeric'},{'real','finite','scalar','positive'});
+validateattributes(rp,{'numeric'},{'real','finite','scalar','positive'});
+validateattributes(ab,{'numeric'},{'real','finite','scalar','>',0,'<',pi/3});
+validateattributes(ap,{'numeric'},{'real','finite','scalar','>',0,'<',pi/3});
+aB=[-ab ab 2*pi/3-ab 2*pi/3+ab 4*pi/3-ab 4*pi/3+ab];
+aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
+aP=aP([6 1 2 3 4 5]);
+B=[rb*cos(aB);rb*sin(aB);zeros(1,6)];
+P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
 end

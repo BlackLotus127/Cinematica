@@ -65,10 +65,16 @@ fprintf('[OK] Espaco de trabalho Stewart: corte translacional e projecoes possue
 end
 
 function [B,P]=geometriaPadrao(rb,rp,ab,ap)
-aB=[-ab ab 2*pi/3-ab 2*pi/3+ab 4*pi/3-ab 4*pi/3+ab];
-aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
-B=[rb*cos(aB);rb*sin(aB);zeros(1,6)];
-P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
+[B,P]=funcoes_stewart('geometria',rb,rp,ab,ap);
+% Confere o pareamento fisico independentemente da lista de permutacao.
+assert(max(abs(sqrt(sum(B.^2,1))-rb))<1e-12);
+assert(max(abs(sqrt(sum(P.^2,1))-rp))<1e-12);
+delta=atan2(sin(atan2(P(2,:),P(1,:))-atan2(B(2,:),B(1,:))),...
+    cos(atan2(P(2,:),P(1,:))-atan2(B(2,:),B(1,:))));
+assert(all(delta(1:2:6)<0) && all(delta(2:2:6)>0),...
+    'As pernas devem alternar o sentido azimutal na geometria padrao.');
+assert(max(abs(abs(delta)-pi/6))<1e-12,...
+    'Com ab=20 e ap=10 graus, desvios devem ser +/-30 graus.');
 end
 
 function conferirRecuperacaoIndependente(par)

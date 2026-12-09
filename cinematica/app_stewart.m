@@ -745,6 +745,7 @@ end
             A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*d.P)),d.OW0);
             movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*cena.circulo)),d.OW0);
             centro=d.RW0*dados.Xplat(1:3,k)+d.OW0;tcp=dados.Xtcp_W(1:3,k);
+            set(cena.discoMovel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
             set(cena.movel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
             set(cena.centro,'XData',centro(1),'YData',centro(2),'ZData',centro(3));
             set(cena.tcp,'XData',tcp(1),'YData',tcp(2),'ZData',tcp(3));
@@ -797,10 +798,12 @@ end
         ang=linspace(0,2*pi,73);
         base=bsxfun(@plus,d.RW0*[d.rb*cos(ang);d.rb*sin(ang);zeros(size(ang))],d.OW0);
         movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xplat(1:3,k),R*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])),d.OW0);
-        % Somente os contornos são desenhados. Faces transparentes em
-        % uiaxes 3D produzem artefatos de profundidade em algumas versões.
-        % A base e a plataforma movel usam cores e centros distintos para
-        % a leitura mecanica ficar clara durante a animacao.
+        % Discos no plano fisico das ancoragens. O topo recebe a mesma
+        % rotacao/translacao que A_i=p+R*P_i; nao e centrado no TCP.
+        patch(ax,base(1,:),base(2,:),base(3,:),[.42 .47 .54],...
+            'FaceAlpha',1,'EdgeColor','none','HandleVisibility','off');
+        hDiscoMovel=patch(ax,movel(1,:),movel(2,:),movel(3,:),[.14 .40 .63],...
+            'FaceAlpha',1,'EdgeColor','none','HandleVisibility','off');
         plot3(ax,base(1,:),base(2,:),base(3,:),'Color',[.62 .68 .76], ...
             'LineWidth',2.8,'DisplayName','Base fixa');
         hMovel=plot3(ax,movel(1,:),movel(2,:),movel(3,:),'Color',[.08 .48 .98], ...
@@ -855,12 +858,12 @@ end
             if isprop(leg,'HitTest'), leg.HitTest='off'; end
         end
         if enquadrar
-            P=[B A dados.Xtcp_W(1:3,:)]; lo=min(P,[],2)-.12; hi=max(P,[],2)+.12;
+            P=[B A base movel dados.Xtcp_W(1:3,:)]; lo=min(P,[],2)-.12; hi=max(P,[],2)+.12;
             xlim(ax,[lo(1) hi(1)]); ylim(ax,[lo(2) hi(2)]); zlim(ax,[min(0,lo(3)) hi(3)]);
         else
             xlim(ax,limites{1}); ylim(ax,limites{2}); zlim(ax,limites{3});
         end
-        cena=struct('movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
+        cena=struct('discoMovel',hDiscoMovel,'movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
             'corpo',hCorpo,'haste',hHaste,'junta',hJunta,'B',B,...
             'circulo',[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))]);
         desenhar2D(k);
@@ -1092,6 +1095,7 @@ end
             'Transformacoes: p_0=O_0F+R_0F*p_F; p_W=O_W0+R_W0*p_0.',...
             'Ponto da plataforma: A_i=p+R*P_i; vetor da perna: s_i=A_i-B_i.',...
             'Atuador: q_i=||s_i||-L0_i, para i=1,...,6.',...
+            'Pernas: ligacao alternada; indices superiores [6 1 2 3 4 5] da lista angular. Ancoragens na borda dos discos, nao no centro.',...
             'Centro de massa simplificado: CM_base=O_W0; CM_plataforma=p_plataforma; CM_total=(m_base*CM_base+m_plataforma*CM_plataforma)/(m_base+m_plataforma).',...
             '## JACOBIANO E CINEMATICA DIRETA',...
             'Jacobiano: dq=Jq*[v;omega], com linha i = [u_i^T  (r_i x u_i)^T].',...
@@ -1210,9 +1214,8 @@ end
 end
 
 function [B,P]=geometria(rb,rp,ab,ap)
-aB=[-ab ab 2*pi/3-ab 2*pi/3+ab 4*pi/3-ab 4*pi/3+ab];
-aP=[pi/3-ap pi/3+ap pi-ap pi+ap 5*pi/3-ap 5*pi/3+ap];
-B=[rb*cos(aB);rb*sin(aB);zeros(1,6)]; P=[rp*cos(aP);rp*sin(aP);zeros(1,6)];
+% Uma unica definicao de ancoragens atende desenho, IK, direta e testes.
+[B,P]=funcoes_stewart('geometria',rb,rp,ab,ap);
 end
 function R=rotZYX(phi,theta,psi)
 R=[cos(psi)*cos(theta),cos(psi)*sin(theta)*sin(phi)-sin(psi)*cos(phi),cos(psi)*sin(theta)*cos(phi)+sin(psi)*sin(phi); sin(psi)*cos(theta),sin(psi)*sin(theta)*sin(phi)+cos(psi)*cos(phi),sin(psi)*sin(theta)*cos(phi)-cos(psi)*sin(phi); -sin(theta),cos(theta)*sin(phi),cos(theta)*cos(phi)];

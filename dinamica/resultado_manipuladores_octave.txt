@@ -1,8 +1,0 @@
-scara: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
-esferico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
-cilindrico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
-antropomorfico: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
-cartesiano: 20 conjuntos de parametros/estados, Newton-Euler, energia e cargas: OK
-Referencias analiticas das cinco geometrias e dinamica cartesiana: OK
-DH arbitraria com offsets/sinais e rejeicao de dados invalidos: OK
-TODOS_OS_MANIPULADORES_APROVADOS

@@ -1,9 +1,0 @@
-Abertura: 8 resolucoes, limites e 3 monitores com coordenadas negativas: OK
-Duas interfaces: fontes, canvas, rolagem, 4K e reuso de janela: OK
-LAYOUT_DINAMICA_APROVADO
-Interface Stewart: inversa/direta, edicao, invalidacao, abas e MAT: OK
-STEWART_INTERFACE_APROVADA
-Janela: abas, edicao, invalidacao, erros, cinco familias e RPP/PRP: OK
-Symbolic pkg v3.2.2: Python communication link active, SymPy v1.14.0.
-Janela: cinco exemplos, unidades/dimensoes e gabarito com cargas: OK
-Redimensionamento e INTERFACE_GRAFICA_APROVADA

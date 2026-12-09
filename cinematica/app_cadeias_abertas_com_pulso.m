@@ -83,7 +83,7 @@ pgAtalhos=criarConteudoRolavel(taAtalhos,390);
 % todos os campos de Geometria/IK cabem; se ainda faltar altura, o painel
 % da propria aba fornece rolagem. Isso evita esconder o seletor Cotovelo.
 zg=uigridlayout(pgGeom,[21 2]);zg.RowHeight=repmat({22},1,21);zg.ColumnWidth={145,'1x'};zg.Padding=[6 3 6 3];zg.RowSpacing=1;
-zp=uigridlayout(pgPlano,[22 2]);zp.RowHeight=repmat({22},1,22);zp.ColumnWidth={145,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
+zp=uigridlayout(pgPlano,[23 2]);zp.RowHeight=repmat({22},1,23);zp.ColumnWidth={145,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
 zw=uigridlayout(pgMundo,[4 2]);zw.RowHeight=repmat({22},1,4);zw.ColumnWidth={165,'1x'};zw.Padding=[6 3 6 3];zw.RowSpacing=1;
 
 uilabel(zg,'Text','Tipo de manipulador'); TipoRobo=uidropdown(zg,'Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',@mudarRobo);
@@ -127,6 +127,8 @@ lblP2=uilabel(zp,'Text','P2 do plano em {0} [m]'); P2=uieditfield(zp,'text','Val
 lblP3=uilabel(zp,'Text','P3 do plano em {0} [m]'); P3=uieditfield(zp,'text','Value','[0 0 -0.70]');
 uilabel(zp,'Text','Pi em F [m]'); Pi=uieditfield(zp,'text','Value','[0.35 -0.05 0]');
 uilabel(zp,'Text','Pf em F [m]'); Pf=uieditfield(zp,'text','Value','[0.15 0.20 0]');
+lblOrientacaoFerramenta=uilabel(zp,'Text','Orientacao da ferramenta'); OrientacaoFerramenta=uidropdown(zp,'Items',{'Manual: Euler inicial/final','Superficie: normal + tangente'},'ItemsData',{'manual','superficie'},'Value','manual','ValueChangedFcn',@mudarOrientacaoFerramenta);
+OrientacaoFerramenta.Tooltip='Superficie: x_TCP aponta contra a normal e z_TCP segue a tangente. Requer orientacao alcancavel pelos eixos do robo. Euler inicial/final sao usados apenas no modo Manual.';
 lblEulerInicialPT=uilabel(zp,'Text','Euler inicial do PT [rad]'); EulerInicialPT=uieditfield(zp,'text','Value','[0 0 0]');
 lblEulerFinalPT=uilabel(zp,'Text','Euler final do PT [rad]'); EulerFinalPT=uieditfield(zp,'text','Value','[0 0 0]');
 uilabel(zp,'Text','Ponto C em F [m]'); CF=uieditfield(zp,'text','Value','[0.15 -0.05 0]');
@@ -159,7 +161,6 @@ uibutton(zaAt,'Text','Aplicar plano inclinado de demonstracao','ButtonPushedFcn'
 uibutton(zaAt,'Text','Restaurar plano vertical padrao','ButtonPushedFcn',@restaurarPlanoVertical);
 uibutton(zaAt,'Text','Exemplo de caminho afastado da base','ButtonPushedFcn',@aplicarCaminhoAfastado);
 uibutton(zaAt,'Text','RRR compacto: escala UR3e + exemplo','ButtonPushedFcn',@aplicarRRRCompacto);
-uibutton(zaAt,'Text','Enviar resultado para dinamica','ButtonPushedFcn',@enviarDinamica);
 uilabel(zw,'Text','Origem {0} em W [m]'); OW0=uieditfield(zw,'text','Value','[0 0 0]');
 lblEW0=uilabel(zw,'Text','Euler {0} em W ZYX [rad]'); EW0=uieditfield(zw,'text','Value','[0 0 0]');
 uilabel(zw,'Text','Celula min em W [m]'); Wmin=uieditfield(zw,'text','Value','[-1 -1 -0.60]');
@@ -330,7 +331,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=painel_documentacao(tAjuda,'Ajuda
     '## CONTINUIDADE ARTICULAR',...
     'Continuidade com pulso: saltos propostos maiores que 45 graus por amostra reprovam o ponto e mantem a pose anterior. Refine a discretizacao e confira alcance/limites; o limiar e um diagnostico, nao uma velocidade maxima fisica.',...
     '## ORIENTACAO DO PULSO',...
-    'Orientacao com pulso: Euler inicial/final definem as poses; a interpolacao usa a menor rotacao no espaco SO(3), sem voltas artificiais por +/-pi. Singularidades fisicas continuam sinalizadas.',...
+    'Orientacao com pulso: no modo Superficie, x_TCP=-normal e z_TCP=tangente. No modo Manual, Euler inicial/final definem as poses; a interpolacao usa a menor rotacao no espaco SO(3), sem voltas artificiais por +/-pi. Singularidades fisicas continuam sinalizadas.',...
     'Polilinha com paradas: usa a lista sem alterar os segmentos; velocidade e aceleracao cartesianas desejadas zeram em cada vertice por interpolacao quintica local. Nao garante jerk continuo. A discretizacao pode nao coincidir com todos os instantes de parada.',...
     '## TEMPO E QUALIDADE DO MOVIMENTO',...
     'Perfil temporal: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO, com velocidade constante no trecho central e mudancas abruptas de aceleracao.',...
@@ -572,15 +573,6 @@ function aplicarPlanoInclinado(~,~)
     atualizarResumo(lerCfg(),false);
     status.Value='Plano inclinado aplicado (normal [0.20 0.40 1.00]). Clique em SIMULAR.';
 end
-function enviarDinamica(~,~)
-    if ~janelaDisponivel() || isequal(getappdata(f,'CalculoEmAndamento'),true),return,end
-    pararTimer();parado=true;
-    if exist('abrir_dinamica_integrada','file')~=2
-        status.Value='Abra pela raiz usando app_robotica_integrada para enviar a dinamica.';return
-    end
-    if isempty(out),status.Value='Primeiro clique em SIMULAR para gerar o resultado a enviar.';return,end
-    abrir_dinamica_integrada(out);
-end
 function aplicarCaminhoAfastado(~,~)
     aplicarExemploRRR(false);
 end
@@ -661,7 +653,7 @@ function cfg=lerCfg()
         'mundo',struct('origemBase',v(OW0.Value),'eulerBaseZYX',angulosParaRad(v(EW0.Value)),'min',v(Wmin.Value),'max',v(Wmax.Value)),...
         'qPulso0',angulosParaRad(v(QP0.Value)),'qPulsoMin',angulosParaRad(v(QPmin.Value)),'qPulsoMax',angulosParaRad(v(QPmax.Value)),...
         'lPulso',LPulso.Value,'lEfetuador',LEfetuador.Value,'sequenciaPulso',sequenciaPulso,...
-        'eulerInicial',angulosParaRad(v(EulerInicialPT.Value)),'eulerFinal',angulosParaRad(v(EulerFinalPT.Value)));
+        'orientacaoFerramenta',OrientacaoFerramenta.Value,'eulerInicial',angulosParaRad(v(EulerInicialPT.Value)),'eulerFinal',angulosParaRad(v(EulerFinalPT.Value)));
     cfg.assistencia=assistencia.ler();cfg.interpolacaoOrientacao=cfg.assistencia.interpolacaoOrientacao;
     cfg.tipoTarefa=DominioTarefa.Value;cfg.superficie=struct;
     if strcmp(DominioTarefa.Value,'superficie')
@@ -931,6 +923,10 @@ function aplicarPadraoPulso(tipo)
         ref=referencias_bancada(tipo);LPulso.Value=ref.lPulso;LEfetuador.Value=ref.lEfetuador;
     end
 end
+function mudarOrientacaoFerramenta(~,~)
+    manual=strcmp(OrientacaoFerramenta.Value,'manual');
+    EulerInicialPT.Enable=manual;EulerFinalPT.Enable=manual;
+end
 function mudarModoGL(~,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
     controlesPulso={lblQP0,QP0,lblQPmin,QPmin,lblQPmax,QPmax};
@@ -957,12 +953,12 @@ function mudarModoGL(~,~)
     lblLEfetuador.Visible=usarGeometriaPulso;LEfetuador.Visible=usarGeometriaPulso;
     lblEixosPulso.Visible=usarGeometriaPulso;EixosPulso.Visible=usarGeometriaPulso;
     lblPadraoPulso.Visible=usarGeometriaPulso;bPadraoPulso.Visible=usarGeometriaPulso;
-    controlesOrientacaoPT={lblEulerInicialPT,EulerInicialPT,lblEulerFinalPT,EulerFinalPT};
+    controlesOrientacaoPT={lblOrientacaoFerramenta,OrientacaoFerramenta,lblEulerInicialPT,EulerInicialPT,lblEulerFinalPT,EulerFinalPT};
     for iOrientacao=1:numel(controlesOrientacaoPT),controlesOrientacaoPT{iOrientacao}.Visible=usarGeometriaPulso;end
     if usarGeometriaPulso
-        zp.RowHeight{11}=22;zp.RowHeight{12}=22;
+        zp.RowHeight{11}=22;zp.RowHeight{12}=22;zp.RowHeight{13}=22;
     else
-        zp.RowHeight{11}=1;zp.RowHeight{12}=1;
+        zp.RowHeight{11}=1;zp.RowHeight{12}=1;zp.RowHeight{13}=1;
     end
     if usarGeometriaPulso
         zg.RowHeight{17}=22;zg.RowHeight{18}=22;zg.RowHeight{19}=22;zg.RowHeight{20}=22;
@@ -1689,9 +1685,22 @@ function atualizarQuadro(k,token)
     if ~janelaDisponivel(),return,end
     if token~=animacaoId,return,end
     T02=out.T01(:,:,k)*out.T12(:,:,k);TW02=out.TW0*T02;TW01=out.TW0*out.T01(:,:,k);TW03=out.TW0*out.T03(:,:,k);TWtcp=out.TW0*out.TTCP(:,:,k);
+    Rd=TWtcp(1:3,1:3);
+    if isfield(out,'R_desejada'),Rd=out.TW0(1:3,1:3)*out.R_desejada(:,:,k);end
+    TWd=[Rd out.P_desejada_W(:,k);0 0 0 1];
+    atualizarReferencialJunta3D(estado.refsJuntas(4),TWtcp,.075,'TCP');
+    atualizarReferencialJunta3D(estado.refsJuntas(5),TWd,.095,'Desejado');
+    if ~isfield(out,'R_desejada'),set([estado.refsJuntas(5).hx estado.refsJuntas(5).hy estado.refsJuntas(5).hz estado.refsJuntas(5).rotulo],'Visible','off');end
+    atualizarReferencialJunta2D(estado.refsJuntas2D(4),TWtcp,.055,'TCP');
+    atualizarReferencialJunta2D(estado.refsJuntas2D(5),TWd,.070,'Desejado');
+    if ~isfield(out,'R_desejada'),set([estado.refsJuntas2D(5).hx estado.refsJuntas2D(5).hz estado.refsJuntas2D(5).rotulo],'Visible','off');end
     % O ultimo ponto do braco e o centro do pulso. Flange e TCP sao
     % apresentados separadamente em laranja para nao parecerem elos R/P.
     ptsBraco=[out.TW0(1:3,4),TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];
+    if strcmp(out.cfg.tipo,'SCARA RRP')
+        pedestal=out.TW0*[0;0;out.cfg.l(1);1];
+        ptsBraco=[ptsBraco(:,1),pedestal(1:3),ptsBraco(:,2:end)];
+    end
     if estado.temGeometriaPulso
         pts=[ptsBraco,out.P_flange_W(:,k),TWtcp(1:3,4)];
         ptsModelo=ptsBraco;
@@ -1707,7 +1716,7 @@ function atualizarQuadro(k,token)
     if ~isempty(estado.hRobSombra) && isgraphics(estado.hRobSombra),set(estado.hRobSombra,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));end
     set(estado.hRob,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));
     set(estado.hBase,'XData',ptsBraco(1,1),'YData',ptsBraco(2,1),'ZData',ptsBraco(3,1));
-    pJuntas=ptsBraco(:,2:4);ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
+    pJuntas=[TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
     set(estado.hRot,'XData',pJuntas(1,ehR),'YData',pJuntas(2,ehR),'ZData',pJuntas(3,ehR));
     set(estado.hPris,'XData',pJuntas(1,ehP),'YData',pJuntas(2,ehP),'ZData',pJuntas(3,ehP));
     set(estado.hTcp,'XData',TWtcp(1,4),'YData',TWtcp(2,4),'ZData',TWtcp(3,4));
@@ -1974,6 +1983,8 @@ function aplicarCfg(c)
     if isfield(c.plano,'eulerZYX'),EulerPlano.Value=textoAngulos(c.plano.eulerZYX);end
     mudarModoPlano([],[]);
     Pi.Value=mat2str(c.piF(:).');Pf.Value=mat2str(c.pfF(:).');
+    if isfield(c,'orientacaoFerramenta'),OrientacaoFerramenta.Value=c.orientacaoFerramenta;else,OrientacaoFerramenta.Value='manual';end
+    mudarOrientacaoFerramenta([],[]);
     if isfield(c,'eulerInicial'),EulerInicialPT.Value=textoAngulos(c.eulerInicial);end
     if isfield(c,'eulerFinal'),EulerFinalPT.Value=textoAngulos(c.eulerFinal);end
     if isfield(c,'cF'),CF.Value=mat2str(c.cF(:).');end
@@ -2195,8 +2206,8 @@ function refs=criarReferenciaisJuntas3D(a)
 % Cria uma unica triade para cada junta. Os handles sao reaproveitados em
 % todos os quadros, em vez de gerar/deletar objetos no TimerFcn.
 modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));
-refs=repmat(modelo,1,3);
-for i=1:3
+refs=repmat(modelo,1,5);
+for i=1:5
     refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[.9 .15 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
     refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.15 .75 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
     refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.15 .25 .95],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
@@ -2253,8 +2264,8 @@ end
 
 function refs=criarReferenciaisJuntas2D(a)
 % Versao x_W-z_W dos referenciais das juntas, tambem atualizada por handle.
-modelo=struct('hx',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,3);
-for i=1:3
+modelo=struct('hx',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,5);
+for i=1:5
     refs(i).hx=quiver(a,0,0,0,0,0,'Color',[.85 .15 .15],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
     refs(i).hz=quiver(a,0,0,0,0,0,'Color',[.15 .25 .9],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
     refs(i).rotulo=text(a,0,0,'','FontWeight','bold','Color',[.98 .98 .98],'Interpreter','none','HandleVisibility','off');

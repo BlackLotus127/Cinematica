@@ -4,6 +4,7 @@ function verificar_simulador_robotica
 
 raiz=fileparts(mfilename('fullpath'));
 addpath(raiz,'-begin');
+verificar_referencial_ferramenta;
 fprintf('--- Regressões de interface e dados ---\n');
 verificar_regressoes;
 fprintf('--- Superficies espaciais ---\n');

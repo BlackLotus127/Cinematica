@@ -17,7 +17,15 @@ for k=1:N
     [pF,psF,pssF,nF]=caminho_plano(cfg.caminho,cfg.piF,cfg.pfF,cfg.cF,S(k),cfg.pontosF,cfg.superficie);
     PF(:,k)=pF;NormaisF(:,k)=nF;PD(:,k)=R0F*pF+cfg.plano.origem(:);
     VD(:,k)=R0F*(psF*SD(k));AD(:,k)=R0F*(pssF*SD(k)^2+psF*SDD(k));
-    if strcmp(cfg.interpolacaoOrientacao,'euler_zyx')
+    if strcmp(cfg.orientacaoFerramenta,'superficie')
+        if norm(psF)<1e-12
+            % Nas paradas, usa a tangente geometrica unilateral do trecho.
+            sVizinho=min(1,S(k)+1e-4);if S(k)>=1,sVizinho=1-1e-4;end
+            [~,psF]=caminho_plano(cfg.caminho,cfg.piF,cfg.pfF,cfg.cF,sVizinho,cfg.pontosF,cfg.superficie);
+        end
+        anterior=[];if k>1,anterior=RD(:,:,k-1);end
+        RD(:,:,k)=referencial_ferramenta(R0F*psF,R0F*nF,anterior);
+    elseif strcmp(cfg.interpolacaoOrientacao,'euler_zyx')
         e=(1-S(k))*cfg.eulerInicial(:)+S(k)*cfg.eulerFinal(:);
         RD(:,:,k)=rotZYX(e);
     else
@@ -136,6 +144,10 @@ end
 
 function cfg=normalizarCfg(cfg)
 if ~isfield(cfg,'superficie'),cfg.superficie=struct;end
+if ~isfield(cfg,'orientacaoFerramenta'),cfg.orientacaoFerramenta='manual';end
+if ~ismember(cfg.orientacaoFerramenta,{'manual','superficie'})
+    error('robotica:OrientacaoInvalida','Orientacao deve ser manual ou superficie.');
+end
 obrig={'tipo','l','qInicial','qmin','qmax','eTCP','plano','mundo','piF','pfF','cF','caminho','perfil','tempo','intervalos'};
 for i=1:numel(obrig),if ~isfield(cfg,obrig{i}),error('Campo obrigatorio ausente: %s.',obrig{i});end,end
 cfg.l=cfg.l(:);cfg.qInicial=cfg.qInicial(:);cfg.qmin=cfg.qmin(:);cfg.qmax=cfg.qmax(:);cfg.eTCP=cfg.eTCP(:);

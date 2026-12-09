@@ -75,11 +75,6 @@ bVerificar=uibutton(rodape,'Text','Verificar todos os calculos', ...
 bDiagnosticar=uibutton(rodape,'Text','Diagnosticar ambiente', ...
     'ButtonPushedFcn',@diagnosticarAmbiente);
 bFechar=uibutton(rodape,'Text','Fechar central','ButtonPushedFcn',@(~,~)fechar_janela_segura(fig));
-if exist('app_dinamica','file')==2
-    rodape.ColumnWidth={'1x','1x','1x','1x'};
-    bLivro=uibutton(rodape,'Text','Dinamica / livro','ButtonPushedFcn',@abrirDinamicaAcademica);
-    bLivro.Tooltip='Exemplos 4.1-4.5 e modelos independentes. Para o robo simulado use Enviar resultado para dinamica.';
-end
 fig.CloseRequestFcn=@(~,~)fechar_janela_segura(fig);
 try
     bAbrir3.BackgroundColor=[.08 .36 .63];bAbrir3.FontColor=[1 1 1];
@@ -145,23 +140,10 @@ end
         end
     end
 
-    function abrirDinamicaAcademica(~,~)
-        if ~isgraphics(fig),return,end
-        try
-            app_dinamica;
-        catch ME
-            registrar_erro_simulador(ME,'Abrir dinamica academica');
-            if isgraphics(fig),uialert(fig,ME.message,'Falha ao abrir dinamica');end
-        end
-    end
     function verificarTodos(~,~)
         if ~isgraphics(fig),return,end
         try
-            if exist('verificar_integracao','file')==2
-                verificar_integracao(true);
-            else
-                verificar_simulador_robotica;
-            end
+            verificar_simulador_robotica;
             uialert(fig,'Todas as verificacoes numericas foram concluidas sem erro. Consulte a Command Window para os detalhes.','Verificacao concluida');
         catch ME
             registrar_erro_simulador(ME,'Central do simulador');

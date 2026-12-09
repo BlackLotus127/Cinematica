@@ -65,7 +65,6 @@ b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layou
 b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',@(~,~)desenharAtual(true)); b.Layout.Row=4; b.Layout.Column=1;
 b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',@exportarMAT); b.Layout.Row=4; b.Layout.Column=2;
 ui.btEspaco=uibutton(ga,'Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
-b=uibutton(ga,'Text','Enviar resultado para dinamica','ButtonPushedFcn',@enviarDinamica);b.Layout.Row=6;b.Layout.Column=[1 2];
 ui.status=uitextarea(ga,'Value','Configure os dados e clique em SIMULAR.','Editable','off','FontName','Arial','FontSize',11);
 ui.status.Layout.Row=7; ui.status.Layout.Column=[1 2];
 % Cores funcionais moderadas: calculo, interrupcao e exploracao visual
@@ -357,15 +356,6 @@ end
         end
     end
 
-    function enviarDinamica(~,~)
-        if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
-        encerrarAnimacao();
-        if exist('abrir_dinamica_integrada','file')~=2
-            ui.status.Value='Abra pela raiz usando app_robotica_integrada para enviar a dinamica.';return
-        end
-        if isempty(dados),ui.status.Value='Primeiro clique em SIMULAR.';return,end
-        abrir_dinamica_integrada(dados);
-    end
     function simular(~,~)
         if ~janelaDisponivel() || isequal(getappdata(fig,'CalculoEmAndamento'),true),return,end
         setappdata(fig,'CalculoEmAndamento',true);ui.btSim.Enable='off';bSimFoco.Enable='off';

@@ -1,4 +1,0 @@
-Interface Stewart: inversa/direta, edicao, invalidacao, abas e MAT: OK
-STEWART_INTERFACE_APROVADA
-Interface Stewart: inversa/direta, edicao, invalidacao, abas e MAT: OK
-STEWART_INTERFACE_APROVADA

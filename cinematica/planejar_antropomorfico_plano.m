@@ -1,4 +1,10 @@
 function out = planejar_antropomorfico_plano(cfg)
+% PAPEL DESTE ARQUIVO: Resolve e analisa o RRR sem pulso, incluindo offsets e ramos.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: cadeia Z-Y-Y e lei dos cossenos; Cap. 3: refinamento DLS por
+% Jacobiano. As funcoes direta, sementesAnaliticas e ikNumerica detalham as contas.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % TEORIA - Cap. 2: cadeia aberta RRR com eixos locais Z-Y-Y,
 % transformacoes homogeneas e inversa geometrica no plano do ombro.
 % A lei dos cossenos fornece sementes de cotovelo/ombro; ikNumerica

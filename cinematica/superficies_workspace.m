@@ -1,4 +1,10 @@
 function malha=superficies_workspace(cfg,Rpulso,comPulso)
+% PAPEL DESTE ARQUIVO: Monta superficies limite das cadeias quando ha formula aplicavel.
+% SE O PROFESSOR PERGUNTAR: O workspace depende de geometria, cursos e offsets; nos casos gerais
+% usa-se aproximacao amostrada, identificada como tal.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % SUPERFICIES_WORKSPACE Geometria propria de cada cadeia aberta.
 % So usa formulas quando os limites e offsets permitem. Caso contrario,
 % o chamador deve usar a envoltoria amostrada, identificada como aproximada.

@@ -1,4 +1,10 @@
 function conteudo=area_rolavel_responsiva(pai,tamanhoMinimo)
+% PAPEL DESTE ARQUIVO: Cria area com rolagem para telas menores.
+% SE O PROFESSOR PERGUNTAR: Nao representa espaco fisico: o tamanho aqui e de controles em
+% pixels.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % AREA_ROLAVEL_RESPONSIVA Mantem controles acessiveis em janelas pequenas.
 % Em telas maiores o conteudo acompanha a area disponivel. Abaixo do
 % tamanho util minimo, habilita rolagem em vez de comprimir/recortar campos.

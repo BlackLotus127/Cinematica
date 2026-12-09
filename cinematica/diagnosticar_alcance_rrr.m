@@ -1,4 +1,10 @@
 function d=diagnosticar_alcance_rrr(cfg,centros)
+% PAPEL DESTE ARQUIVO: Verifica o alcance radial nominal do RRR antes da busca de IK.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: lei triangular |a-b|<=distancia<=a+b. Estar nessa casca nao
+% garante limites articulares nem orientacao viavel.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % DIAGNOSTICAR_ALCANCE_RRR Casca posicional nominal do braco Rz-Ry-Ry.
 % centros sao alvos da junta 3, apos recuar pulso/ferramenta em 6 GL.
 % Estar na casca e necessario, mas nao garante limites, orientacao ou

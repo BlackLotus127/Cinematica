@@ -1,4 +1,10 @@
 function fig=app_simulador_robotica(mostrarJanela)
+% PAPEL DESTE ARQUIVO: Central de escolha entre cadeias abertas e Stewart.
+% SE O PROFESSOR PERGUNTAR: Este arquivo organiza a navegacao; os calculos ficam nos
+% planejadores e funcoes_stewart.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % APP_SIMULADOR_ROBOTICA - entrada unica para os simuladores do projeto.
 % Reune, em um mesmo pacote, a familia de cadeia aberta (3, 4 e 6 GL) e a
 % plataforma de Stewart 6-UPS. Cada familia abre sua interface propria porque possuem

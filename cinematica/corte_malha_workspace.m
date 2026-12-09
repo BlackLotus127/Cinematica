@@ -1,4 +1,10 @@
 function linhas=corte_malha_workspace(V,F,eixo,nivel)
+% PAPEL DESTE ARQUIVO: Intersecciona a malha 3D com um plano coordenado.
+% SE O PROFESSOR PERGUNTAR: E uma secao dos triangulos, diferente da projecao de todos os pontos
+% sobre o plano.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % CORTE_MALHA_WORKSPACE Interseccao de triangulos com plano coordenado.
 % Devolve segmentos 3D separados por NaN. A secao e da malha discretizada,
 % nao de uma superficie analitica continua nem de uma faixa de amostras.

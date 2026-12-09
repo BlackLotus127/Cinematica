@@ -1,4 +1,10 @@
 function diagnosticar_compatibilidade
+% PAPEL DESTE ARQUIVO: Confere versao MATLAB, recursos e arquivos necessarios.
+% SE O PROFESSOR PERGUNTAR: Um ambiente compativel nao comprova que a cinematica esta correta;
+% execute tambem as verificacoes numericas.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % DIAGNOSTICAR_COMPATIBILIDADE - confere requisitos do simulador neste PC.
 % Execute antes da apresentacao em outro computador ou use o botao da
 % central. Nao altera configuracoes nem abre janelas.

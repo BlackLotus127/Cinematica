@@ -1,4 +1,10 @@
 function fig=visualizar_workspace(d,mostrarJanela)
+% PAPEL DESTE ARQUIVO: Mostra casca, amostras, cortes e projecoes do workspace.
+% SE O PROFESSOR PERGUNTAR: Corte e interseccao com um plano; projecao reune pontos de
+% profundidades diferentes. A casca amostrada nao e fronteira analitica exata.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VISUALIZAR_WORKSPACE Janela comum: casca 3D e cortes/projecoes 2D.
 % Recebe dados em W. Nao altera cinematica, limites ou classificacoes.
 if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior.');end

@@ -1,4 +1,10 @@
 function [X,info]=resolver_direta_stewart(q,X0,par,tol,lambda,maxIter)
+% PAPEL DESTE ARQUIVO: Recupera localmente seis coordenadas de pose a partir das pernas.
+% SE O PROFESSOR PERGUNTAR: Resolve seis residuos de comprimento por Gauss-Newton amortecido e
+% busca de passo. Pode haver varios modos de montagem; convergencia nao prova unicidade.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % TEORIA - direta de cadeia fechada: resolver simultaneamente
 % f_i(X)=norm(p+R(X)*P_i-B_i)-L0_i-q_i=0, i=1..6.
 % Posicao/orientacao: Cap. 2; linearizacao por Jacobiano: Cap. 3.

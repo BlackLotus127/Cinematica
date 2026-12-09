@@ -1,4 +1,10 @@
 function [catalogo,caminho]=catalogo_trajetorias(entrada)
+% PAPEL DESTE ARQUIVO: Centraliza nomes e identificadores dos caminhos disponiveis.
+% SE O PROFESSOR PERGUNTAR: E um catalogo de escolhas; as equacoes estao em caminho_plano e
+% caminho_superficie.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % CATALOGO_TRAJETORIAS Opcoes disjuntas de percurso planar e superficie.
 % O segundo resultado normaliza identificadores de configuracoes antigas.
 catalogo.plano.rotulos={'Reta','Parabola (Bezier)','Trechos: reta-parabola-reta',...

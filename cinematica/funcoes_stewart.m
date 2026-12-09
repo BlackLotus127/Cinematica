@@ -1,4 +1,10 @@
 function varargout = funcoes_stewart(acao,varargin)
+% PAPEL DESTE ARQUIVO: Reune geometria, inversa, Jacobiano, tarefa e dominio do workspace.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: fechamento das seis pernas; Cap. 3: derivar comprimentos
+% fornece dq=J*[v;omega]. As acoes e equacoes estao comentadas nas funcoes locais.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % FUNCOES_STEWART - funcoes numericas da plataforma de Stewart.
 % Este arquivo nao deve ser executado sozinho.
 

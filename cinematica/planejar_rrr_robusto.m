@@ -1,4 +1,10 @@
 function out=planejar_rrr_robusto(cfg)
+% PAPEL DESTE ARQUIVO: Tenta ramos permitidos e refinamento limitado de amostras para o RRR.
+% SE O PROFESSOR PERGUNTAR: Escolhe solucao continua dentro dos limites; nao aumenta alcance,
+% nao elimina singularidades nem muda a geometria pedida.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % PLANEJAR_RRR_ROBUSTO Planeja a mesma tarefa RRR 6 GL com busca limitada.
 % Tenta ramos permitidos e refina amostragem em falhas de continuidade.
 % Nao move waypoints, nao muda orientacao/tempo e nao relaxa limites.

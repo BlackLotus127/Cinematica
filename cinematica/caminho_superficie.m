@@ -1,4 +1,10 @@
 function [p,dp,d2p,normal,malha]=caminho_superficie(tipo,config,s)
+% PAPEL DESTE ARQUIVO: Calcula posicao, derivadas e normal local na superficie parametrizada.
+% SE O PROFESSOR PERGUNTAR: Cap. 2/3: em S(u,v), normal e proporcional a Su cross Sv; o
+% movimento percorre uma curva UV, nao toda a superficie.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % CAMINHO_SUPERFICIE Curva parametrica sobre uma superficie em {F}.
 % u(s),v(s) interpolam uvInicial/uvFinal. Angulos em radianos; medidas em m.
 % A orientacao do TCP continua sendo uma entrada independente da tarefa.

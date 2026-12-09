@@ -1,4 +1,11 @@
 function verificar_simulador_cadeias_abertas
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Direta/inversa e verificacoes dos modelos
+% sem pulso.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_SIMULADOR_CADEIAS_ABERTAS
 % Executa uma verificacao numerica basica dos cinco manipuladores antes da
 % apresentacao. Nao abre a interface; apenas confere planejadores e dados.

@@ -1,4 +1,10 @@
 function validar_entradas_cinematicas(c)
+% PAPEL DESTE ARQUIVO: Rejeita formatos, dimensoes e limites invalidos antes da FK/IK.
+% SE O PROFESSOR PERGUNTAR: Validacao de entrada nao prova alcance: a solucao precisa passar
+% pela direta, inversa e verificacao dos limites.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VALIDAR_ENTRADAS_CINEMATICAS Rejeita dados invalidos antes da FK/IK.
 if isfield(c,'caminho') && startsWith(char(c.caminho),'superficie_')
     sup=struct;if isfield(c,'superficie'),sup=c.superficie;end

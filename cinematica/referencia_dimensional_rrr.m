@@ -1,4 +1,10 @@
 function referencia=referencia_dimensional_rrr()
+% PAPEL DESTE ARQUIVO: Guarda escala dimensional e fontes oficiais de consulta do RRR.
+% SE O PROFESSOR PERGUNTAR: Usar comprimentos UR5e nao transforma o modelo Z-Y-Y com pulso XYX
+% em replica industrial; a tabela DH aqui e metadado de referencia.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % REFERENCIA_DIMENSIONAL_RRR Escala verificada na descricao oficial UR5e.
 % Nao reproduz o UR5e: offsets, eixos do pulso e limites seguem o modelo
 % didatico. Nao atribui massas/inercia ou limites industriais nao validados.

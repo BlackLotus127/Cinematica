@@ -1,4 +1,10 @@
 function modelo=modelo_simbolico_cadeia_aberta(tipo)
+% PAPEL DESTE ARQUIVO: Fornece expressoes nominais em texto para consulta na interface.
+% SE O PROFESSOR PERGUNTAR: As formulas sem offsets sao material didatico; nao substituem a
+% direta e o Jacobiano completos com excentricidades.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % MODELO_SIMBOLICO_CADEIA_ABERTA Expressoes didaticas exportaveis.
 % Nao exige Symbolic Math Toolbox: as expressoes sao textos que podem ser
 % colocados no relatorio. O Jacobiano numerico do app continua sendo a

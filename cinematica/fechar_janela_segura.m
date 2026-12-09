@@ -1,4 +1,9 @@
 function fechar_janela_segura(fig)
+% PAPEL DESTE ARQUIVO: Fecha janelas e limpa recursos associados.
+% SE O PROFESSOR PERGUNTAR: E suporte de interface, sem modelo cinematico.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % FECHAR_JANELA_SEGURA Fecha somente uma figura, sem inspecionar suas primitivas.
 % DeleteFcn do app continua ativo para encerrar seus proprios timers.
 if ~objeto_grafico_ativo(fig) || ~isgraphics(fig,'figure'),return,end

@@ -1,4 +1,10 @@
 function out=planejar_manipuladores_6gl(cfg)
+% PAPEL DESTE ARQUIVO: Planeja as cadeias abertas com pulso de 4/6 GL.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: recuar a ferramenta p_c=p_TCP-R*d e resolver Rrel=R03
+% transposta*Rd. ikBase e ikPulso separam posicao e orientacao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % TEORIA - Cap. 2: desacoplamento de posicao e orientacao com
 % pulso ideal cujos eixos rotativos se interceptam no centro do pulso.
 % p_centro=p_TCP-R_TCP*d; primeiro resolve-se o braco, depois

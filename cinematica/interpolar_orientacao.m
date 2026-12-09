@@ -1,4 +1,10 @@
 function [R,omegaS,alphaSS]=interpolar_orientacao(Ri,Rf,s,modo)
+% PAPEL DESTE ARQUIVO: Interpola matrizes de rotacao ou angulos Euler explicitamente.
+% SE O PROFESSOR PERGUNTAR: SO(3) representa rotacoes rigidas. O modo de rotacao minima evita a
+% volta longa em +/-pi; o modo Euler preserva voltas explicitamente pedidas.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % INTERPOLAR_ORIENTACAO Geodesica SO(3); omegaS em {0} por unidade de s.
 % Velocidade angular = omegaS*sd; aceleracao angular = omegaS*sdd.
 if nargin<4,modo='rotacao_minima';end

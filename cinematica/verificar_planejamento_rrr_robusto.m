@@ -1,4 +1,11 @@
 function verificar_planejamento_rrr_robusto
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Ramos, limites, refinamento e
+% continuidade no planejamento RRR.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_PLANEJAMENTO_RRR_ROBUSTO Testa a camada usada pelo botao SIMULAR.
 c=base();c.ombro='direito';c.cotovelo='acima';
 a=planejar_rrr_robusto(c);

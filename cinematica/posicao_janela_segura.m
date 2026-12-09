@@ -1,4 +1,10 @@
 function posicao=posicao_janela_segura(tamanho,area)
+% PAPEL DESTE ARQUIVO: Le monitor e limita o tamanho da janela em pixels.
+% SE O PROFESSOR PERGUNTAR: Resolucao de tela e geometria do robo sao grandezas diferentes; esta
+% funcao afeta apenas a interface.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % POSICAO_JANELA_SEGURA Limita e centraliza uma janela em pixels.
 % Area opcional [x y largura altura] permite testes sem criar janelas.
 % Preserva a origem do monitor, inclusive coordenadas negativas.

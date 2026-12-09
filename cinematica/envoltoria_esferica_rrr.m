@@ -1,4 +1,10 @@
 function casca=envoltoria_esferica_rrr(cfg,Rpulso)
+% PAPEL DESTE ARQUIVO: Fornece casca esferica somente quando o modelo nominal permite.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: alcance interno/externo do 2R; offsets laterais e limites
+% parciais impedem generalizar a esfera.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % ENVOLTORIA_ESFERICA_RRR Casca exata do corte posicional nominal, se valida.
 % Com pulso fixo, a extensao terminal integra o vetor distal. Uma componente
 % lateral y ou limites parciais impedem afirmar que o volume e esferico.

@@ -1,4 +1,10 @@
 function R=referencial_ferramenta(tangente,normal,anterior)
+% PAPEL DESTE ARQUIVO: Forma uma base ortonormal a partir de normal e tangente.
+% SE O PROFESSOR PERGUNTAR: Cap. 2/3: matriz de rotacao propria. Aqui o eixo axial e X; a
+% Stewart remapeia para Z. Os produtos vetoriais preservam a orientacao destrogira.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % TEORIA - base ortonormal e matriz de rotacao (Cap. 2), associadas
 % a tangente diferencial (Cap. 3). Aplica a orientacao normal/tangente
 % exigida no plano v2, p. 3; nao e o triedro de Frenet por curvatura.

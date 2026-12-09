@@ -1,4 +1,11 @@
 function verificar_superficies
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Posicao, derivadas e normais das
+% superficies contra referencias matematicas.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_SUPERFICIES Geometria, derivadas, normais e integracao sem GUI.
 tipos={'esfera','calota','elipsoide','toroide','livre'};
 c=struct('centro',[.3;.02;.01],'raios',[.06;.02;.04],...

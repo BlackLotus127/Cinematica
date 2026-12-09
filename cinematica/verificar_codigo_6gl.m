@@ -1,4 +1,11 @@
 function verificar_codigo_6gl
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Analise estatica do subconjunto com
+% pulso; nao executa equacoes nem interface.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_CODIGO_6GL - executa Code Analyzer no pacote de 4/6 GL.
 arquivos={'simulador_6gl.m','planejar_manipuladores_6gl.m','caminho_plano.m','verificar_simulador_6gl.m','verificar_codigo_6gl.m'};
 raiz=fileparts(mfilename('fullpath'));teve=false;

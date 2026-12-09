@@ -1,4 +1,10 @@
 function painel=painel_assistencia(pai,propor,restaurar)
+% PAPEL DESTE ARQUIVO: Le opcoes de proposta e ajuste de tempo.
+% SE O PROFESSOR PERGUNTAR: E um painel de parametros; propor_trajetoria e
+% retemporizar_trajetoria executam os procedimentos.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % PAINEL_ASSISTENCIA Criacao sob demanda; calculo nao depende de controles.
 opcoes=struct('ativo',true,'velocidadeMax',[],'aceleracaoMax',[],'condReferencia',100,'interpolacaoOrientacao','rotacao_minima');
 modoAtual='ambos';auto=[];v=[];a=[];cond=[];modo=[];orientacao=[];texto=[];host=[];pronto=false;

@@ -1,4 +1,10 @@
 function out=planejar_cadeia_aberta_plano(cfg)
+% PAPEL DESTE ARQUIVO: Planeja PPP, cilindrico, esferico e SCARA de 3 GL.
+% SE O PROFESSOR PERGUNTAR: Direta por transformacoes; inversa cartesiana/polar/esferica e lei
+% dos cossenos. Localize matrizesModelo, ikModelo e refinarTCP.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % TEORIA (materiais da disciplina, Cap. 2: analise de posicao):
 % Coordenadas homogeneas e composicao de movimentos rigidos em cadeia aberta.
 % PPP: tres translacoes ortogonais; RPP: coordenadas cilindricas;

@@ -1,4 +1,10 @@
 function f=app_cadeias_abertas_com_pulso(modoInicial,mostrarJanela)
+% PAPEL DESTE ARQUIVO: Le entradas, escolhe o planejador e mostra animacao, erros e matrizes.
+% SE O PROFESSOR PERGUNTAR: A interface nao resolve tudo aqui: procure
+% planejar_cadeia_aberta_plano, planejar_antropomorfico_plano e planejar_manipuladores_6gl.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % APP_CADEIAS_ABERTAS_COM_PULSO - interface completa para 3, 4 e 6 GL.
 % O RRR usa seu planejador especializado; PPP, RPP, RRP e SCARA usam o
 % planejador comum, preservando plano {F}, celula {W} e os graficos.

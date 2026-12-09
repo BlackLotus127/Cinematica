@@ -1,4 +1,10 @@
 function [p,pts]=fk_cadeia_aberta(tipo,q,l,eTCP)
+% PAPEL DESTE ARQUIVO: Calcula a direta e pontos de desenho de PPP, RPP, RRP e SCARA.
+% SE O PROFESSOR PERGUNTAR: Cap. 2: produto de transformacoes homogeneas elementares; eTCP e
+% deslocamento no referencial terminal. Nao e uma tabela DH automatica.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % FK_CADEIA_ABERTA - ponta/TCP e pontos de desenho dos quatro modelos
 % nao antropomorficos. Vetor eTCP e expresso no ultimo referencial.
 if nargin<4,eTCP=[0;0;0];end

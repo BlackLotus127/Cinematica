@@ -1,4 +1,10 @@
 function ref=referencias_bancada(tipo)
+% PAPEL DESTE ARQUIVO: Define valores iniciais didaticos por arquitetura e suas fontes.
+% SE O PROFESSOR PERGUNTAR: Valores de bancada sao hipoteses de demonstracao; nao devem ser
+% apresentados como medidas certificadas de um fabricante.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % REFERENCIAS_BANCADA Escalas identificadas; nao replica um modelo industrial.
 % q prismatica e deslocamento assinado em relacao ao zero de montagem.
 ref.lPulso=.04;ref.lEfetuador=.06;

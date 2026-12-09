@@ -1,4 +1,11 @@
 function verificar_referencial_ferramenta
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Ortonormalidade, normal/tangente, mudanca
+% de base e orientacoes inviaveis.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % Verifica geometria, equivariancia e erros, sem interface.
 t=[1;2;0];n=[0;0;1];R=referencial_ferramenta(t,n);
 assert(norm(R.'*R-eye(3),'fro')<1e-12 && abs(det(R)-1)<1e-12);

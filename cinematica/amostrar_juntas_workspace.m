@@ -1,4 +1,10 @@
 function Q=amostrar_juntas_workspace(qmin,qmax,quantidade)
+% PAPEL DESTE ARQUIVO: Distribui amostras entre limites para estimar o workspace.
+% SE O PROFESSOR PERGUNTAR: Amostragem deterministica de baixa discrepancia nao prova a
+% fronteira exata.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % AMOSTRAR_JUNTAS_WORKSPACE Amostragem deterministica sem toolbox ou RNG.
 % Sequencias de baixa discrepancia distribuem o interior sem os raios de
 % uma grade angular regular. Inclui limites e pontos medios explicitamente.

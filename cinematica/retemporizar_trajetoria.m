@@ -1,4 +1,10 @@
 function [out,info]=retemporizar_trajetoria(out,op)
+% PAPEL DESTE ARQUIVO: Dilata o tempo mantendo caminho e configuracoes articulares.
+% SE O PROFESSOR PERGUNTAR: Cap. 5: para fator k, velocidades dividem por k e aceleracoes por
+% k^2. A mudanca de tempo nao remove uma singularidade geometrica.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % RETEMPORIZAR_TRAJETORIA Dilatacao uniforme; preserva geometria e juntas.
 % Limites opcionais sao fornecidos pelo usuario, nao inferidos de fabricante.
 if nargin<2,op=struct;end

@@ -1,4 +1,11 @@
 function verificar_simulador_6gl
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Direta/inversa, orientacao, comprimentos
+% e continuidade dos cinco modelos com pulso.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_SIMULADOR_6GL - auditoria numérica do pacote 4/6 GL.
 conferirExemploRRRDimensionado();
 conferirContinuidadeRRR();

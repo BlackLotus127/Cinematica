@@ -1,4 +1,10 @@
 function [p,dp,d2p,normal]=caminho_plano(tipo,pInicial,pf,c,s,pontos,superficie)
+% PAPEL DESTE ARQUIVO: Calcula p(s), dp/ds e d2p/ds2 da curva em {F}.
+% SE O PROFESSOR PERGUNTAR: Cap. 5: separar caminho geometrico do perfil temporal; v=(dp/ds)*sd
+% e a=(d2p/ds2)*sd^2+(dp/ds)*sdd.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % CAMINHO_PLANO Geometrias 2D expressas no plano local {F}.
 % 'reta_parabola_reta' e um caminho GEOMETRICO composto, nao o perfil LSPB.
 % s varia de 0 a 1. dp e d2p sao derivadas em relacao a s; o perfil

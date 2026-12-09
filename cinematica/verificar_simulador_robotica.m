@@ -1,4 +1,11 @@
 function verificar_simulador_robotica
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Entrada unica para suites numericas de
+% superficies, cadeias abertas e Stewart.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_SIMULADOR_ROBOTICA - valida todos os robos do pacote unificado.
 % Executa as verificacoes numericas da familia aberta e da Stewart 6-UPS.
 

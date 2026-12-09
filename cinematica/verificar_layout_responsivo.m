@@ -1,4 +1,11 @@
 function verificar_layout_responsivo(incluirTesteGrafico)
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Verificacoes de layout e recursos de
+% interface; nao valida geometria do robo.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_LAYOUT_RESPONSIVO Padrao sem criar janelas ou timers.
 % true testa somente uma figura minima oculta; nao abre os aplicativos.
 if nargin<1,incluirTesteGrafico=false;end

@@ -1,4 +1,11 @@
 function verificar_stewart
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Fechamento de pernas, direta/inversa,
+% offsets, normal/tangente e dominio geometrico.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_STEWART - verificacao numerica basica da plataforma 6-UPS.
 % Nao abre a interface. Confere geometria, IK, Jacobiano e limites do
 % exemplo padrao usado por app_stewart.

@@ -1,4 +1,10 @@
 function painel=painel_superficie(pai,centroInicial,aoAtivar)
+% PAPEL DESTE ARQUIVO: Le parametros UV, raios e expressoes da superficie.
+% SE O PROFESSOR PERGUNTAR: A parametrizacao e avaliada em caminho_superficie; o painel somente
+% organiza entradas.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % PAINEL_SUPERFICIE Campos compartilhados, criados ao abrir a aba.
 % Ler/aplicar parametros nao exige criar controles de uma aba ainda oculta.
 if nargin<2,centroInicial=[.30;0;0];end

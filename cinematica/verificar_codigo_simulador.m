@@ -1,4 +1,11 @@
 function verificar_codigo_simulador
+% PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Analise estatica MATLAB dos arquivos
+% listados; complementar aos testes numericos.
+% SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
+% as trajetorias nem colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % VERIFICAR_CODIGO_SIMULADOR
 % Executa o analisador do MATLAB nos arquivos do pacote limpo. Se houver
 % qualquer apontamento, informa arquivo, linha, coluna, ID e mensagem.

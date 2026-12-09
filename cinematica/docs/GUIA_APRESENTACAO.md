@@ -27,6 +27,43 @@ orientação espacial arbitrária. Para Stewart, explique a diferença: a invers
 calcula comprimentos das pernas a partir da pose; a direta recupera a pose a
 partir desses comprimentos e de uma estimativa inicial.
 
+## Como se localizar quando o professor perguntar
+
+No MATLAB, abra o arquivo indicado na tabela abaixo e use **Ctrl+F** para
+`SE O PROFESSOR PERGUNTAR` ou `TEORIA`. Todos os 58 arquivos `.m` possuem
+um cabeçalho que explica seu papel; os blocos matemáticos principais também
+explicam as equações junto às contas. Nos arquivos de cores, janelas e leitura,
+o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
+
+| Pergunta | Arquivo/função a mostrar |
+|---|---|
+| “Onde está a direta deste robô?” | `planejar_cadeia_aberta_plano`: `matrizesModelo`; RRR: `planejar_antropomorfico_plano`: `direta`. |
+| “Como encontrou os ângulos?” | `ikModelo`/`resolverModelo`; RRR: `sementesAnaliticas`/`ikNumerica`. |
+| “Como tratou os vários ramos?” | `selecionarContinua` e `ikBase` em `planejar_manipuladores_6gl`; `ikNumerica` no RRR 3 GL. |
+| “Como a ferramenta segue a superfície?” | `referencial_ferramenta`; na Stewart, `rotacao_superficie` em `funcoes_stewart`. |
+| “De onde vêm as velocidades?” | Jacobianos nos planejadores; `jacobiano_stewart` para as pernas; `pose_caminho` para a orientação desejada. |
+| “Como calcula o espaço de trabalho?” | `superficies_workspace`/amostragem; Stewart: `dominio_workspace` em `funcoes_stewart`. |
+| “Como sabe se a inversa acertou?” | Comparar a pose da direta com a pedida, conferir os erros e `resumo_validacao`. |
+| “Isso é dinâmica ou controle?” | Não nesta entrega. Perfil temporal e Jacobiano descrevem movimento; não calculam forças ou torques. |
+
+Para consultar no Command Window, por exemplo: `help funcoes_stewart`.
+Os comentários são uma orientação de leitura, não substituem estudar a dedução.
+O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com offsets.
+
+### O que foi retirado e o que permanece
+
+Dinâmica e integração não fazem parte da árvore ativa. Os dois resultados antigos
+`RRR.mat` e `ErroRRR.mat` foram transferidos para `docs/historico/dados/`, pois
+nenhuma rotina ativa os carrega por nome. São dados históricos, não resultados
+certificados da versão atual. Recalcule antes de usá-los em apresentação.
+
+Os testes `verificar_*` permanecem porque detectam regressões. As funções de
+janelas, gráficos, validação e leitura permanecem porque são chamadas pelo programa.
+`app_cadeias_abertas`, `app_antropomorfico`, `simulador_6gl` e
+`app_robotica_integrada` são atalhos de compatibilidade, sem outro modelo de cálculo.
+Para uso normal, basta executar **`app_robotica_cinematica`**; não é necessário
+abrir ou executar manualmente todos esses arquivos.
+
 ## 2. Respostas rápidas e onde mostrar no código
 
 | Pergunta do professor | Resposta e ponto de consulta |

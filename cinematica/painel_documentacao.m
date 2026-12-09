@@ -1,4 +1,9 @@
 function painel=painel_documentacao(destino,conteudo)
+% PAPEL DESTE ARQUIVO: Apresenta explicacoes dentro da interface.
+% SE O PROFESSOR PERGUNTAR: E exibicao de texto; nao deriva equacoes nem certifica resultados.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % PAINEL_DOCUMENTACAO Leitura por secoes usando somente componentes MATLAB.
 % Criacao: painel=painel_documentacao(aba,'Equacoes').
 % Atualizacao: painel_documentacao(painel,linhas). Preserva a secao selecionada.

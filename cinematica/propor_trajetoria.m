@@ -1,4 +1,10 @@
 function proposta=propor_trajetoria(cfg,avaliar,modo,continuar)
+% PAPEL DESTE ARQUIVO: Busca uma alternativa de percurso/orientacao com verificacao limitada.
+% SE O PROFESSOR PERGUNTAR: A proposta precisa ser avaliada e identificada como alternativa; nao
+% e prova de solucao global nem autoriza relaxar limites.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % PROPOR_TRAJETORIA Busca limitada; nao altera cfg, nao relaxa limites.
 % avaliar e funcao pura: configura -> saida com indices de rejeicao.
 if nargin<3,modo='caminho';end

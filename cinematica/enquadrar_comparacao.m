@@ -1,4 +1,10 @@
 function enquadrar_comparacao(ax,desejada,realizada)
+% PAPEL DESTE ARQUIVO: Escolhe limites de camera para comparar trajetorias.
+% SE O PROFESSOR PERGUNTAR: O enquadramento nao desloca os pontos nem altera os erros
+% calculados.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % ENQUADRAR_COMPARACAO Escala metrica comum, inclusive em retas e pontos.
 % Limites cubicos evitam um eixo quase nulo esmagar a vista 3D.
 P=[desejada realizada];P=P(:,all(isfinite(P),1));

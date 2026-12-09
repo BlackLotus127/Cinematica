@@ -1,4 +1,10 @@
 function aplicar_tema_escuro(fig)
+% PAPEL DESTE ARQUIVO: Ajusta cores dos controles e graficos.
+% SE O PROFESSOR PERGUNTAR: E somente apresentacao visual; nao altera juntas, pose nem
+% resultados.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % APLICAR_TEMA_ESCURO Explicita o tema sem depender do tema do MATLAB/SO.
 % Preserva cores funcionais dos botoes e cores explicitas dos graficos.
 objetos=findall(fig);

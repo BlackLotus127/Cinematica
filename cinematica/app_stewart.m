@@ -1,4 +1,11 @@
 function fig=app_stewart(mostrarJanela)
+% PAPEL DESTE ARQUIVO: Coordena geometria, planejamento, direta/inversa e desenho da Stewart.
+% SE O PROFESSOR PERGUNTAR: As pernas fecham s_i=p+R*P_i-B_i. A inversa fornece comprimentos; a
+% direta recupera a pose. Funcoes de calculo reutilizaveis estao em funcoes_stewart e
+% resolver_direta_stewart.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % APP_STEWART  Simulador independente para uma plataforma de Stewart 6-UPS.
 %
 % A pose informada e X_TCP=[x y z phi theta psi] (m, rad).  A plataforma

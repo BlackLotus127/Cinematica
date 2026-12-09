@@ -1,4 +1,10 @@
 function PW=poligono_plano_celula(TWF,pontosF,minimo,maximo)
+% PAPEL DESTE ARQUIVO: Recorta visualmente um poligono do plano pela celula W.
+% SE O PROFESSOR PERGUNTAR: Transformacoes rigidas levam F a W; o recorte e grafico, nao um
+% ajuste da trajetoria.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % POLIGONO_PLANO_CELULA Retangulo de contexto recortado pela celula W.
 % Recorta somente o desenho do plano; nao move a trajetoria nem a aprova.
 if size(pontosF,1)~=3 || isempty(pontosF) || any(~isfinite(pontosF(:)))

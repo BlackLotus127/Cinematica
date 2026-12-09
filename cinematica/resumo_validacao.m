@@ -1,4 +1,10 @@
 function resumo=resumo_validacao(out)
+% PAPEL DESTE ARQUIVO: Resume rejeicoes e alertas da trajetoria inteira.
+% SE O PROFESSOR PERGUNTAR: Distingue amostra invalida, fora da celula e singularidade; aprovado
+% nas amostras nao significa ausencia de colisao.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
 % RESUMO_VALIDACAO Avisos persistentes da tarefa inteira, nao so do quadro.
 problemas={};alertas={};
 if isfield(out,'indices_invalidos') && ~isempty(out.indices_invalidos)

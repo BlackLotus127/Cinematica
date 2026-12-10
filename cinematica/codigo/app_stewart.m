@@ -63,9 +63,9 @@ end
 % Cinco linhas compactas deixam o botao de espaco de trabalho visivel
 % mesmo quando a janela tem pouca altura ou DPI alto.
 ga=uigridlayout(actions,[7 2]); ga.RowHeight={32,32,32,32,32,32,'1x'};ga.RowSpacing=4;ga.Padding=[6 6 6 6]; ga.ColumnWidth={'1x','1x'};
-ui.btSim=uibutton(ga,'Text','SIMULAR','ButtonPushedFcn',@simular); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
+ui.btSim=uibutton(ga,'Tag','SimularStewart','Text','SIMULAR','ButtonPushedFcn',@simular); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
 b=uibutton(ga,'Text','Usar geometria padrão','ButtonPushedFcn',@valoresPadrao); b.Layout.Row=1; b.Layout.Column=2;
-ui.btParar=uibutton(ga,'Text','PARAR','ButtonPushedFcn',@pararAnimacao); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
+ui.btParar=uibutton(ga,'Tag','PausarStewart','Text','PARAR','ButtonPushedFcn',@pararAnimacao); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
 b=uibutton(ga,'Text','REINICIAR','ButtonPushedFcn',@reiniciar); b.Layout.Row=2; b.Layout.Column=2;
 b=uibutton(ga,'Text','Zoom +','ButtonPushedFcn',@(~,~)zoomCamera(0.8)); b.Layout.Row=3; b.Layout.Column=1;
 b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layout.Row=3; b.Layout.Column=2;
@@ -118,7 +118,7 @@ tabJ=uitab(subDados,'Title','Jacobianos');
 tabE=uitab(subDados,'Title','Equacoes');
 tabR=uitab(subDados,'Title','Resumo');
 tabH=uitab(subDados,'Title','Ajuda');
-ax3=criarEixo(tab3); ui.ax3=ax3;
+ax3=criarEixo(tab3);ax3.Tag='EixoStewart3D'; ui.ax3=ax3;
 axQ=criarEixo(tabQ); axDQ=criarEixo(tabDQ); axDDQ=criarEixo(tabDDQ);
 axV=criarEixo(tabV); axA=criarEixo(tabA);
 % Posicao e orientacao nao compartilham mais a mesma escala: metros e
@@ -374,7 +374,6 @@ end
         liberar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
         try
             encerrarAnimacao();
-            if ~mostrarEspacoTrabalho(),return,end
             d=lerEntradas();
             ui.status.Value='Calculando cinemática, Jacobianos e trajetória...'; drawnow;
             if ~janelaDisponivel(),return,end
@@ -765,19 +764,17 @@ end
         k=max(1,min(indiceAnim,numel(dados.t))); ax=ui.ax3;
         if ~enquadrar && ~isempty(cena) && isgraphics(cena.movel)
             d=dados.d;R=rotZYX(dados.Xdir(4,k),dados.Xdir(5,k),dados.Xdir(6,k));
-            A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*d.P)),d.OW0);
-            movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*cena.circulo)),d.OW0);
-            centro=d.RW0*dados.Xdir(1:3,k)+d.OW0;tcp=centro+d.RW0*R*d.e;
+            geo=funcoes_stewart('cena',dados.Xdir(:,k),d);
+            A=geo.A;movel=geo.disco;centro=geo.centro;tcp=geo.tcp;
             atualizarTriade(cena.real,tcp,d.RW0*R,.07);
             Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
             atualizarTriade(cena.pedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
-            set(cena.discoMovel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
-            set(cena.movel,'XData',movel(1,:),'YData',movel(2,:),'ZData',movel(3,:));
+            set(cena.movel,'Vertices',movel.');
             set(cena.centro,'XData',centro(1),'YData',centro(2),'ZData',centro(3));
             set(cena.tcp,'XData',tcp(1),'YData',tcp(2),'ZData',tcp(3));
             set(cena.offset,'XData',[centro(1) tcp(1)],'YData',[centro(2) tcp(2)],'ZData',[centro(3) tcp(3)]);
             for i=1:6
-                B=cena.B(:,i);meio=B+.52*(A(:,i)-B);
+                B=geo.B(:,i);meio=geo.transicao(:,i);
                 set(cena.corpo(i),'XData',[B(1) meio(1)],'YData',[B(2) meio(2)],'ZData',[B(3) meio(3)]);
                 set(cena.haste(i),'XData',[meio(1) A(1,i)],'YData',[meio(2) A(2,i)],'ZData',[meio(3) A(3,i)]);
                 set(cena.junta(i),'XData',A(1,i),'YData',A(2,i),'ZData',A(3,i));
@@ -796,10 +793,10 @@ end
             vista=[azimute elevacaoCamera];
             limites={xlim(ax),ylim(ax),zlim(ax)};
         end
-        cla(ax); hold(ax,'on');
+        % Remove tambem patches/quivers com handles ocultos, evitando fantasmas.
+        delete(allchild(ax)); hold(ax,'on');
         d=dados.d; R=rotZYX(dados.Xdir(4,k),dados.Xdir(5,k),dados.Xdir(6,k));
-        B=bsxfun(@plus,d.RW0*d.B,d.OW0);
-        A=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*d.P)),d.OW0);
+        geo=funcoes_stewart('cena',dados.Xdir(:,k),d);B=geo.B;A=geo.A;
         % Plano de planejamento {F}, transformado para a célula {W}.
         % Ele torna visível onde Pi, Pf e a trajetória foram definidos.
         escalaPlano=abs(d.PfF-d.PiF)+.12;
@@ -823,23 +820,22 @@ end
         end
         ang=linspace(0,2*pi,73);
         base=bsxfun(@plus,d.RW0*[d.rb*cos(ang);d.rb*sin(ang);zeros(size(ang))],d.OW0);
-        movel=bsxfun(@plus,d.RW0*(bsxfun(@plus,dados.Xdir(1:3,k),R*[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))])),d.OW0);
+        movel=geo.disco;
         % Discos no plano fisico das ancoragens. O topo recebe a mesma
         % rotacao/translacao que A_i=p+R*P_i; nao e centrado no TCP.
-        patch(ax,base(1,:),base(2,:),base(3,:),[.42 .47 .54],...
-            'FaceAlpha',1,'EdgeColor','none','HandleVisibility','off');
-        hDiscoMovel=patch(ax,movel(1,:),movel(2,:),movel(3,:),[.14 .40 .63],...
-            'FaceAlpha',1,'EdgeColor','none','HandleVisibility','off');
-        plot3(ax,base(1,:),base(2,:),base(3,:),'Color',[.62 .68 .76], ...
-            'LineWidth',2.8,'DisplayName','Base fixa');
-        hMovel=plot3(ax,movel(1,:),movel(2,:),movel(3,:),'Color',[.08 .48 .98], ...
-            'LineWidth',3.6,'DisplayName','Plataforma movel');
+        patch(ax,'Vertices',base.','Faces',1:size(base,2),...
+            'FaceColor',[.42 .47 .54],'EdgeColor',[.62 .68 .76],...
+            'LineWidth',2,'DisplayName','Base fixa','Tag','DiscoFixoStewart');
+        % Um unico patch possui face E borda: nao existem dois topos.
+        hMovel=patch(ax,'Vertices',movel.','Faces',1:size(movel,2),...
+            'FaceColor',[.14 .40 .63],'EdgeColor',[.08 .48 .98],...
+            'LineWidth',2.5,'DisplayName','Plataforma movel','Tag','DiscoMovelStewart');
         centroMovelW=d.RW0*dados.Xdir(1:3,k)+d.OW0;
         hCentro=plot3(ax,centroMovelW(1),centroMovelW(2),centroMovelW(3),'o','MarkerSize',9, ...
             'MarkerFaceColor',[.08 .48 .98],'MarkerEdgeColor',[1 .55 .08],'DisplayName','Centro movel');
         hCorpo=gobjects(1,6);hHaste=gobjects(1,6);hJunta=gobjects(1,6);
         for i=1:6
-            meio=B(:,i)+.52*(A(:,i)-B(:,i));
+            meio=geo.transicao(:,i);
             hCorpo(i)=plot3(ax,[B(1,i) meio(1)],[B(2,i) meio(2)],[B(3,i) meio(3)], ...
                 'Color',[.28 .34 .44],'LineWidth',6.2);
             hHaste(i)=plot3(ax,[meio(1) A(1,i)],[meio(2) A(2,i)],[meio(3) A(3,i)], ...
@@ -894,9 +890,8 @@ end
         else
             xlim(ax,limites{1}); ylim(ax,limites{2}); zlim(ax,limites{3});
         end
-        cena=struct('real',hReal,'pedida',hPedida,'discoMovel',hDiscoMovel,'movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
-            'corpo',hCorpo,'haste',hHaste,'junta',hJunta,'B',B,...
-            'circulo',[d.rp*cos(ang);d.rp*sin(ang);zeros(size(ang))]);
+        cena=struct('real',hReal,'pedida',hPedida,'movel',hMovel,'centro',hCentro,'tcp',hTcp,'offset',hOffset,...
+            'corpo',hCorpo,'haste',hHaste,'junta',hJunta);
         desenhar2D(k);
     end
 

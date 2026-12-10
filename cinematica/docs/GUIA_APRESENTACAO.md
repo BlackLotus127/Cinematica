@@ -244,7 +244,7 @@ da lista angular, formando pernas com desvios azimutais alternados de
 −30° e +30° na pose neutra. As medidas são hipóteses de bancada, não
 cotas de fabricação fornecidas pelo professor.
 
-Os discos têm faces preenchidas, além do contorno. A base é fixa em
+Cada disco é um único objeto gráfico, com face preenchida e borda integradas. A base é fixa em
 `{0}` e o disco móvel é centrado em `p_plataforma`, com rotação R. Não se usa
 o TCP como centro quando há excentricidade. Cada perna liga `B_i` a
 `p_plataforma+R*P_i`, com as ancoragens na circunferência dos discos.
@@ -271,7 +271,8 @@ essa formulação não foi implementada nesta entrega restrita à cinemática.
 2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
    **Euler inicial / corte** define a orientação fixa desse corte. O domínio
    vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
-   Antes de cada simulação, o programa recalcula e mostra esse workspace.
+   A janela só é aberta pelo botão **Espaço de trabalho**; **SIMULAR** executa
+   a trajetória sem abrir outra janela.
 3. Escolha **Manual: Euler** para manter o comportamento anterior ou
    **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
    Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
@@ -280,6 +281,13 @@ essa formulação não foi implementada nesta entrega restrita à cinemática.
    móveis abaixo da base ou saltos de orientação são rejeitadas. Singularidades
    continuam sinalizadas; o workspace é aproximado e não certifica colisões.
 5. Confira comparação, erro, cursos e condicionamento antes de apresentar.
+
+Ao redesenhar, todos os artistas do eixo são removidos, inclusive os ocultos,
+para não deixar discos de simulações anteriores. O corpo visual de cada atuador
+tem comprimento fixo de 55% de `(L0+qmin)`; a haste completa o comprimento
+até a ancoragem superior. Essa proporção é didática, não uma dimensão de fabricante.
+Disco, ancoragens e pernas usam a mesma pose em cada quadro.
+`verificar_stewart(true)` acrescenta um teste gráfico oculto de simulações repetidas.
 
 A animação usa a pose recuperada pela cinemática direta. A tríade curta
 mostra a pose recuperada e a longa a desejada; X vermelho, Y verde, Z azul.

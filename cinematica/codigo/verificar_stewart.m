@@ -1,4 +1,4 @@
-function verificar_stewart
+function verificar_stewart(incluirTesteGrafico)
 % PAPEL DESTE ARQUIVO: Verificacao de desenvolvimento: Fechamento de pernas, direta/inversa,
 % offsets, normal/tangente e dominio geometrico.
 % SE O PROFESSOR PERGUNTAR: Testes verificam casos especificos; passar neles nao certifica todas
@@ -10,6 +10,9 @@ function verificar_stewart
 % Nao abre a interface. Confere geometria, IK, Jacobiano e limites do
 % exemplo padrao usado por app_stewart.
 
+% true acrescenta regressao grafica com uma unica janela oculta.
+if nargin<1,incluirTesteGrafico=false;end
+validateattributes(incluirTesteGrafico,{'logical'},{'scalar'});
 [B,P]=geometriaPadrao(.40,.24,deg2rad(20),deg2rad(10));
 par=struct('B',B,'P',P,'L0',zeros(6,1));
 X=[-.08;-.064;.416;0;0;0];
@@ -42,6 +45,8 @@ for s=linspace(0,1,31)
     assert(ok && all(isfinite(qtraj)),...
         'A reta padrão possui uma amostra fora dos limites dos atuadores.');
 end
+conferirCenaRigida(par);
+if incluirTesteGrafico,conferirRedesenhoSemRastro();end
 conferirTarefaSuperficie(par);
 conferirDominioGeometrico(par);
 conferirOrientacaoEspecial();
@@ -233,4 +238,42 @@ for x=linspace(-.5,.5,7)
     end
 end
 fprintf('[OK] Stewart: dominio do workspace independente da trajetoria.\n');
+end
+
+function conferirCenaRigida(par)
+d=par;d.rp=.24;d.qmin=.28*ones(6,1);d.e=[.01;-.005;.02];
+d.RW0=funcoes_stewart('rotacao',.1,-.2,.3);d.OW0=[.2;-.1;.05];
+for u=linspace(0,1,31)
+    X=[-.08+.10*u;-.064+.05*u;.416;.08*u;-.06*u;.10*u];
+    g=funcoes_stewart('cena',X,d);
+    assert(max(abs(vecnorm(g.disco-g.centro)-d.rp))<1e-12,...
+        'Disco deformado ou fora do centro da pose atual.');
+    assert(max(abs(vecnorm(g.A-g.centro)-d.rp))<1e-12,...
+        'Ancoragens nao acompanham o mesmo disco.');
+    assert(max(abs(vecnorm(g.transicao-g.B)-.55*.28))<1e-12,...
+        'Corpo fixo do atuador mudou de comprimento.');
+    assert(max(abs(vecnorm(g.transicao-g.B)+vecnorm(g.A-g.transicao)-g.comprimentos))<1e-12,...
+        'Haste/cilindro nao formam a perna entre as ancoragens.');
+end
+fprintf('[OK] Stewart: disco e ancoragens rigidos; corpos fixos e hastes colineares.\n');
+end
+
+function conferirRedesenhoSemRastro()
+fig=app_stewart(false);limpar=onCleanup(@()fechar_janela_segura(fig));
+sim=findall(fig,'Tag','SimularStewart');pausa=findall(fig,'Tag','PausarStewart');
+ax=findall(fig,'Tag','EixoStewart3D');
+nomeWorkspace='Espaco de trabalho — Stewart 6-UPS';
+workspaceAntes=numel(findall(groot,'Name',nomeWorkspace));
+for tentativa=1:2
+    cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
+    cb=pausa.ButtonPushedFcn;cb(pausa,[]);
+    assert(isscalar(findall(ax,'Tag','DiscoMovelStewart')),...
+        'Simular novamente deixou mais de um disco movel.');
+    assert(isscalar(findall(ax,'Tag','DiscoFixoStewart')),...
+        'Redesenhar deixou mais de uma base fixa.');
+    assert(numel(findall(groot,'Name',nomeWorkspace))==workspaceAntes,...
+        'SIMULAR abriu uma janela de workspace sem ser solicitado.');
+end
+fechar_janela_segura(fig);
+fprintf('[OK] Stewart: simulacoes repetidas preservam um unico disco por plataforma.\n');
 end

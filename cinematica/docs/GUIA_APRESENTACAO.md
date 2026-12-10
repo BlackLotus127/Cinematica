@@ -59,9 +59,23 @@ certificados da versão atual. Recalcule antes de usá-los em apresentação.
 
 Os testes `verificar_*` permanecem porque detectam regressões. As funções de
 janelas, gráficos, validação e leitura permanecem porque são chamadas pelo programa.
-`app_cadeias_abertas`, `app_antropomorfico` e `simulador_6gl` são atalhos
-internos de compatibilidade. O arquivo `app_robotica_integrada.m` foi removido;
-a entrada principal é `app_robotica_cinematica.m`, na raiz do repositório.
+Os antigos atalhos `app_cadeias_abertas`, `app_antropomorfico` e
+`simulador_6gl` foram removidos: a central atual abre diretamente a interface.
+O verificador parcial `verificar_codigo_6gl` foi removido porque repetia parte
+ampliada por `verificar_codigo_simulador`. O diagnóstico consulta o inventário
+único desse verificador; não mantém mais uma lista independente.
+A entrada principal continua sendo `app_robotica_cinematica.m`, na raiz.
+Na revisão de dependências após essa limpeza, ficaram **52 módulos** em
+`codigo/`: **42 de aplicação/apoio** e **10 de verificação**, além da entrada
+principal na raiz. Foram consideradas chamadas e callbacks; menções em
+comentários ou listas de inventário não foram tratadas como uso funcional.
+Todos têm chamadas a partir da central ou das verificações, exceto
+`verificar_layout_responsivo`, que é um teste opcional indicado pelo diagnóstico.
+Os dez testes não são necessários para simplesmente abrir o programa, mas
+permanecem para conferir o funcionamento. Documentação e dados históricos em
+`docs/` são material de consulta, não dependências executáveis.
+A análise é estática; a execução nativa no MATLAB continua necessária.
+
 Para uso normal, basta executar **`app_robotica_cinematica`**; não é necessário
 abrir ou executar manualmente todos esses arquivos.
 

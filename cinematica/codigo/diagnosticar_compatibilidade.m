@@ -36,10 +36,8 @@ conferirPropriedades('matlab.ui.control.Label',{'WordWrap'});
 conferirPropriedades('matlab.ui.container.GridLayout',{'RowHeight','ColumnWidth','Padding'});
 fprintf('[OK] Componentes e propriedades essenciais disponiveis (sem abrir janelas).\n');
 
-arquivos={'catalogo_trajetorias.m','interpolar_orientacao.m','resumo_validacao.m','retemporizar_trajetoria.m','propor_trajetoria.m','painel_assistencia.m','caminho_superficie.m','painel_superficie.m','verificar_superficies.m','referencia_dimensional_rrr.m','diagnosticar_alcance_rrr.m','planejar_rrr_robusto.m','verificar_planejamento_rrr_robusto.m','referencias_bancada.m','enquadrar_comparacao.m','resolver_direta_stewart.m','pose_plataforma_stewart.m','poligono_plano_celula.m','superficies_workspace.m','corte_malha_workspace.m','visualizar_workspace.m','envoltoria_esferica_rrr.m','amostrar_juntas_workspace.m','painel_documentacao.m','aplicar_tema_escuro.m','area_rolavel_responsiva.m','fechar_janela_segura.m','objeto_grafico_ativo.m','registrar_erro_simulador.m','validar_entradas_cinematicas.m','posicao_janela_segura.m','app_simulador_robotica.m','app_cadeias_abertas.m', ...
-    'app_antropomorfico.m','app_cadeias_abertas_com_pulso.m','simulador_6gl.m','app_stewart.m','planejar_cadeia_aberta_plano.m', ...
-    'planejar_antropomorfico_plano.m','fk_cadeia_aberta.m', ...
-    'planejar_manipuladores_6gl.m','funcoes_stewart.m','verificar_regressoes.m','verificar_simulador_robotica.m'};
+% Reusa o inventario unico, sem duplicar listas que podem divergir.
+arquivos=verificar_codigo_simulador('listar');
 for k=1:numel(arquivos)
     if exist(fullfile(raiz,arquivos{k}),'file')~=2
         error('Arquivo obrigatorio ausente: %s.',arquivos{k});

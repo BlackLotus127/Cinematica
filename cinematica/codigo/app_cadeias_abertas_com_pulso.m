@@ -23,7 +23,7 @@ validateattributes(mostrarJanela,{'logical'},{'scalar'});
 inicioPreparacao=tic;
 f=[];
 try
-f=uifigure('Visible','off','Resize','on','Name','Simulador de cadeias abertas - 3, 4 e 6 GL','Position',posicao_janela_segura([1000 700]),...
+f=uifigure('Visible','off','Resize','on','Name','Simulador de cadeias abertas - 3, 4 e 6 GL','Position',posicao_janela_segura([1180 780]),...
     'Color',[.10 .11 .13]);
 
 % O grid e o SizeChangedFcn fazem o redimensionamento responsivo.
@@ -42,7 +42,7 @@ f.CloseRequestFcn=@fechar;f.DeleteFcn=@quandoExcluir;
 % sempre radianos depois da conversao centralizada em lerCfg.
 unidadeAngular='rad';
 % Cada janela encerra somente o seu timer em fechar().
-canvas=area_rolavel_responsiva(f,[900 600]);
+canvas=area_rolavel_responsiva(f,[1080 720]);
 g=uigridlayout(canvas,[1 2]);g.ColumnWidth={360,'1x'};g.Padding=[6 6 6 6];
 % Uma unica area lateral: em telas baixas, separar entradas e botoes em
 % dois paineis empilhados deixava os ultimos campos (como Cotovelo) fora
@@ -208,7 +208,7 @@ end
 uilabel(za,'Text','Ir para aba');
 % Seletor proprio: independe do menu de abas ocultas do MATLAB.
 uidropdown(za,'Items',{'Selecionar aba...','Animacao 3D','q - juntas','dq - juntas','ddq - juntas','Posicao ponto terminal','Vel. linear','Vel. angular','Acel. linear','Acel. angular','Euler','Comparacao','Pose','Singularidade','Animacao 2D','Perfil temporal / arranque','Pos. por junta/ponto terminal','Centros de massa','Vel. por junta/ponto terminal','Acel. por junta/ponto terminal','Vel. angular por elo','Acel. angular por elo','Matrizes','Jacobianos','Equacoes','Resumo da simulacao','Ajuda'},'Value','Selecionar aba...','ValueChangedFcn',@irParaAba);
-status=uitextarea(za,'Value','Pronto. Intervalos 100 geram 101 pontos.',...
+status=uitextarea(za,'Tag','StatusSimulacao','Value','Pronto. Intervalos 100 geram 101 pontos.',...
     'Editable','off','FontName','Arial','FontSize',11,'Tag','diagnostico_simulacao');
 status.Layout.Row=7;status.Layout.Column=[1 2];
 status.Tooltip='Role para ler o diagnostico completo; o texto pode ser selecionado e copiado.';
@@ -225,19 +225,33 @@ end
 
 % Barra principal compacta. Cada familia de grandezas tem subguias, o que
 % preserva todos os graficos sem transformar a faixa superior em uma lista.
-visual=uigridlayout(g,[3 1]);visual.RowHeight={34,0,'1x'};visual.Padding=[0 0 0 0];
+visual=uigridlayout(g,[4 1]);visual.RowHeight={34,62,0,'1x'};visual.Padding=[0 0 0 0];
 barraVisual=uigridlayout(visual,[1 4]);barraVisual.Padding=[0 0 0 0];
 barraVisual.ColumnWidth={190,'1x',0,0};
 uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
-    'Value','Configuracao e graficos','ValueChangedFcn',@mudarVisualizacao);
+    'Value','Configuracao e graficos','Tag','ModoVisualizacao','ValueChangedFcn',@mudarVisualizacao);
 selReferenciais=uidropdown(barraVisual,...
-    'Items',{'Referenciais: juntas do braco','Referenciais: base e fim do braco'},...
-    'ItemsData',{'completos','essenciais'},'Value','completos',...
-    'Tooltip','Mostra {0}, {1}, {2} e {3}, ou apenas {0} e {3}; nao altera a cinematica.',...
+    'Items',{'Referencial: ferramenta TCP','Referencial: base {0}','Referencial: elo {1}',...
+    'Referencial: elo {2}','Referencial: fim do braco {3}','Comparar TCP e desejado',...
+    'Todos os referenciais do robo','Ocultar referenciais'},...
+    'ItemsData',{'tcp','base','junta1','junta2','junta3','comparar','todos','nenhum'},'Value','tcp','Tag','SeletorReferencial',...
+    'Tooltip','Inspecione um referencial por vez. A selecao nao altera juntas nem calculos.',...
     'ValueChangedFcn',@mudarReferenciais);
+faixaLegenda=uigridlayout(visual,[2 5]);faixaLegenda.Layout.Row=2;
+faixaLegenda.Tag='LegendaReferenciais';
+faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x'};
+faixaLegenda.Padding=[6 0 6 0];faixaLegenda.RowSpacing=2;
+legEixos=gobjects(3,1);
+legEixos(1)=uilabel(faixaLegenda,'Text','→ X vermelho','FontColor',[1 .30 .30],'FontWeight','bold');
+legEixos(2)=uilabel(faixaLegenda,'Text','→ Y verde','FontColor',[.25 .90 .35],'FontWeight','bold');
+legEixos(3)=uilabel(faixaLegenda,'Text','→ Z azul','FontColor',[.35 .55 1],'FontWeight','bold');
+verJuntas=uicheckbox(faixaLegenda,'Text','Marcar juntas R/P','Tag','MostrarJuntas','Value',false,'ValueChangedFcn',@mudarReferenciais);
+verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',false,'ValueChangedFcn',@mudarReferenciais);
+lblReferencial=uilabel(faixaLegenda,'Text','TCP: eixos locais da ferramenta. R = rotacao (circulo); P = translacao (quadrado).',...
+    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 5];
 bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',@simular);
 bPausaFoco=uibutton(barraVisual,'Text','Pausar / continuar','Visible','off','ButtonPushedFcn',@parar);
-tabs=uitabgroup(visual);tabs.Layout.Row=3;A=cell(1,14);
+tabs=uitabgroup(visual);tabs.Layout.Row=4;A=cell(1,14);
 [tAnim,A{1}]=criarAbaEixo(tabs,'Animacao 3D');
 tJuntas=uitab(tabs,'Title','Juntas');subJuntas=criarGrupoSubabas(tJuntas);
 [tQ,A{2}]=criarAbaEixo(subJuntas,'Posicao q');
@@ -355,6 +369,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=painel_documentacao(tAjuda,'Ajuda
     'Foco nos graficos: recolhe as entradas sem apagar configuracoes; SIMULAR e Pausar/continuar ficam no topo. Escolha Configuracao e graficos para restaurar a lateral.',...
     'GUIAS DE GRAFICOS: a barra principal foi reduzida para Animacao 3D, Juntas, Ponto terminal, Analise, Elos e pontos e Dados e ajuda. Dentro de Juntas estao q/dq/ddq; dentro de Ponto terminal estao posicao, velocidades, aceleracoes e Euler.',...
     'SIMULAR recalcula tudo com os campos atuais. Salvar .mat guarda configuracao e ultimo resultado; Carregar .mat restaura campos compativeis.',...
+    'Referenciais: por padrao mostra apenas o TCP. Selecione base ou uma junta para inspecao; Comparar usa desejado tracejado. Marcar juntas e Plano/superficie sao opcionais. X vermelho, Y verde, Z azul.',...
     'Enquadrar/tela restaura a camera calculada; Abrir animacao 2D mostra a projecao XW-ZW; Espaco de trabalho abre 3D e projecoes XY, XZ e YZ. Em 3 GL ele mostra uma aproximacao amostrada do espaco posicional dentro dos limites. Em 4/6 GL ele mostra um corte translacional com o pulso fixo em q_p, pois o espaco completo possui 4 ou 6 dimensoes. Azul indica margem segura de Jacobiano, laranja proximidade de singularidade e vermelho configuracao singular.',...
     'Atalhos existem apenas no RRR e aplicam exemplos de excentricidade ou plano inclinado; confirme os valores e depois clique em SIMULAR.',...
     'Comparacao: amarelo tracejado e trajetoria desejada; magenta e ponto terminal realizado. Se nao coincidirem, a tarefa encontrou limite, IK inviavel ou saiu da celula.',...
@@ -389,6 +404,8 @@ for iControle=1:numel(controles)
 end
 mudarModoPlano([],[]);mudarRobo([],[]);mudarDominioTarefa([],[]);
 aplicar_tema_escuro(f);
+% A legenda tem cores semanticas; restaura-as depois do tema geral.
+legEixos(1).FontColor=[1 .30 .30];legEixos(2).FontColor=[.25 .90 .35];legEixos(3).FontColor=[.35 .55 1];
 f.SizeChangedFcn=@ajustarLayout;
 ajustarLayout();
 % Aguarda a primeira distribuicao dos grids antes de medir o conteudo.
@@ -1551,10 +1568,10 @@ function iniciarAnimacao(iniciarTimer)
         [~,~,~,~,malha]=caminho_superficie(out.cfg.caminho,out.cfg.superficie,0);
         planoW=out.TWF(1:3,1:3)*[malha.X(:).';malha.Y(:).';malha.Z(:).']+out.TWF(1:3,4);
         tam=size(malha.X);
-        surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
+        hPlano=surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
             'FaceColor',[.15 .55 .85],'FaceAlpha',.12,'EdgeAlpha',.15,'DisplayName','Superficie de tarefa');
     else
-        planoW=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
+        [planoW,hPlano]=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
     end
     hIdeal=plot3(a,out.P_desejada_W(1,:),out.P_desejada_W(2,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado em {W}');
     hReal=plot3(a,nan,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');
@@ -1566,16 +1583,16 @@ function iniciarAnimacao(iniciarTimer)
         'MarkerSize',10,'LineStyle','none','DisplayName','Base');
     tiposJuntas=tiposJuntasDoModelo(out.cfg.tipo);
     hRot=plot3(a,nan,nan,nan,'o','Color',[1 .56 .08],'MarkerFaceColor',[1 .56 .08],...
-        'MarkerSize',9,'LineStyle','none','DisplayName','Junta rotativa (R)');
+        'MarkerSize',6,'LineStyle','none','DisplayName','Junta rotativa (R)');
     hPris=plot3(a,nan,nan,nan,'s','Color',[.12 .82 .90],'MarkerFaceColor',[.12 .82 .90],...
-        'MarkerSize',9,'LineStyle','none','DisplayName','Junta prismatica (P)');
+        'MarkerSize',6,'LineStyle','none','DisplayName','Junta prismatica (P)');
     hTcp=plot3(a,nan,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
     temGeometriaPulso=isfield(out,'modoPulso') && out.modoPulso && out.cfg.lPulso+out.cfg.lEfetuador>eps;
     if temGeometriaPulso
         hPulsoSombra=gobjects(0);
-        hPulso=plot3(a,nan,nan,nan,'o-','Color',[.98 .55 .08],'LineWidth',3.0,'MarkerFaceColor',[1 .72 .20],'DisplayName','Pulso e extensao final');
+        hPulso=plot3(a,nan,nan,nan,'-','Color',[.98 .55 .08],'LineWidth',3.0,'MarkerFaceColor',[1 .72 .20],'DisplayName','Pulso e extensao final');
         hFlange=plot3(a,nan,nan,nan,'d','Color',[1 .80 .15],'MarkerFaceColor',[1 .80 .15],...
-            'MarkerSize',8,'LineStyle','none','DisplayName','Flange do pulso');
+            'MarkerSize',5,'LineStyle','none','DisplayName','Flange do pulso');
     else
         hPulso=gobjects(0);hPulsoSombra=gobjects(0);hFlange=gobjects(0);
     end
@@ -1583,11 +1600,17 @@ function iniciarAnimacao(iniciarTimer)
     % x/y/z, sem despejar muitos textos no centro da animacao.
     % O referencial inercial mostrado e apenas {0}; W e o sistema da sala
     % usado nos calculos e nos rotulos dos eixos, sem uma triade duplicada.
-    desenharReferencial3D(a,out.TW0,.06,'{0}',false);
+
     % A visibilidade dos referenciais e escolhida no seletor acima dos graficos.
     refsJuntas=criarReferenciaisJuntas3D(a);
-    visibilidadeReferenciais(refsJuntas,strcmp(selReferenciais.Value,'completos'));
-    legCena=legend(a,[hIdeal hReal hRob hTcp],{'Pedido (amarelo)','Realizado (magenta)','Braco (azul)','TCP (vermelho)'},'Location','northeast');legCena.AutoUpdate='off';legCena.FontSize=10;
+    visibilidadeReferenciais(refsJuntas,selReferenciais.Value,isfield(out,'R_desejada'));
+    % Proxies da legenda preservam a explicacao tambem ao exportar o eixo.
+    lx=plot3(a,nan,nan,nan,'->','Color',[1 .30 .30],'LineWidth',1.4);
+    ly=plot3(a,nan,nan,nan,'->','Color',[.25 .90 .35],'LineWidth',1.4);
+    lz=plot3(a,nan,nan,nan,'->','Color',[.35 .55 1],'LineWidth',1.4);
+    legCena=legend(a,[hIdeal hReal hRob hTcp lx ly lz],...
+        {'Pedido','Realizado','Braco','TCP','→ X local','→ Y local','→ Z local'},...
+        'Location','southoutside','NumColumns',4);legCena.AutoUpdate='off';legCena.FontSize=10;
     % A camera considera TCP, reta E TODAS as juntas em cada amostra. Isso
     % impede que um elo saia da tela mesmo quando a ponta estiver no plano.
     PJ=nan(3,3*numel(out.t));
@@ -1595,37 +1618,39 @@ function iniciarAnimacao(iniciarTimer)
         T1k=out.TW0*out.T01(:,:,kk);T02k=out.T01(:,:,kk)*out.T12(:,:,kk);T2k=out.TW0*T02k;T3k=out.TW0*out.T03(:,:,kk);i0=3*(kk-1);
         PJ(:,i0+(1:3))=[T1k(1:3,4),T2k(1:3,4),T3k(1:3,4)];
     end
-    vis=[out.P_desejada_W,out.P_TCP_W,out.TW0(1:3,4),PJ,planoW];
+    vis=[out.P_desejada_W,out.P_TCP_W,out.TW0(1:3,4),PJ];
     if isfield(out,'P_flange_W'),vis=[vis out.P_flange_W];end
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
     b=A{14};limparEixoAnimacao(b);hold(b,'on');grid(b,'on');axis(b,'equal');xlabel(b,'x_w [m]');ylabel(b,'z_w [m]');title(b,'Animacao 2D: projecao x_w-z_w');xlim(b,lim(1,:));ylim(b,lim(3,:));
     desenharSala2D(b,out.cfg.mundo.min,out.cfg.mundo.max);
-    if ~startsWith(char(out.cfg.caminho),'superficie_'),desenharPlano2D(b,planoW);end
+    hPlano2=gobjects(0);
+    if ~startsWith(char(out.cfg.caminho),'superficie_'),hPlano2=desenharPlano2D(b,planoW);end
     plot(b,out.P_desejada_W(1,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado');
-    hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'o-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
-    desenharReferencial2D(b,out.TW0,.06,'{0}',false);
+    hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
+
     % {F} tambem e omitido na projecao 2D para nao sobrepor {1}.
     refsJuntas2D=criarReferenciaisJuntas2D(b);
-    visibilidadeReferenciais(refsJuntas2D,strcmp(selReferenciais.Value,'completos'));
+    visibilidadeReferenciais(refsJuntas2D,selReferenciais.Value,isfield(out,'R_desejada'));
     % Itens somente para a legenda: na projecao xW-zW, y e perpendicular
     % a tela, mas sua cor continua identificada para manter a convencao.
-    plot(b,nan,nan,'-','Color',[.9 .15 .15],'LineWidth',1.5,'DisplayName','Eixo x (vermelho)');
-    plot(b,nan,nan,'-','Color',[.15 .75 .15],'LineWidth',1.5,'DisplayName','Eixo y (verde, perpendicular)');
-    plot(b,nan,nan,'-','Color',[.15 .25 .95],'LineWidth',1.5,'DisplayName','Eixo z (azul)');
-    legend(b,'Location','best');
+    plot(b,nan,nan,'-','Color',[1 .30 .30],'LineWidth',1.5,'DisplayName','Eixo x (vermelho)');
+    plot(b,nan,nan,'-','Color',[.25 .90 .35],'LineWidth',1.5,'DisplayName','Eixo y (verde)');
+    plot(b,nan,nan,'-','Color',[.35 .55 1],'LineWidth',1.5,'DisplayName','Eixo z (azul)');
+    legend(b,'Location','southoutside','NumColumns',3);
     % Todos os objetos que se movem existem uma unica vez e sao atualizados
     % no TimerFcn. Isto evita rastros apos PARAR ou REINICIAR.
     estado=struct('k',1,'hReal',hReal,'hRob',hRob,'hRobSombra',hRobSombra,'hBase',hBase,...
         'hRot',hRot,'hPris',hPris,'tiposJuntas',{tiposJuntas},'hTcp',hTcp,'hPulso',hPulso,...
         'hPulsoSombra',hPulsoSombra,'hFlange',hFlange,'temGeometriaPulso',temGeometriaPulso,...
         'hReal2',hReal2,'hRob2',hRob2,'hTcp2',hTcp2,'refsJuntas',refsJuntas,...
-        'refsJuntas2D',refsJuntas2D,'tr',nan(3,numel(out.t)),'lim',lim);
+        'hPlano',hPlano,'hPlano2',hPlano2,'refsJuntas2D',refsJuntas2D,'tr',nan(3,numel(out.t)),'lim',lim);
     % Desenha a primeira pose antes de iniciar o timer: a tela nunca fica vazia,
     % mesmo se o computador estiver lento para disparar o primeiro callback.
     % Trilha completa calculada uma vez; NaN impede ligar trechos reprovados.
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
+    mudarReferenciais([],[]);
     atualizarQuadro(1,token);
     if ~janelaDisponivel(),return,end
     estado.k=2;
@@ -1694,12 +1719,15 @@ function atualizarQuadro(k,token)
     Rd=TWtcp(1:3,1:3);
     if isfield(out,'R_desejada'),Rd=out.TW0(1:3,1:3)*out.R_desejada(:,:,k);end
     TWd=[Rd out.P_desejada_W(:,k);0 0 0 1];
-    atualizarReferencialJunta3D(estado.refsJuntas(4),TWtcp,.075,'TCP');
-    atualizarReferencialJunta3D(estado.refsJuntas(5),TWd,.095,'Desejado');
+    escalaRef=min(.07,max(.02,.12*max(estado.lim(:,2)-estado.lim(:,1))));
+    atualizarReferencialJunta3D(estado.refsJuntas(6),out.TW0,escalaRef,'Base {0}');
+    atualizarReferencialJunta2D(estado.refsJuntas2D(6),out.TW0,.75*escalaRef,'Base {0}');
+    atualizarReferencialJunta3D(estado.refsJuntas(4),TWtcp,escalaRef,'TCP');
+    atualizarReferencialJunta3D(estado.refsJuntas(5),TWd,1.2*escalaRef,'Desejado');
     if ~isfield(out,'R_desejada'),set([estado.refsJuntas(5).hx estado.refsJuntas(5).hy estado.refsJuntas(5).hz estado.refsJuntas(5).rotulo],'Visible','off');end
-    atualizarReferencialJunta2D(estado.refsJuntas2D(4),TWtcp,.055,'TCP');
-    atualizarReferencialJunta2D(estado.refsJuntas2D(5),TWd,.070,'Desejado');
-    if ~isfield(out,'R_desejada'),set([estado.refsJuntas2D(5).hx estado.refsJuntas2D(5).hz estado.refsJuntas2D(5).rotulo],'Visible','off');end
+    atualizarReferencialJunta2D(estado.refsJuntas2D(4),TWtcp,.75*escalaRef,'TCP');
+    atualizarReferencialJunta2D(estado.refsJuntas2D(5),TWd,.9*escalaRef,'Desejado');
+    if ~isfield(out,'R_desejada'),set([estado.refsJuntas2D(5).hx estado.refsJuntas2D(5).hy estado.refsJuntas2D(5).hz estado.refsJuntas2D(5).rotulo],'Visible','off');end
     % O ultimo ponto do braco e o centro do pulso. Flange e TCP sao
     % apresentados separadamente em laranja para nao parecerem elos R/P.
     ptsBraco=[out.TW0(1:3,4),TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];
@@ -1722,7 +1750,7 @@ function atualizarQuadro(k,token)
     if ~isempty(estado.hRobSombra) && isgraphics(estado.hRobSombra),set(estado.hRobSombra,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));end
     set(estado.hRob,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));
     set(estado.hBase,'XData',ptsBraco(1,1),'YData',ptsBraco(2,1),'ZData',ptsBraco(3,1));
-    pJuntas=[TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
+    pJuntas=pontosJuntasFisicas(out.cfg,out.TW0,TW01,TW02,TW03);ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
     set(estado.hRot,'XData',pJuntas(1,ehR),'YData',pJuntas(2,ehR),'ZData',pJuntas(3,ehR));
     set(estado.hPris,'XData',pJuntas(1,ehP),'YData',pJuntas(2,ehP),'ZData',pJuntas(3,ehP));
     set(estado.hTcp,'XData',TWtcp(1,4),'YData',TWtcp(2,4),'ZData',TWtcp(3,4));
@@ -1733,7 +1761,7 @@ function atualizarQuadro(k,token)
         set(estado.hPulso,'XData',pPulso(1,:),'YData',pPulso(2,:),'ZData',pPulso(3,:));
         set(estado.hFlange,'XData',pPulso(1,2),'YData',pPulso(2,2),'ZData',pPulso(3,2));
     end
-    atualizarReferencialJunta3D(estado.refsJuntas(1),TW01,.060,'{1}');atualizarReferencialJunta3D(estado.refsJuntas(2),TW02,.060,'{2}');atualizarReferencialJunta3D(estado.refsJuntas(3),TW03,.060,'{3}');
+    atualizarReferencialJunta3D(estado.refsJuntas(1),TW01,escalaRef,'{1}');atualizarReferencialJunta3D(estado.refsJuntas(2),TW02,escalaRef,'{2}');atualizarReferencialJunta3D(estado.refsJuntas(3),TW03,escalaRef,'{3}');
     atualizarTexto=(k==1 || k==numel(out.t) || any(out.indices_invalidos==k) || out.t(k)-estado.ultimoTexto>=.2);
     if atualizarTexto
         if isfield(out,'modoPulso') && out.modoPulso
@@ -1898,7 +1926,7 @@ function ajustarLayout(~,~)
     if numel(pJanela)~=4 || pJanela(3)<1 || pJanela(4)<1
         return
     end
-    w=max(900,pJanela(3)-20);
+    w=max(1080,pJanela(3)-20);
     % Mantem a barra utilizavel, sem roubar area demais da cena 3D em
     % monitores estreitos. O conteudo vertical fica acessivel por rolagem.
     % Campos compactos permitem uma lateral um pouco menor, devolvendo
@@ -1907,10 +1935,26 @@ function ajustarLayout(~,~)
     if modoFoco,g.ColumnWidth={0,'1x'};else,g.ColumnWidth={largura,'1x'};end
 end
 function mudarReferenciais(~,~)
+    descricoes=struct('tcp','TCP: origem na ponta e eixos locais da ferramenta.',...
+        'base','Base {0}: referencial fixo do robo; W identifica os eixos da sala.',...
+        'junta1','{1}: referencial ao fim do elo 1.',...
+        'junta2','{2}: referencial ao fim do elo 2.',...
+        'junta3','{3}: fim do braco / centro do pulso.',...
+        'comparar','TCP continuo; desejado tracejado. Coincidencia indica poses alinhadas.',...
+        'todos','Base, juntas e TCP. Para ler um frame, selecione-o individualmente.',...
+        'nenhum','Referenciais ocultos. Selecione um frame para inspecionar seus eixos.');
+    lblReferencial.Text=[descricoes.(selReferenciais.Value) '  R: circulo; P: quadrado.'];
     if isempty(estado),return,end
-    completos=strcmp(selReferenciais.Value,'completos');
-    visibilidadeReferenciais(estado.refsJuntas,completos);
-    visibilidadeReferenciais(estado.refsJuntas2D,completos);
+    temDesejada=isfield(out,'R_desejada');
+    visibilidadeReferenciais(estado.refsJuntas,selReferenciais.Value,temDesejada);
+    visibilidadeReferenciais(estado.refsJuntas2D,selReferenciais.Value,temDesejada);
+    if strcmp(selReferenciais.Value,'comparar') && ~temDesejada
+        lblReferencial.Text='Este modelo controla posicao; nao ha orientacao desejada independente. Mostrando TCP real.';
+    end
+    vis='off';if verJuntas.Value,vis='on';end
+    hs=[estado.hRot estado.hPris estado.hFlange];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    vis='off';if verPlano.Value,vis='on';end
+    hs=[estado.hPlano(:);estado.hPlano2(:)];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
 end
 function mudarVisualizacao(src,~)
     modoFoco=strcmp(src.Value,'Foco nos graficos');
@@ -1918,13 +1962,13 @@ function mudarVisualizacao(src,~)
         pIn.Visible='off';acoes.Visible='off';
         barraVisual.ColumnWidth={190,'1x',80,130};
         bSimFoco.Visible='on';bPausaFoco.Visible='on';
-        status.Parent=visual;status.Layout.Row=2;status.Layout.Column=1;
-        visual.RowHeight={34,48,'1x'};
+        status.Parent=visual;status.Layout.Row=3;status.Layout.Column=1;
+        visual.RowHeight={34,62,48,'1x'};
     else
         pIn.Visible='on';acoes.Visible='on';
         bSimFoco.Visible='off';bPausaFoco.Visible='off';
         status.Parent=za;status.Layout.Row=7;status.Layout.Column=[1 2];
-        visual.RowHeight={34,0,'1x'};
+        visual.RowHeight={34,62,0,'1x'};
         barraVisual.ColumnWidth={190,'1x',0,0};
     end
     ajustarLayout();
@@ -2186,39 +2230,32 @@ mn=mn(:);mx=mx(:);V=[mn(1) mn(2) mn(3);mx(1) mn(2) mn(3);mx(1) mx(2) mn(3);mn(1)
 for ii=1:size(E,1),p=V(E(ii,:),:);plot3(a,p(:,1),p(:,2),p(:,3),'Color',[.45 .45 .45],'LineStyle',':','HandleVisibility','off');end
 end
 
-function h=desenharReferencial3D(a,T,escala,nome,rotuloCompleto)
-% Triade x-y-z com identificacao do referencial. Retorna handles para que
-% as triades das juntas possam ser substituidas a cada amostra animada.
-if nargin<5,rotuloCompleto=true;end
-o=T(1:3,4);R=T(1:3,1:3);
-hx=quiver3(a,o(1),o(2),o(3),escala*R(1,1),escala*R(2,1),escala*R(3,1),'Color',[.9 .15 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
-hy=quiver3(a,o(1),o(2),o(3),escala*R(1,2),escala*R(2,2),escala*R(3,2),'Color',[.15 .75 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
-hz=quiver3(a,o(1),o(2),o(3),escala*R(1,3),escala*R(2,3),escala*R(3,3),'Color',[.15 .25 .95],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
-deslocamento=.32*escala*(R(:,1)+R(:,2)+R(:,3));ht=text(a,o(1)+deslocamento(1),o(2)+deslocamento(2),o(3)+deslocamento(3),nome,'FontWeight','bold','Color',[.98 .98 .98],'Interpreter','none','HandleVisibility','off');
-px=o+1.12*escala*R(:,1);py=o+1.12*escala*R(:,2);pz=o+1.12*escala*R(:,3);
-if rotuloCompleto
-    id=regexprep(nome,'[{}]','');id=strrep(id,'=','_');sufixo=['_' id];
-else
-    % Nas juntas, a identificacao x/y/z aparece uma unica vez na legenda.
-    % Retornamos somente as setas e o numero do referencial.
-    h=gobjects(4,1);h(1)=hx;h(2)=hy;h(3)=hz;h(4)=ht;
-    return
+function pontos=pontosJuntasFisicas(cfg,TW0,TW01,TW02,TW03)
+% Pontos de desenho, sem modificar a FK. Uma origem de frame de elo nao
+% precisa coincidir com o eixo da junta que o move. P marca o carro movel.
+pontos=[TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];
+switch cfg.tipo
+    case 'Antropomorfico RRR'
+        pontos=[TW0(1:3,4),TW01(1:3,4),TW02(1:3,4)];
+    case 'SCARA RRP'
+        coluna=TW0*[0;0;cfg.l(1);1];
+        pontos=[coluna(1:3),TW01(1:3,4),TW03(1:3,4)];
+    case 'Esferico RRP'
+        pontos=[TW01(1:3,4),TW01(1:3,4),TW03(1:3,4)];
 end
-tx=text(a,px(1),px(2),px(3),['x' sufixo],'Color',[1 .35 .35],'FontSize',8,'Interpreter','none','HandleVisibility','off');ty=text(a,py(1),py(2),py(3),['y' sufixo],'Color',[.35 1 .35],'FontSize',8,'Interpreter','none','HandleVisibility','off');tz=text(a,pz(1),pz(2),pz(3),['z' sufixo],'Color',[.35 .55 1],'FontSize',8,'Interpreter','none','HandleVisibility','off');
-h=gobjects(7,1);h(1)=hx;h(2)=hy;h(3)=hz;h(4)=ht;h(5)=tx;h(6)=ty;h(7)=tz;
 end
 
 function refs=criarReferenciaisJuntas3D(a)
 % Cria uma unica triade para cada junta. Os handles sao reaproveitados em
 % todos os quadros, em vez de gerar/deletar objetos no TimerFcn.
 modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));
-refs=repmat(modelo,1,5);
-for i=1:5
-    refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[.9 .15 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
-    refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.15 .75 .15],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
-    refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.15 .25 .95],'LineWidth',1.2,'MaxHeadSize',.55,'HandleVisibility','off');
+refs=repmat(modelo,1,6);
+for i=1:6
+    refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
+    refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
+    refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
     refs(i).rotulo=text(a,0,0,0,'','FontWeight','bold','FontSize',10,'Color',[1 1 1],...
-        'BackgroundColor',[.10 .10 .10],'EdgeColor',[.55 .55 .55],'Margin',2,...
+        'BackgroundColor','none','EdgeColor','none','Margin',1,...
         'Interpreter','none','HandleVisibility','off');
 end
 end
@@ -2229,18 +2266,32 @@ o=T(1:3,4);R=T(1:3,1:3);
 set(ref.hx,'XData',o(1),'YData',o(2),'ZData',o(3),'UData',escala*R(1,1),'VData',escala*R(2,1),'WData',escala*R(3,1));
 set(ref.hy,'XData',o(1),'YData',o(2),'ZData',o(3),'UData',escala*R(1,2),'VData',escala*R(2,2),'WData',escala*R(3,2));
 set(ref.hz,'XData',o(1),'YData',o(2),'ZData',o(3),'UData',escala*R(1,3),'VData',escala*R(2,3),'WData',escala*R(3,3));
-d=.32*escala*(R(:,1)+R(:,2)+R(:,3));set(ref.rotulo,'Position',(o+d).','String',nome);
+d=1.2*escala*R(:,3);set(ref.rotulo,'Position',(o+d).','String',nome);
 end
 
-function visibilidadeReferenciais(refs,completos)
-% Atualiza os mesmos handles em 2D e 3D, inclusive durante a animacao.
+function visibilidadeReferenciais(refs,modo,temDesejada)
+% A selecao muda apenas artistas graficos; matrizes da FK permanecem intactas.
+ativos=false(1,numel(refs));
+switch modo
+    case 'tcp',ativos(4)=true;
+    case 'base',ativos(6)=true;
+    case 'junta1',ativos(1)=true;
+    case 'junta2',ativos(2)=true;
+    case 'junta3',ativos(3)=true;
+    case 'comparar',ativos(4)=true;ativos(5)=temDesejada;
+    case 'todos',ativos([1 2 3 4 6])=true;
+end
 for j=1:numel(refs)
-    visivel='on';if j<3 && ~completos,visivel='off';end
+    vis='off';if ativos(j),vis='on';end
     nomes=fieldnames(refs(j));
     for k=1:numel(nomes)
         h=refs(j).(nomes{k});
-        if isgraphics(h),set(h,'Visible',visivel);end
+        if isgraphics(h),set(h,'Visible',vis);end
     end
+    if strcmp(modo,'todos'),set(refs(j).rotulo,'Visible','off');end
+    estilo='-';if j==5,estilo='--';end
+    hs=[refs(j).hx refs(j).hz];if isfield(refs(j),'hy'),hs=[hs refs(j).hy];end
+    set(hs,'LineStyle',estilo);
 end
 end
 
@@ -2249,31 +2300,19 @@ function desenharSala2D(a,mn,mx)
 mn=mn(:);mx=mx(:);plot(a,[mn(1) mx(1) mx(1) mn(1) mn(1)],[mn(3) mn(3) mx(3) mx(3) mn(3)],':','Color',[.45 .45 .45],'HandleVisibility','off');
 end
 
-function desenharPlano2D(a,PW)
-if size(PW,2)<3,return,end
-patch(a,PW(1,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
-P=[PW PW(:,1)];plot(a,P(1,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
-end
-
-function desenharReferencial2D(a,T,escala,nome,rotuloCompleto)
-% Mostra x e z de um referencial 3D na projecao x_W-z_W. O eixo y e
-% perpendicular a esta projecao e por isso nao aparece como seta 2D.
-if nargin<5,rotuloCompleto=true;end
-o=T(1:3,4);R=T(1:3,1:3);
-quiver(a,o(1),o(3),escala*R(1,1),escala*R(3,1),0,'Color',[.85 .15 .15],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
-quiver(a,o(1),o(3),escala*R(1,3),escala*R(3,3),0,'Color',[.15 .25 .9],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
-id=regexprep(nome,'[{}]','');id=strrep(id,'=','_');deslocamento=.32*escala*(R(:,1)+R(:,3));text(a,o(1)+deslocamento(1),o(3)+deslocamento(3),nome,'FontWeight','bold','Color',[.98 .98 .98],'Interpreter','none','HandleVisibility','off');
-if rotuloCompleto
-    px=o+1.12*escala*R(:,1);pz=o+1.12*escala*R(:,3);text(a,px(1),px(3),['x_' id],'Color',[1 .35 .35],'FontSize',8,'Interpreter','none','HandleVisibility','off');text(a,pz(1),pz(3),['z_' id],'Color',[.35 .55 1],'FontSize',8,'Interpreter','none','HandleVisibility','off');
-end
+function h=desenharPlano2D(a,PW)
+h=gobjects(0);if size(PW,2)<3,return,end
+h(1)=patch(a,PW(1,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
+P=[PW PW(:,1)];h(2)=plot(a,P(1,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 
 function refs=criarReferenciaisJuntas2D(a)
 % Versao x_W-z_W dos referenciais das juntas, tambem atualizada por handle.
-modelo=struct('hx',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,5);
-for i=1:5
-    refs(i).hx=quiver(a,0,0,0,0,0,'Color',[.85 .15 .15],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
-    refs(i).hz=quiver(a,0,0,0,0,0,'Color',[.15 .25 .9],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
+modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,6);
+for i=1:6
+    refs(i).hx=quiver(a,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
+    refs(i).hy=quiver(a,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
+    refs(i).hz=quiver(a,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
     refs(i).rotulo=text(a,0,0,'','FontWeight','bold','Color',[.98 .98 .98],'Interpreter','none','HandleVisibility','off');
 end
 end
@@ -2281,6 +2320,7 @@ end
 function atualizarReferencialJunta2D(ref,T,escala,nome)
 o=T(1:3,4);R=T(1:3,1:3);
 set(ref.hx,'XData',o(1),'YData',o(3),'UData',escala*R(1,1),'VData',escala*R(3,1));
+set(ref.hy,'XData',o(1),'YData',o(3),'UData',escala*R(1,2),'VData',escala*R(3,2));
 set(ref.hz,'XData',o(1),'YData',o(3),'UData',escala*R(1,3),'VData',escala*R(3,3));
 d=.32*escala*(R(:,1)+R(:,3));set(ref.rotulo,'Position',[o(1)+d(1),o(3)+d(3),0],'String',nome);
 end
@@ -2307,11 +2347,12 @@ for j=1:3
 end
 end
 
-function PW=desenharPlano(a,TWF,pontosF,minimo,maximo)
+function [PW,h]=desenharPlano(a,TWF,pontosF,minimo,maximo)
+h=gobjects(0);
 PW=poligono_plano_celula(TWF,pontosF,minimo,maximo);
 if size(PW,2)<3,return,end
-patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
-P=[PW PW(:,1)];plot3(a,P(1,:),P(2,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
+h(1)=patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
+P=[PW PW(:,1)];h(2)=plot3(a,P(1,:),P(2,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 
 function mostrarWorkspaceUnificado(cfg,qVisual)

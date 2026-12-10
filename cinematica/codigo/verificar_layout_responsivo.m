@@ -7,7 +7,7 @@ function verificar_layout_responsivo(incluirTesteGrafico)
 % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
 % demonstracao.
 % VERIFICAR_LAYOUT_RESPONSIVO Padrao sem criar janelas ou timers.
-% true testa somente uma figura minima oculta; nao abre os aplicativos.
+% true testa uma figura minima e a interface de cadeias abertas, ambas ocultas.
 if nargin<1,incluirTesteGrafico=false;end
 validateattributes(incluirTesteGrafico,{'logical'},{'scalar'});
 verificar_regressoes;
@@ -61,6 +61,39 @@ fechar_janela_segura(fig);
 assert(~isgraphics(fig),'A figura de teste permaneceu aberta.');
 fechar_janela_segura(fig);
 fprintf('[OK] Figura minima com eixos: fechamento e repeticao seguros.\n');
+
+% Exercita os controles reais da simulacao em varios tamanhos, sem simular.
+app=app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)',false);
+limparApp=onCleanup(@()fechar_janela_segura(app));
+sel=findall(app,'Tag','SeletorReferencial');faixa=findall(app,'Tag','LegendaReferenciais');
+assert(isscalar(sel) && isscalar(faixa),'Legenda ou seletor de referenciais ausente.');
+assert(strcmp(sel.Value,'tcp'),'Modo inicial deve destacar somente a ferramenta.');
+juntas=findall(app,'Tag','MostrarJuntas');plano=findall(app,'Tag','MostrarPlano');
+assert(~juntas.Value && ~plano.Value,...
+    'Cena inicial deve deixar plano e marcadores opcionais ocultos.');
+for k=1:size(tamanhos,1)
+    app.Position=posicao_janela_segura(tamanhos(k,:));drawnow;
+    conteudo=findall(app,'Tag','CanvasResponsivo');conteudo=conteudo(1);
+    assert(conteudo.Position(3)>=1080 && conteudo.Position(4)>=720);
+    assert(strcmp(conteudo.Parent.Scrollable,'on'));
+    assert(faixa.Position(4)>=50 && sel.Position(3)>=260,...
+        'Faixa da legenda ou seletor comprimidos; usar rolagem em telas pequenas.');
+end
+modo=findall(app,'Tag','ModoVisualizacao');modo.Value='Foco nos graficos';
+cb=modo.ValueChangedFcn;cb(modo,[]);drawnow;
+mensagem=findall(app,'Tag','StatusSimulacao');
+assert(isequal(mensagem.Parent,faixa.Parent) && mensagem.Layout.Row~=faixa.Layout.Row,...
+    'No modo foco, a mensagem nao pode ocupar a faixa da legenda.');
+modo.Value='Configuracao e graficos';cb(modo,[]);drawnow;
+cores={[1 .30 .30],[.25 .90 .35],[.35 .55 1]};nomes={'→ X vermelho','→ Y verde','→ Z azul'};
+for k=1:3
+    rotulo=findall(app,'Text',nomes{k});
+    assert(isscalar(rotulo) && norm(rotulo.FontColor-cores{k})<1e-12,...
+        'O tema sobrescreveu a cor da legenda dos eixos.');
+end
+fechar_janela_segura(app);
+fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');
+
 catch ME
     registrar_erro_simulador(ME,'Verificacao de layout');
     rethrow(ME);

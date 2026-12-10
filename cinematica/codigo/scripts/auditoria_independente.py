@@ -35,7 +35,11 @@ for nome in ["app_simulador_robotica.m", "app_cadeias_abertas_com_pulso.m", "app
     assert "uifigure('Visible','off'" in s and "rethrow(ME)" in s and "registrar_erro_simulador" in s
 layout = fontes["verificar_layout_responsivo.m"]
 assert layout.index("if ~incluirTesteGrafico,return,end") < layout.index("uifigure(")
-assert "timer(" not in layout and "app_cadeias_abertas_com_pulso(" not in layout
+# O modo padrao permanece sem GUI; true exercita agora tambem o app oculto.
+prefixo = layout.split("if ~incluirTesteGrafico,return,end", 1)[0]
+assert "timer(" not in layout and "uifigure(" not in prefixo
+assert "app_cadeias_abertas_com_pulso(" not in prefixo
+assert "app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)',false)" in layout
 assert "findall(fig,'Type','uipanel')" in fontes["fechar_janela_segura.m"]
 assert "BeingDeleted" not in fontes["fechar_janela_segura.m"]
 for nome in ["app_cadeias_abertas_com_pulso.m", "app_stewart.m"]:

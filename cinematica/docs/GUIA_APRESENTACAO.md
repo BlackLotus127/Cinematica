@@ -59,6 +59,36 @@ conferem casos de direta/inversa, limites, continuidade e orientação.
 Não é necessário abrir todos esses arquivos durante a apresentação.
 `docs/` contém somente este guia, incluindo as referências de consulta.
 
+## Visualização dos referenciais e tamanho da tela
+
+A cena das cadeias abertas inicia com **somente o referencial TCP**. A legenda
+fixa mostra **X vermelho, Y verde e Z azul**, com setas; essas cores também
+ficam na legenda da animação, abaixo da cena, para exportação.
+
+- No seletor **Referencial**, escolha a base ou um elo para inspecionar
+  sua origem e orientação individualmente. Isso não altera a cinemática.
+- **Comparar TCP e desejado** mostra o real contínuo e o desejado tracejado.
+  Nos modelos sem orientação desejada independente, só o TCP real aparece.
+- **Todos os referenciais do robô** é uma inspeção opcional: oculta os
+  textos das tríades para evitar rótulos sobrepostos.
+- **Marcar juntas R/P** e **Plano / superfície** ficam desligados inicialmente.
+  Ligue-os quando precisar explicar esses elementos. R usa círculo no pivô e P
+  quadrado no carro móvel. A origem de um referencial de elo não precisa coincidir
+  com a junta que o movimenta; por isso os marcadores e as tríades são controles separados.
+- Na projeção 2D, os três eixos locais são projetados no plano XW–ZW;
+  um eixo perpendicular à vista pode aparecer como um ponto.
+
+A janela usa a área disponível do monitor. Quando a tela for menor que a área
+útil dos controles, aparece rolagem horizontal/vertical em vez de comprimir ou
+cortar as opções. **Foco nos gráficos** libera a área lateral; legenda e mensagem
+de estado ocupam faixas distintas. A disposição visual deve ser conferida no
+MATLAB, incluindo escala/DPI. Para os testes de layout com janelas ocultas:
+
+```matlab
+addpath(fullfile('cinematica','codigo'))
+verificar_layout_responsivo(true)
+```
+
 ## 2. Respostas rápidas e onde mostrar no código
 
 | Pergunta do professor | Resposta e ponto de consulta |

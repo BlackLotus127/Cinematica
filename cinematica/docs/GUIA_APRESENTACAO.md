@@ -71,9 +71,9 @@ O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com o
 ### Estrutura da versão atual
 
 A entrada principal é `app_robotica_cinematica.m`, na raiz. Em `codigo/` há
-39 módulos de aplicação/apoio e 10 de verificação. Os testes `verificar_*`
+39 módulos de aplicação/apoio e um arquivo de verificação. As seções desse arquivo
 conferem casos de direta/inversa, limites, continuidade e orientação.
-`verificar_layout_responsivo` é um teste opcional indicado pelo diagnóstico.
+O modo opcional `'interface'` exercita as janelas.
 Não é necessário abrir todos esses arquivos durante a apresentação.
 `docs/` contém somente este guia, incluindo as referências de consulta.
 
@@ -104,7 +104,7 @@ MATLAB, incluindo escala/DPI. Para os testes de layout com janelas ocultas:
 
 ```matlab
 addpath(fullfile('cinematica','codigo'))
-verificar_layout_responsivo(true)
+verificar_simulador_robotica('interface')
 ```
 
 ## 2. Respostas rápidas e onde mostrar no código
@@ -390,7 +390,7 @@ para não deixar discos de simulações anteriores. O corpo visual de cada atuad
 tem comprimento fixo de 55% de `(L0+qmin)`; a haste completa o comprimento
 até a ancoragem superior. Essa proporção é didática, não uma dimensão de fabricante.
 Disco, ancoragens e pernas usam a mesma pose em cada quadro.
-`verificar_stewart(true)` acrescenta um teste gráfico oculto de simulações repetidas.
+`verificar_simulador_robotica('interface')` acrescenta um teste gráfico oculto de simulações repetidas.
 
 A animação usa a pose recuperada pela cinemática direta. A tríade curta
 mostra a pose recuperada e a longa a desejada; X vermelho, Y verde, Z azul.
@@ -404,7 +404,7 @@ Sua caixa de amostragem é a interseção dos limites cartesianos das seis esfer
 os cursos mínimo/máximo e o condicionamento. A envoltória continua sendo uma
 aproximação por amostragem, não a fronteira exata do espaço 6D.
 
-Foram incluídas verificações nativas em `verificar_stewart` para alinhamento
+Foram incluídas verificações nativas na seção Stewart para alinhamento
 normal/tangente, derivadas angulares contra um meridiano elipsoidal analítico,
 reconstrução direta/inversa com offset e domínio independente da trajetória.
 A análise de sintaxe passou nos arquivos MATLAB. Uma conferência independente em
@@ -416,7 +416,7 @@ Na raiz do projeto, para a primeira execução:
 
 ```matlab
 addpath(fullfile('cinematica','codigo'))
-verificar_stewart
+verificar_simulador_robotica
 app_robotica_cinematica
 ```
 
@@ -427,7 +427,7 @@ determinantes, 540 configurações nominais D-H e 600 Jacobianos das cadeias com
 pulso, incluindo offsets no RRR. O maior erro da equivalência D-H foi inferior
 a 6×10⁻¹⁶; a diferença do Jacobiano contra a perturbação da FK foi inferior
 a 4×10⁻¹⁰. Isso valida as formulações de referência, não executa o MATLAB.
-Os testes nativos de D-H e Jacobiano foram integrados em `verificar_simulador_6gl`.
+Os testes nativos de D-H e Jacobiano foram integrados na seção Pulso do verificador.
 
 O fluxo atende à sequência do plano v2: **geometria/cursos → cálculo e exibição
 do workspace → definição e execução da trajetória**. Nas cadeias abertas e na

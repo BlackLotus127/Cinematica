@@ -37,7 +37,7 @@ conferirPropriedades('matlab.ui.container.GridLayout',{'RowHeight','ColumnWidth'
 fprintf('[OK] Componentes e propriedades essenciais disponiveis (sem abrir janelas).\n');
 
 % Reusa o inventario unico, sem duplicar listas que podem divergir.
-arquivos=verificar_codigo_simulador('listar');
+arquivos=verificar_simulador_robotica('listar');
 for k=1:numel(arquivos)
     if exist(fullfile(raiz,arquivos{k}),'file')~=2
         error('Arquivo obrigatorio ausente: %s.',arquivos{k});
@@ -58,7 +58,7 @@ end
 fprintf('[INFO] Tamanhos usam pixels reportados pelo MATLAB; polegadas nao definem a area util.\n');
 fprintf('[INFO] Janelas iniciam limitadas e sem maximizacao automatica. Zoom/DPI e navegador requerem conferencia visual.\n');
 fprintf(['[INFO] Layout com grids e areas rolaveis disponivel. Execute ', ...
-    'verificar_layout_responsivo e confira a interface no seu MATLAB.\n']);
+    'verificar_simulador_robotica(''interface'') e confira a interface no seu MATLAB.\n']);
 fprintf('Diagnostico concluido. Pode executar app_simulador_robotica.\n');
 end
 

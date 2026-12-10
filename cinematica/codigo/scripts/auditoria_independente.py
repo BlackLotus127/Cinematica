@@ -13,7 +13,8 @@ SAIDA.mkdir(exist_ok=True)
 rng = np.random.default_rng(127)
 resultado = {"limite": "Conferencia independente; nao substitui MATLAB/checkcode/teste visual."}
 fontes = {p.name: p.read_text(encoding="utf-8") for p in ROOT.glob("*.m")}
-lista = set(re.findall(r"'([A-Za-z_0-9]+\.m)'", fontes["verificar_codigo_simulador.m"]))
+suite = fontes["verificar_simulador_robotica.m"]
+lista = set(re.findall(r"'([A-Za-z_0-9]+\.m)'", suite.split("%% Codigo\n", 1)[1]))
 assert lista == set(fontes), (set(fontes)-lista, lista-set(fontes))
 for nome, codigo in fontes.items():
     funcao = re.search(r"^function\s+(?:(?:\[[^]]+\]|\w+)\s*=\s*)?(\w+)", codigo)
@@ -23,7 +24,7 @@ resultado["arquivos_m_cobertos_pelo_checkcode"] = len(fontes)
 mapa = {"abertas": "app_cadeias_abertas_com_pulso.m", "stewart": "app_stewart.m", "central": "app_simulador_robotica.m", "workspace": "visualizar_workspace.m"}
 asserts = 0
 padrao = r'''(~?)contains\((abertas|stewart|central|workspace),\s*(?:"([^"]*)"|'((?:[^']|'')*)')\)'''
-for m in re.finditer(padrao, fontes["verificar_regressoes.m"]):
+for m in re.finditer(padrao, suite):
     literal = m[3] if m[3] is not None else m[4].replace("''", "'")
     presente = literal in fontes[mapa[m[2]]]
     assert presente != bool(m[1]), (m[2], literal)
@@ -33,7 +34,7 @@ resultado["contratos_literais_de_fonte"] = asserts
 for nome in ["app_simulador_robotica.m", "app_cadeias_abertas_com_pulso.m", "app_stewart.m", "visualizar_workspace.m"]:
     s = fontes[nome]
     assert "uifigure('Visible','off'" in s and "rethrow(ME)" in s and "registrar_erro_simulador" in s
-layout = fontes["verificar_layout_responsivo.m"]
+layout = suite.split("%% Layout\n", 1)[1].split("%% Codigo\n", 1)[0]
 assert layout.index("if ~incluirTesteGrafico,return,end") < layout.index("uifigure(")
 # O modo padrao permanece sem GUI; true exercita agora tambem o app oculto.
 prefixo = layout.split("if ~incluirTesteGrafico,return,end", 1)[0]
@@ -44,7 +45,7 @@ assert "findall(fig,'Type','uipanel')" in fontes["fechar_janela_segura.m"]
 assert "BeingDeleted" not in fontes["fechar_janela_segura.m"]
 for nome in ["app_cadeias_abertas_com_pulso.m", "app_stewart.m"]:
     assert "DeleteFcn=@quandoExcluir" in fontes[nome]
-assert "setdiff(findall(groot" not in fontes["verificar_layout_responsivo.m"]
+assert "setdiff(findall(groot" not in suite.split("%% Layout\n", 1)[1].split("%% Codigo\n", 1)[0]
 resultado["contratos_inicializacao_e_teste_oculto"] = True
 # C1 nas duas emendas do caminho RPR; aceleracao nao e presumida continua.
 def rpr(Pi, Pf, C, s, fracao=.6):

@@ -1,49 +1,33 @@
-# Guia único de apresentação — Cinemática Robótica
+# Guia de apresentação da cinemática dos manipuladores
 
-Este é o documento para manter aberto durante a apresentação. O README serve
-para iniciar o programa. As referências para o relatório estão reunidas ao final
-deste guia; a entrega não inclui notas nem resultados de versões anteriores.
+Abra a pasta do projeto no MATLAB e execute `app_robotica_cinematica`. Para apresentar, comece pelo antropomórfico de três juntas usado pelo professor. Ele permite mostrar, na mesma simulação, como as juntas determinam a posição da ponta e como calcular as juntas necessárias para chegar a um alvo.
 
-## 1. Roteiro para apresentar
+**Consulta rápida:** [roteiro na tela](#roteiro-na-tela) · [exemplo calculado](#do-quadro-ao-programa) · [fórmulas dos cinco braços](#cadeias-nominais-sem-excentricidades) · [Stewart](#plataforma-de-stewart) · [mapa dos arquivos](#onde-encontrar-cada-assunto).
 
-1. **Objetivo:** “Este primeiro trabalho calcula a cinemática direta e inversa.
-   Não simula dinâmica nem controle.”
-2. **Geometria e workspace:** selecione o robô, identifique suas juntas R/P,
-   medidas e limites. Comece com **Sem pulso (3 GL)**. Clique em **Espaço de
-   trabalho** ou no primeiro **SIMULAR** e explique o domínio antes de definir
-   a trajetória.
-3. **Direta:** mostre as juntas e a pose calculada na aba de matrizes. Explique
-   que multiplicar transformações leva da base até a ponta.
-4. **Inversa:** mostre o alvo da trajetória e as juntas obtidas para alcançá-lo.
-   Compare a posição pedida com a calculada; mostre o gráfico de erro.
-5. **Movimento:** rode uma trajetória curta já conferida no seu MATLAB. Mostre
-   o espaço de trabalho, a animação, q(t) e os avisos. Não improvise medidas ou
-   limites durante a apresentação.
-6. **Pulso:** em um modelo de 6 GL, mostre as tríades TCP/Desejado e escolha
-   **Superfície: normal + tangente**. Explique o alinhamento da ferramenta.
-7. **Conclusão técnica:** a solução deve respeitar alcance, limites e
-   continuidade. Um alvo rejeitado não é um movimento executável.
+## Roteiro na tela
 
-Para PPP/SCARA com 4 GL, explique que um único eixo de pulso não permite
-orientação espacial arbitrária. Para Stewart, explique a diferença: a inversa
-calcula comprimentos das pernas a partir da pose; a direta recupera a pose a
-partir desses comprimentos e de uma estimativa inicial.
+| Passo | O que mostrar no MATLAB | Como explicar ao professor |
+|---|---|---|
+| 1. Identificar o mecanismo | Selecione o antropomórfico e **Sem pulso (3 GL)**. Aponte a base, o ombro e o cotovelo. | “Cada junta R gira em torno de um eixo. As três coordenadas que o programa procura são ângulos. Em uma junta P, a coordenada seria um deslocamento.” |
+| 2. Mostrar o espaço de trabalho | Com as medidas e os limites escolhidos, clique em **Espaço de trabalho**. O primeiro **SIMULAR** também exibe essa janela e encerra essa etapa. | “Antes de pedir um movimento, verifico onde a ponta pode chegar com esta geometria. A fronteira desenhada por amostragem é aproximada.” |
+| 3. Pedir o movimento | Depois de examinar o espaço, defina o caminho e o tempo. Clique em **SIMULAR**. | “Cada instante fornece um alvo. A inversa calcula uma configuração que tenta atingi-lo, respeitando os limites e a continuidade.” |
+| 4. Conferir a solução | Abra **Matrizes**, **Comparacao** e **q - juntas**. Compare a posição desejada com a obtida e observe se há avisos ou saltos entre amostras. | “Aplico a direta às juntas encontradas. A diferença entre a ponta calculada e o alvo é o erro de posição. Quando a tarefa também pede orientação, comparo a rotação.” |
+| 5. Explicar a ferramenta | Passe para **Com pulso (4/6 GL)**. Após conferir o espaço de trabalho da nova configuração, escolha a orientação pela superfície e **Comparar TCP e desejado**. | “TCP é o ponto de trabalho da ferramenta. Posso alcançar o ponto e ainda chegar com a ferramenta virada para o lado. Por isso comparo também os eixos das duas tríades.” |
+
+Se uma amostra for rejeitada, consulte **Resumo da simulacao**. Estar dentro do volume desenhado é uma primeira indicação de alcance. A orientação pedida, os limites das juntas e a continuidade entre dois instantes ainda podem impedir a execução daquele movimento.
 
 ## Do quadro ao programa
 
-Na aula de 12/08, o professor desenhou os referenciais do antropomórfico e escreveu a transformação de cada elo em relação ao anterior. Para demonstrar isso, abra `fk_cadeia_aberta.m`. A primeira seção define as três matrizes locais para cada arquitetura. A segunda multiplica as matrizes e lê a posição na quarta coluna. As três primeiras colunas descrevem os eixos do último referencial vistos da base. Compare com as fotos de 12/08 às 18h52 e 18h55.
+Na aula de 12/08, o professor desenhou um referencial em cada elo do antropomórfico. Imagine um ponto descrito nos eixos do elo 3. A matriz `T23` escreve esse ponto nos eixos do elo 2. Depois, `T12` leva o resultado ao elo 1 e `T01` à base. Com vetores coluna, o produto fica `T03 = T01*T12*T23`. As três primeiras colunas do bloco superior dão as direções dos eixos do elo 3 vistas da base. A quarta coluna dá a posição de sua origem. Com uma ferramenta deslocada dessa origem, o cálculo continua até o TCP. [Direta dos cinco braços](../codigo/fk_cadeia_aberta.m)
 
-Na inversa de 17/08, o professor partiu das mesmas equações de posição e distinguiu as soluções de ombro e cotovelo. No RRR nominal, chame de `r` a projeção horizontal com sinal e de `u = l1-z` a queda vertical. Elevar as duas equações ao quadrado e somar elimina a direção do primeiro elo e dá `cos(q3) = (r²+u²-l2²-l3²)/(2 l2 l3)`. Os dois sinais de `sen(q3)` dão os cotovelos. Para cada um, `q2 = atan2(u,r) − atan2(l3 sen(q3),l2+l3 cos(q3))`. Essa eliminação é uma forma equivalente à resolução trigonométrica por ramos do quadro. No punho, primeiro recue o alvo até o centro do punho e depois decomponha a rotação restante, como nas fotos de 02/09 às 18h58 e 19h30.
+**Exemplo para explicar sem decorar a matriz.** Considere um RRR didático com altura de base de 0,30 m, dois elos de 0,20 m, sem pulso nem deslocamentos adicionais.
 
-| Para explicar a inversa nominal | Equação do mesmo modelo direto a resolver |
-|---|---|
-| PPP | Cada deslocamento já é uma coordenada cartesiana. |
-| Cilíndrico | O azimute vem de `atan2(y,x)`, o curso radial de `hypot(x,y)` e o vertical de `z−altura da base`. |
-| Esférico | No plano radial, a inclinação vem da queda vertical e do raio horizontal. A distância à articulação menos o comprimento fixo fornece o curso. |
-| SCARA | Resolva o triângulo de dois elos no plano XY pelo cosseno do cotovelo. A altura fornece a terceira junta diretamente. |
-| Stewart | No desenho de 23/09, cada perna liga duas ancoragens. Para a pose (p,R), o vetor da perna i é `p+R P_i−B_i`. Seu comprimento é a norma. Na direta, procure a pose que reproduz os seis comprimentos simultaneamente. |
+1. **Direta.** Coloque a base e o ombro em 0° e o cotovelo em 90°. O primeiro elo fica horizontal, 0,20 m à frente da base. Na convenção da aula, a rotação positiva em Y leva o segundo elo para baixo. A ponta fica em **(0,20; 0; 0,10) m**.
+2. **Inversa.** Agora comece pelo ponto. No plano do braço, a ponta está 0,20 m à frente e 0,20 m abaixo do ombro. Pela lei dos cossenos, `cos(q3) = (0,20² + 0,20² − 0,20² − 0,20²)/(2 × 0,20 × 0,20) = 0`. Logo o cotovelo pode valer +90° ou −90°. No ramo de base a 0°, os pares **(ombro, cotovelo)** são **(0°, 90°)** e **(90°, −90°)**.
+3. **Conferência.** No segundo par, o primeiro elo desce e o segundo fica horizontal. Desenhe as duas posturas e marque a ponta: o ponto coincide. Isso explica os ramos da inversa vistos em 17/08. A escolha para uma trajetória depende dos limites configurados e da postura anterior.
 
-O capítulo 2 fundamenta essas transformações e a solução de posição. Na aula de 12/08 o Jacobiano linear aparece ao derivar essa mesma posição em relação às juntas, como no capítulo 3. Para a demonstração pedida no plano V2, mostre a fronteira do espaço de trabalho antes de escolher o caminho. Depois compare o referencial desejado sobre a superfície com o obtido pela direta na ferramenta.
+Os ângulos acima estão em graus para facilitar o desenho. As equações do código usam radianos. As medidas e posturas deste exemplo servem para a conta manual. As dimensões efetivas da simulação são as que aparecem na interface.
+
 
 ## Como se localizar quando o professor perguntar
 
@@ -67,25 +51,6 @@ o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
 Para consultar no Command Window, por exemplo: `help funcoes_stewart`.
 Os comentários são uma orientação de leitura, não substituem estudar a dedução.
 O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com offsets.
-
-### Estrutura da versão atual
-
-A entrada principal é `app_robotica_cinematica.m`, na raiz. Em `codigo/` há
-29 módulos de aplicação/apoio e um arquivo de verificação. As seções desse arquivo
-conferem casos de direta/inversa, limites, continuidade e orientação.
-O modo opcional `'interface'` exercita as janelas.
-Não é necessário abrir todos esses arquivos durante a apresentação.
-`docs/` contém somente este guia, incluindo as referências de consulta.
-
-### Onde encontrar cada assunto
-
-| Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
-|---|---|
-| Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
-| Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
-| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
-| Espaço de trabalho e alcance (4) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
-| Parâmetros, comparação e conferência (7) | `referencia_dimensional_rrr`, `referencias_bancada`, `enquadrar_comparacao`, `validar_entradas_cinematicas`, `resumo_validacao`, `diagnosticar_compatibilidade`, `verificar_simulador_robotica`. |
 
 ## Visualização dos referenciais e tamanho da tela
 
@@ -117,49 +82,54 @@ addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica('interface')
 ```
 
-## 2. Respostas rápidas e onde mostrar no código
+## Plataforma de Stewart
 
-| Pergunta do professor | Resposta e ponto de consulta |
-|---|---|
-| Como faz a direta? | Composição de rotações/translações homogêneas, Cap. 2. Ver `matrizesModelo` e `direta`. |
-| Como faz a inversa dos simples? | Geometria cartesiana/polar/esférica e lei dos cossenos; refinamento numérico quando necessário. Ver `ikModelo` e `resolverModelo`. |
-| E o antropomórfico? | Ramos geométricos como sementes, direta completa e refinamento por Jacobiano amortecido. Ver `sementesAnaliticas` e `ikNumerica`. |
-| Qual é a relação com D-H? | A FK usa transformações explícitas das seções 2.5/2.9. A aba Equações também apresenta tabelas D-H nominais equivalentes, conforme 2.12, com mudanças fixas de frame. A tabela industrial UR5e continua sendo só referência dimensional. |
-| Como orienta o pulso? | Desacopla posição/orientação, recua a ferramenta e decompõe a rotação relativa na sequência física. Ver `ikBase` e `ikPulso`. |
-| Por que existem duas soluções? | SCARA/RRR podem alcançar o mesmo ponto com ramos distintos. Seleciona-se uma solução dentro dos limites e próxima da anterior. |
-| Como calcula velocidades? | Jacobiano geométrico/diferencial, Cap. 3; não é dinâmica. |
-| Como resolve Stewart? | Fechamento vetorial das seis pernas; direta por mínimos quadrados amortecidos, local e sem garantia de unicidade. |
+1. Abra a Stewart e mantenha a geometria padrão para o primeiro teste.
+2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
+   **Euler inicial / corte** define a orientação fixa desse corte. O domínio
+   vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
+   O primeiro **SIMULAR** também calcula/exibe esse workspace e encerra a
+   etapa 1. Só depois de examiná-lo, defina o percurso e clique em **SIMULAR**
+   novamente para executar a trajetória.
+3. Escolha **Manual: Euler** para manter o comportamento anterior ou
+   **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
+   Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
+   uma ferramenta axial Z (nas cadeias abertas, a extensão é axial X).
+4. Execute **SIMULAR**. Poses com atuadores fora dos cursos, ancoragens
+   móveis abaixo da base ou saltos de orientação são rejeitadas. Singularidades
+   continuam sinalizadas; o workspace é aproximado e não certifica colisões.
+5. Confira comparação, erro, cursos e condicionamento antes de apresentar.
 
-Os nomes acima são funções dentro dos arquivos da próxima seção; não são novos
-arquivos para abrir separadamente. Os comentários `TEORIA` ficam junto às contas.
+**Explique uma perna antes das seis.** Marque a ancoragem fixa B no disco inferior. A ancoragem P do disco superior está descrita em coordenadas locais. Para saber onde ela está vista da base, gire P pela orientação do disco e some a posição do centro. A distância desse ponto até B dá o comprimento da perna. A inversa repete essa conta seis vezes. Na direta, os seis comprimentos são conhecidos e procuramos a pose do disco que satisfaz todos ao mesmo tempo. O programa começa de uma estimativa e confere a pose recuperada, pois pode haver mais de uma montagem. [Direta e inversa da Stewart](../codigo/funcoes_stewart.m)
 
-## 3. Mapa mínimo de arquivos
+## Geometria e restrições da Stewart
 
-| O que procurar | Arquivo em `cinematica/codigo/` |
-|---|---|
-| PPP, cilíndrico, esférico e SCARA de 3 GL | [planejar_cadeia_aberta_plano.m](../codigo/planejar_cadeia_aberta_plano.m) |
-| Antropomórfico de 3 GL | [planejar_antropomorfico_plano.m](../codigo/planejar_antropomorfico_plano.m) |
-| Todos os modelos com pulso | [planejar_manipuladores_6gl.m](../codigo/planejar_manipuladores_6gl.m) |
-| Orientação pela superfície | [referencial_ferramenta.m](../codigo/referencial_ferramenta.m) |
-| Inversa e Jacobiano da Stewart | [funcoes_stewart.m](../codigo/funcoes_stewart.m) |
-| Direta da Stewart | [funcoes_stewart.m](../codigo/funcoes_stewart.m), seção “Direta pelas seis restrições de comprimento” |
+O modelo didático utiliza raios de 0,40/0,24 m e meios ângulos de pares
+20°/10°. As ancoragens superiores são associadas na ordem `[6 1 2 3 4 5]`
+da lista angular, formando pernas com desvios azimutais alternados de
+−30° e +30° na pose neutra. As medidas são hipóteses de bancada, não
+cotas de fabricação fornecidas pelo professor.
 
-O Cap. 2 dos materiais enviados é a referência conceitual de posição e orientação;
-o Cap. 3 fundamenta Jacobianos/velocidades; o Cap. 5 trata de trajetórias.
-Os métodos numéricos e critérios de seleção implementados são explicados nos
-comentários como escolhas computacionais. Não foram atribuídos números de
-páginas/equações nem autoria bibliográfica que não tenham sido conferidos.
+Cada disco é um único objeto gráfico, com face preenchida e borda integradas. A base é fixa em
+`{0}` e o disco móvel é centrado em `p_plataforma`, com rotação R. Não se usa
+o TCP como centro quando há excentricidade. Cada perna liga `B_i` a
+`p_plataforma+R*P_i`, com as ancoragens na circunferência dos discos.
+`funcoes_stewart('geometria',...)` centraliza essa mesma definição para o
+simulador e os testes. A permutação identifica pernas; não é a ordem de
+desenho do contorno do disco.
 
-## 4. Fundamentação e limites para o relatório
+Para o relatório cinemático, as seis restrições escalares podem ser escritas:
 
+```
+Phi_i(X,q)=||p+R*P_i-B_i||²-(L0_i+q_i)²=0, i=1,...,6.
+```
 
-## Escopo e evidência
-
-Esta entrega retira dinâmica e integração, conforme o recorte informado pelo aluno.
-O plano v2, páginas 1 e 3, exige direta/inversa e relatório para os manipuladores
-simples e prioriza a orientação diferencial da ferramenta. As etapas de dinâmica,
-controle e Simulink de Stewart/antropomórfico pertencem a outro escopo.
-Resultados para o relatório devem ser produzidos pela execução da versão atual.
+Há 6 coordenadas de pose e 6 deslocamentos de atuadores, ligados por 6
+restrições; em configuração regular, o mecanismo tem 6 graus de liberdade.
+A independência local deve ser conferida pelo Jacobiano. As juntas passivas
+UPS estão condensadas no fechamento pelo comprimento de cada perna.
+O plano também pede Euler–Lagrange com multiplicadores para a etapa dinâmica:
+essa formulação não foi implementada nesta entrega restrita à cinemática.
 
 ## Convenção comum
 
@@ -257,7 +227,7 @@ não as substitui silenciosamente por uma aproximação.
 
 ## Cadeias nominais, sem excentricidades
 
-Use l0 para a altura, a/b para comprimentos horizontais e r para alcance radial.
+Nas expressões abaixo, Tx, Ty e Tz são translações nos eixos locais. Rx, Ry e Rz são rotações pela regra da mão direita. Use l0 para a altura, a/b para comprimentos horizontais e r para alcance radial.
 Os nomes correspondem aos valores de `cfg.l`, conforme a arquitetura.
 
 | Modelo | Transformação até o fim do braço | Posição |
@@ -319,21 +289,17 @@ Cantos podem exigir mudança abrupta de orientação: o limite de passo articula
 continua ativo. Para movimento suave, usar caminho suave ou tratar a transição
 explicitamente; refinar amostras não torna um canto geometricamente suave.
 
-## Desenho, movimento e limites
+## Onde encontrar cada assunto
 
-O SCARA agora inclui o pedestal vertical antes do primeiro braço horizontal.
-Isso corrige uma ligação diagonal no desenho sem adulterar a direta/inversa.
-Os marcadores das juntas continuam nos pontos calculados, não no novo vértice visual.
-As tríades TCP e Desejado usam transformações distintas; em 3 GL não se desenha
-uma orientação desejada que o planejador não controla.
+| Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
+|---|---|
+| Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
+| Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
+| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
+| Espaço de trabalho e alcance (4) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
+| Parâmetros, comparação e conferência (7) | `referencia_dimensional_rrr`, `referencias_bancada`, `enquadrar_comparacao`, `validar_entradas_cinematicas`, `resumo_validacao`, `diagnosticar_compatibilidade`, `verificar_simulador_robotica`. |
 
-Comprimentos rígidos, cursos prismáticos, limites rotativos e continuidade são
-restrições cinemáticas. Poses rejeitadas mantêm a configuração anterior e registram
-erro; não representam uma trajetória executável. A animação é de elos simplificados,
-não de um CAD com juntas, carenagens, colisões e atuadores certificados.
-Não foram alterados eixos de juntas sem evidência de erro na convenção matemática.
-
-## Relatório e validação a concluir no MATLAB
+## O que registrar no relatório
 
 Para cada arquitetura, incluir diagrama dos eixos, medidas e limites; deduzir as
 matrizes acima; desenvolver todos os ramos da inversa; explicar singularidades;
@@ -343,126 +309,18 @@ erros, comprimentos dos elos e ausência de saltos. Para 3/4 GL explicar quais
 componentes de orientação não são controladas. Esses resultados devem vir da
 execução, não de uma afirmação de que todo manipulador já foi validado.
 
-Nesta revisão, o parser/lint MATLAB foi executado nos arquivos alterados.
-A função de construção do referencial recebe teste nativo sem GUI integrado em
-`verificar_simulador_robotica`. A suíte completa e a animação 2D/3D precisam ser
-executadas em MATLAB R2019b+; este ambiente não possui MATLAB/Octave instalado.
+### Conferência antes da apresentação
 
-## Geometria e restrições da Stewart
-
-O modelo didático utiliza raios de 0,40/0,24 m e meios ângulos de pares
-20°/10°. As ancoragens superiores são associadas na ordem `[6 1 2 3 4 5]`
-da lista angular, formando pernas com desvios azimutais alternados de
-−30° e +30° na pose neutra. As medidas são hipóteses de bancada, não
-cotas de fabricação fornecidas pelo professor.
-
-Cada disco é um único objeto gráfico, com face preenchida e borda integradas. A base é fixa em
-`{0}` e o disco móvel é centrado em `p_plataforma`, com rotação R. Não se usa
-o TCP como centro quando há excentricidade. Cada perna liga `B_i` a
-`p_plataforma+R*P_i`, com as ancoragens na circunferência dos discos.
-`funcoes_stewart('geometria',...)` centraliza essa mesma definição para o
-simulador e os testes. A permutação identifica pernas; não é a ordem de
-desenho do contorno do disco.
-
-Para o relatório cinemático, as seis restrições escalares podem ser escritas:
-
-```
-Phi_i(X,q)=||p+R*P_i-B_i||²-(L0_i+q_i)²=0, i=1,...,6.
-```
-
-Há 6 coordenadas de pose e 6 deslocamentos de atuadores, ligados por 6
-restrições; em configuração regular, o mecanismo tem 6 graus de liberdade.
-A independência local deve ser conferida pelo Jacobiano. As juntas passivas
-UPS estão condensadas no fechamento pelo comprimento de cada perna.
-O plano também pede Euler–Lagrange com multiplicadores para a etapa dinâmica:
-essa formulação não foi implementada nesta entrega restrita à cinemática.
-
-## Stewart: operação básica após as correções
-
-1. Abra a Stewart e mantenha a geometria padrão para o primeiro teste.
-2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
-   **Euler inicial / corte** define a orientação fixa desse corte. O domínio
-   vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
-   O primeiro **SIMULAR** também calcula/exibe esse workspace e encerra a
-   etapa 1. Só depois de examiná-lo, defina o percurso e clique em **SIMULAR**
-   novamente para executar a trajetória.
-3. Escolha **Manual: Euler** para manter o comportamento anterior ou
-   **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
-   Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
-   uma ferramenta axial Z (nas cadeias abertas, a extensão é axial X).
-4. Execute **SIMULAR**. Poses com atuadores fora dos cursos, ancoragens
-   móveis abaixo da base ou saltos de orientação são rejeitadas. Singularidades
-   continuam sinalizadas; o workspace é aproximado e não certifica colisões.
-5. Confira comparação, erro, cursos e condicionamento antes de apresentar.
-
-Ao redesenhar, todos os artistas do eixo são removidos, inclusive os ocultos,
-para não deixar discos de simulações anteriores. O corpo visual de cada atuador
-tem comprimento fixo de 55% de `(L0+qmin)`; a haste completa o comprimento
-até a ancoragem superior. Essa proporção é didática, não uma dimensão de fabricante.
-Disco, ancoragens e pernas usam a mesma pose em cada quadro.
-`verificar_simulador_robotica('interface')` acrescenta um teste gráfico oculto de simulações repetidas.
-
-A animação usa a pose recuperada pela cinemática direta. A tríade curta
-mostra a pose recuperada e a longa a desejada; X vermelho, Y verde, Z azul.
-A validação compara tanto o TCP reconstruído quanto a orientação, além do
-resíduo dos comprimentos, para detectar recuperação de outra pose de montagem.
-O offset entre o centro móvel e o TCP entra nessa comparação.
-
-O corte de workspace é restrito à montagem superior, na orientação informada.
-Sua caixa de amostragem é a interseção dos limites cartesianos das seis esferas
-`||p_TCP-(B_i-R*P_i+R*e)||<=Lmax_i`. Depois, cada amostra é testada contra
-os cursos mínimo/máximo e o condicionamento. A envoltória continua sendo uma
-aproximação por amostragem, não a fronteira exata do espaço 6D.
-
-Foram incluídas verificações nativas na seção Stewart para alinhamento
-normal/tangente, derivadas angulares contra um meridiano elipsoidal analítico,
-reconstrução direta/inversa com offset e domínio independente da trajetória.
-A análise de sintaxe passou nos arquivos MATLAB. Uma conferência independente em
-Python/SciPy verificou 151 poses elipsoidais e 10 mil amostras do domínio;
-essa conferência não executa os arquivos MATLAB. A suíte nativa e a aparência
-das janelas ainda precisam ser verificadas no MATLAB.
-
-Na raiz do projeto, para a primeira execução:
+Na pasta raiz, execute os comandos abaixo. O primeiro torna o verificador disponível antes de abrir a interface.
 
 ```matlab
 addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica
-app_robotica_cinematica
 ```
 
-## Conferência da fundamentação e limites de validação
+O modo `verificar_simulador_robotica('interface')` também exercita janelas ocultas. Confira no monitor da apresentação a legenda, a rolagem, o movimento e a comparação entre alvo e ponta. A auditoria em Python verifica fórmulas de referência. Os gráficos e erros que entram no relatório devem vir de uma execução do projeto no MATLAB.
 
-A auditoria independente em SymPy/NumPy/SciPy conferiu os sinais dos
-determinantes, 540 configurações nominais D-H e 600 Jacobianos das cadeias com
-pulso, incluindo offsets no RRR. O maior erro da equivalência D-H foi inferior
-a 6×10⁻¹⁶; a diferença do Jacobiano contra a perturbação da FK foi inferior
-a 4×10⁻¹⁰. Isso valida as formulações de referência, não executa o MATLAB.
-Os testes nativos de D-H e Jacobiano foram integrados na seção Pulso do verificador.
-
-O fluxo atende à sequência do plano v2: **geometria/cursos → cálculo e exibição
-do workspace → definição e execução da trajetória**. Nas cadeias abertas e na
-Stewart, o primeiro **SIMULAR** realiza apenas a etapa do workspace e retorna,
-sem ler/planejar a trajetória. O botão **Espaço de trabalho** permite antecipar
-essa etapa. Depois de observar o espaço disponível, defina o percurso e clique
-em **SIMULAR** para a etapa seguinte.
-
-A configuração geométrica só é registrada depois de a janela ser exibida com
-sucesso. Se o cálculo ou a exibição falhar, a trajetória não é liberada e o
-workspace será tentado novamente. Alterar geometria, limites, montagem da base
-ou parâmetros do corte exige nova exibição; mudar apenas pontos/tempo da
-trajetória não repete o cálculo. A janela anterior é substituída, sem acumular
-workspaces. O leitor de geometria não depende dos pontos da trajetória.
-
-O workspace 3D das cadeias com pulso fixa a postura do pulso; na Stewart fixa
-uma orientação da plataforma e considera a montagem superior. São cortes
-identificados, não a representação completa do espaço de poses 4D/6D.
-
-Esta entrega continua sendo de cinemática. Não contém integração dinâmica,
-Simulink, CAD nem dedução de torques. Os capítulos 1/2/3/5 fundamentam as partes
-usadas; o Cap. 4 e as exigências dinâmicas do plano pertencem à etapa posterior.
-A validação nativa de todos os solvers, gráficos e janelas continua necessária.
-
-## 5. Referências reservadas para o relatório
+## Referências reservadas para o relatório
 
 As referências ficam registradas aqui para não depender da memória do chat.
 Na redação final, conferir autor, título completo, edição e ano dos capítulos

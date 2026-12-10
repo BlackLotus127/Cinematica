@@ -262,8 +262,12 @@ function conferirRedesenhoSemRastro()
 fig=app_stewart(false);limpar=onCleanup(@()fechar_janela_segura(fig));
 sim=findall(fig,'Tag','SimularStewart');pausa=findall(fig,'Tag','PausarStewart');
 ax=findall(fig,'Tag','EixoStewart3D');
-nomeWorkspace='Espaco de trabalho — Stewart 6-UPS';
-workspaceAntes=numel(findall(groot,'Name',nomeWorkspace));
+% Primeiro clique: apenas workspace, sem disco de trajetoria calculado.
+cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
+ws=getappdata(fig,'WorkspaceFigura');limparWS=onCleanup(@()fechar_janela_segura(ws));
+assert(isgraphics(ws) && ~isempty(getappdata(fig,'WorkspaceConfiguracao')));
+assert(isempty(findall(ax,'Tag','DiscoMovelStewart')),...
+    'Primeiro SIMULAR planejou a trajetoria antes da etapa do workspace.');
 for tentativa=1:2
     cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
     cb=pausa.ButtonPushedFcn;cb(pausa,[]);
@@ -271,8 +275,17 @@ for tentativa=1:2
         'Simular novamente deixou mais de um disco movel.');
     assert(isscalar(findall(ax,'Tag','DiscoFixoStewart')),...
         'Redesenhar deixou mais de uma base fixa.');
-    assert(numel(findall(groot,'Name',nomeWorkspace))==workspaceAntes,...
-        'SIMULAR abriu uma janela de workspace sem ser solicitado.');
+    assert(isequal(getappdata(fig,'WorkspaceFigura'),ws),...
+        'Recalculou workspace sem mudanca geometrica.');
+end
+% Uma geometria admissivel na leitura, mas sem fechamento, deve falhar
+% de novo na tentativa seguinte; nunca pode liberar a etapa da trajetoria.
+minimo=findall(fig,'Tag','CursoMinStewart');maximo=findall(fig,'Tag','CursoMaxStewart');
+minimo.Value='[.001 .001 .001 .001 .001 .001]';maximo.Value='[.002 .002 .002 .002 .002 .002]';
+for tentativa=1:2
+    cb=sim.ButtonPushedFcn;cb(sim,[]);
+    assert(isempty(getappdata(fig,'WorkspaceConfiguracao')),...
+        'Uma falha de workspace ficou marcada como sucesso.');
 end
 fechar_janela_segura(fig);
 fprintf('[OK] Stewart: simulacoes repetidas preservam um unico disco por plataforma.\n');

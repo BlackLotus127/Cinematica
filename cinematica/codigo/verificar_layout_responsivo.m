@@ -91,6 +91,12 @@ for k=1:3
     assert(isscalar(rotulo) && norm(rotulo.FontColor-cores{k})<1e-12,...
         'O tema sobrescreveu a cor da legenda dos eixos.');
 end
+% Trajetoria invalida nao impede a etapa geometrica anterior.
+inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='ainda nao definido';
+sim=findall(app,'Tag','SimularCadeia');cb=sim.ButtonPushedFcn;cb(sim,[]);
+ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()fechar_janela_segura(ws));
+assert(isgraphics(ws) && ~isempty(getappdata(app,'WorkspaceConfiguracao')),...
+    'Workspace dependeu dos pontos de trajetoria.');
 fechar_janela_segura(app);
 fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');
 

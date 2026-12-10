@@ -13,6 +13,10 @@ app_robotica_cinematica
 Esta é a única entrada principal. O arquivo `app_robotica_integrada.m` foi
 removido para evitar confusão. Não é necessário usar `genpath`.
 
+**Fluxo:** configure geometria/limites → primeiro **SIMULAR** mostra o workspace
+→ examine-o e defina a trajetória → segundo **SIMULAR** executa o percurso.
+Mudanças de geometria exigem novo workspace.
+
 O simulador inclui PPP, cilíndrico, esférico, SCARA e antropomórfico, sem pulso
 (3 GL) ou com pulso (4/6 GL), além da cinemática da plataforma de Stewart.
 No modo com pulso, **Orientação da ferramenta → Superfície: normal + tangente**

@@ -34,7 +34,7 @@ catch
 end
 % Estado criado antes de qualquer componente. Assim, um erro visual nunca
 % deixa os callbacks de parar/reiniciar sem as variaveis necessarias.
-out=[]; timerAnim=[]; estado=[]; parado=false; animacaoId=0;modoFoco=false;fechando=false;
+out=[];workspaceCfg=[];workspaceFig=[]; timerAnim=[]; estado=[]; parado=false; animacaoId=0;modoFoco=false;fechando=false;
 inicializando=true;
 setappdata(f,'CalculoEmAndamento',false);
 f.CloseRequestFcn=@fechar;f.DeleteFcn=@quandoExcluir;
@@ -131,7 +131,7 @@ lblXPlano=uilabel(zp,'Text','Direcao x_F em {0}'); XF=uieditfield(zp,'text','Val
 lblP1=uilabel(zp,'Text','P1 do plano em {0} [m]'); P1=uieditfield(zp,'text','Value','[0 0 0.30]');
 lblP2=uilabel(zp,'Text','P2 do plano em {0} [m]'); P2=uieditfield(zp,'text','Value','[1 0 0.30]');
 lblP3=uilabel(zp,'Text','P3 do plano em {0} [m]'); P3=uieditfield(zp,'text','Value','[0 0 -0.70]');
-uilabel(zp,'Text','Pi em F [m]'); Pi=uieditfield(zp,'text','Value','[0.35 -0.05 0]');
+uilabel(zp,'Text','Pi em F [m]'); Pi=uieditfield(zp,'text','Tag','InicioTrajetoriaCadeia','Value','[0.35 -0.05 0]');
 uilabel(zp,'Text','Pf em F [m]'); Pf=uieditfield(zp,'text','Value','[0.15 0.20 0]');
 lblOrientacaoFerramenta=uilabel(zp,'Text','Orientacao da ferramenta'); OrientacaoFerramenta=uidropdown(zp,'Items',{'Manual: Euler inicial/final','Superficie: normal + tangente'},'ItemsData',{'manual','superficie'},'Value','manual','ValueChangedFcn',@mudarOrientacaoFerramenta);
 OrientacaoFerramenta.Tooltip='Superficie: x_TCP aponta contra a normal e z_TCP segue a tangente. Requer orientacao alcancavel pelos eixos do robo. Euler inicial/final sao usados apenas no modo Manual.';
@@ -181,11 +181,11 @@ try
 catch
 end
 za=uigridlayout(acoes,[8 2]);za.RowHeight={28,28,28,28,28,30,72,30};za.Padding=[5 5 5 5];za.RowSpacing=3;
-bSim=uibutton(za,'Text','SIMULAR','ButtonPushedFcn',@simular);
+bSim=uibutton(za,'Tag','SimularCadeia','Text','SIMULAR','ButtonPushedFcn',@simular);
 bParar=uibutton(za,'Text','PAUSAR','ButtonPushedFcn',@parar);
 bReiniciar=uibutton(za,'Text','REINICIAR','ButtonPushedFcn',@reiniciar);
 bEnquadrar=uibutton(za,'Text','Enquadrar / tela','ButtonPushedFcn',@enquadrar);
-bEspaco=uibutton(za,'Text','Espaco de trabalho','ButtonPushedFcn',@espaco);
+bEspaco=uibutton(za,'Tag','WorkspaceCadeia','Text','Espaco de trabalho','ButtonPushedFcn',@espaco);
 bAnim2D=uibutton(za,'Text','Abrir animacao 2D','ButtonPushedFcn',@abrirAnimacao2D);
 bZoomMais=uibutton(za,'Text','Zoom +','ButtonPushedFcn',@(~,~)zoomar(1/1.3));
 bZoomMenos=uibutton(za,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomar(1/.77));
@@ -312,6 +312,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=painel_documentacao(tAjuda,'Ajuda
     'Use Tipo de tarefa acima das abas: No plano habilita o percurso planar; Sobre superficie habilita o tipo na aba Superficies. O referencial, o perfil temporal e a orientacao sao compartilhados.',...
     'Os seletores sao separados. Trocar de modo nao altera a geometria nem move automaticamente o caminho para torna-lo alcancavel.',...
     'GEOMETRIA E IK',...
+    'Fluxo: primeiro defina geometria e limites. O primeiro SIMULAR exibe o workspace e para. Depois defina a trajetoria e clique novamente. Geometria/cursos alterados exigem novo workspace; falhas nao liberam a etapa 2.',...
     'Tipo de manipulador: seleciona PPP, RPP cilindrico, RRP esferico, SCARA RRP ou antropomorfico RRR. FK, IK, Jacobianos, animacao e espaco de trabalho passam a usar o modelo escolhido.',...
     'Versao cinematica: Sem pulso preserva o modelo original de 3 GL. Com pulso usa a mesma interface e acrescenta Rz ao PPP/SCARA (4 GL) ou tres rotacoes ao Cilindrico, Esferico e Antropomorfico (6 GL).',...
     'q_p padrao/inicial, minimo e maximo: valores editaveis das juntas adicionais. Para PPP e SCARA informe um valor; nos demais informe tres. A postura inicial neutra e zero; os limites-padrao do pulso sao +/-pi.',...
@@ -443,6 +444,7 @@ function simular(~,~)
         % Reaplica o layout antes de desenhar, inclusive apos mudar de tela.
         ajustarLayout();drawnow;
         if ~janelaDisponivel(),return,end
+        if ~workspaceAntesDaTrajetoria(),return,end
         cfg=lerCfg();atualizarEquacoes(cfg);
         if strcmp(cfg.modoGL,'Com pulso (4/6 GL)')
             if strcmp(cfg.tipo,'Antropomorfico RRR')
@@ -644,13 +646,8 @@ function restaurarPlanoVertical(~,~)
     status.Value='Plano vertical padrao restaurado. Clique em SIMULAR.';
 end
 function cfg=lerCfg()
-    comprimentos=v(L.Value);
-    if numel(comprimentos)~=3 || any(~isfinite(comprimentos))
-        error('robotica:ComprimentosInvalidos',...
-            'Comprimentos: informe tres valores [l1 l2 l3] em metros, usando ponto decimal. Recebido: %s',char(L.Value));
-    end
+    cfg=lerGeometriaWorkspace();
     origemPlano=v(OF.Value);normalPlano=v(NF.Value);xPlano=v(XF.Value);eulerPlano=angulosParaRad(v(EulerPlano.Value));pontosPlano=[];
-    partesEixos=split(string(EixosPulso.Value));sequenciaPulso=char(partesEixos(1));
     pontosF=listaPontosF(PontosLista.Value);
     piF=v(Pi.Value);pfF=v(Pf.Value);
     if strcmp(DominioTarefa.Value,'plano') && ismember(Caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'})
@@ -669,14 +666,14 @@ function cfg=lerCfg()
         end
         origemPlano=p1;pontosPlano=[p1 p2 p3];
     end
-    cfg=struct('tipo',TipoRobo.Value,'modoGL',ModoGL.Value,'l',comprimentos,'m',v(Massas.Value),'e1',v(E1.Value),'e2',v(E2.Value),'e3',v(E3.Value),'eTCP',v(ET.Value),...
-        'qInicial',qBaseParaRad(v(Q0.Value)),'qmin',qBaseParaRad(v(Qmin.Value)),'qmax',qBaseParaRad(v(Qmax.Value)),'ombro',Ombro.Value,'cotovelo',Cotovelo.Value,...
-        'caminho',Caminho.Value,'perfil',Perfil.Value,'tempo',Tempo.Value,'intervalos',Intervalos.Value,'limiarSingular',Limiar.Value,'lambdaDLS',0.02,...
-        'piF',piF,'pfF',pfF,'cF',v(CF.Value),'pontosF',pontosF,'plano',struct('origem',origemPlano,'normal',normalPlano,'x',xPlano,'pontos',pontosPlano,'modoOrientacao',ModoPlano.Value,'eulerZYX',eulerPlano),...
-        'mundo',struct('origemBase',v(OW0.Value),'eulerBaseZYX',angulosParaRad(v(EW0.Value)),'min',v(Wmin.Value),'max',v(Wmax.Value)),...
-        'qPulso0',angulosParaRad(v(QP0.Value)),'qPulsoMin',angulosParaRad(v(QPmin.Value)),'qPulsoMax',angulosParaRad(v(QPmax.Value)),...
-        'lPulso',LPulso.Value,'lEfetuador',LEfetuador.Value,'sequenciaPulso',sequenciaPulso,...
-        'orientacaoFerramenta',OrientacaoFerramenta.Value,'eulerInicial',angulosParaRad(v(EulerInicialPT.Value)),'eulerFinal',angulosParaRad(v(EulerFinalPT.Value)));
+    cfg.m=v(Massas.Value);cfg.ombro=Ombro.Value;cfg.cotovelo=Cotovelo.Value;
+    cfg.caminho=Caminho.Value;cfg.perfil=Perfil.Value;cfg.tempo=Tempo.Value;
+    cfg.intervalos=Intervalos.Value;cfg.lambdaDLS=.02;
+    cfg.piF=piF;cfg.pfF=pfF;cfg.cF=v(CF.Value);cfg.pontosF=pontosF;
+    cfg.plano=struct('origem',origemPlano,'normal',normalPlano,'x',xPlano,...
+        'pontos',pontosPlano,'modoOrientacao',ModoPlano.Value,'eulerZYX',eulerPlano);
+    cfg.orientacaoFerramenta=OrientacaoFerramenta.Value;
+    cfg.eulerInicial=angulosParaRad(v(EulerInicialPT.Value));cfg.eulerFinal=angulosParaRad(v(EulerFinalPT.Value));
     cfg.assistencia=assistencia.ler();cfg.interpolacaoOrientacao=cfg.assistencia.interpolacaoOrientacao;
     cfg.tipoTarefa=DominioTarefa.Value;cfg.superficie=struct;
     if strcmp(DominioTarefa.Value,'superficie')
@@ -2057,29 +2054,61 @@ function aplicarCfg(c)
         if isfield(c.mundo,'max'),Wmax.Value=mat2str(c.mundo.max(:).');end
     end
 end
-function espaco(~,~)
+function cfg=lerGeometriaWorkspace()
+    % CAP. 2: o dominio posicional depende da cadeia e dos cursos.
+    % Nao le Pi/Pf, plano de tarefa, superficie, perfil nem tempo.
+    partes=split(string(EixosPulso.Value));seq=char(partes(1));
+    cfg=struct('tipo',TipoRobo.Value,'modoGL',ModoGL.Value,'l',v(L.Value),...
+        'e1',v(E1.Value),'e2',v(E2.Value),'e3',v(E3.Value),'eTCP',v(ET.Value),...
+        'qInicial',qBaseParaRad(v(Q0.Value)),'qmin',qBaseParaRad(v(Qmin.Value)),...
+        'qmax',qBaseParaRad(v(Qmax.Value)),'limiarSingular',Limiar.Value,...
+        'mundo',struct('origemBase',v(OW0.Value),'eulerBaseZYX',angulosParaRad(v(EW0.Value)),...
+            'min',v(Wmin.Value),'max',v(Wmax.Value)),...
+        'qPulso0',angulosParaRad(v(QP0.Value)),'qPulsoMin',angulosParaRad(v(QPmin.Value)),...
+        'qPulsoMax',angulosParaRad(v(QPmax.Value)),'lPulso',LPulso.Value,...
+        'lEfetuador',LEfetuador.Value,'sequenciaPulso',seq);
+    for nome={'l','e1','e2','e3','eTCP','qInicial','qmin','qmax'}
+        validateattributes(cfg.(nome{1}),{'numeric'},{'real','finite','numel',3});
+    end
+    if any(cfg.l<0)||any(cfg.qmin>=cfg.qmax),error('Geometria/cursos invalidos: comprimentos nao negativos e qmin<qmax.');end
+    for nome={'origemBase','eulerBaseZYX','min','max'}
+        validateattributes(cfg.mundo.(nome{1}),{'numeric'},{'real','finite','numel',3});
+    end
+    if any(cfg.mundo.min>=cfg.mundo.max),error('A celula exige min<max.');end
+    validateattributes(cfg.limiarSingular,{'numeric'},{'real','finite','scalar','positive'});
+end
+function pronto=workspaceAntesDaTrajetoria()
+    atual=lerGeometriaWorkspace();pronto=isequaln(workspaceCfg,atual);
+    if pronto,return,end
+    % Uma exibicao bem-sucedida encerra a etapa 1; a trajetoria so sera
+    % lida/planejada no proximo clique, depois que o usuario examinar a casca.
+    if espaco()
+        status.Value='ETAPA 1 CONCLUIDA: examine o workspace. Agora defina a trajetoria e clique em SIMULAR para a etapa 2.';
+    end
+end
+function pronto=espaco(varargin)
+    pronto=false;workspaceCfg=[];setappdata(f,'WorkspaceConfiguracao',[]);
+    pararTimer();parado=true;
+    if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+    workspaceFig=[];setappdata(f,'WorkspaceFigura',[]);
     try
-        cfgEspaco=lerCfg();
-        % Exibe o robô na ultima configuracao efetivamente calculada. Em
-        % particular, no PPP q inicial=[0 0 0] sobrepoe todos os elos e
-        % dava a impressao de que o workspace tinha apenas pontinhos.
-        qVisual=cfgEspaco.qInicial;
+        cfgEspaco=lerGeometriaWorkspace();qVisual=cfgEspaco.qInicial;
         if strcmp(cfgEspaco.modoGL,'Com pulso (4/6 GL)')
             qVisual=[cfgEspaco.qInicial(:);cfgEspaco.qPulso0(:)];
         end
-        if ~isempty(out) && isfield(out,'q') && size(out.q,1)>=3 && ...
-                isfield(out,'cfg') && isfield(out.cfg,'tipo') && strcmp(char(out.cfg.tipo),char(cfgEspaco.tipo))
-            qVisual=out.q(:,end);
-        end
         if ~janelaDisponivel(),return,end
-        status.Value='Calculando o espaco de trabalho...';drawnow;
+        status.Value='ETAPA 1: calculando workspace pela geometria e cursos...';drawnow;
         if ~janelaDisponivel(),return,end
-        mostrarWorkspaceUnificado(cfgEspaco,qVisual);
-        status.Value='Espaco de trabalho aberto: use os controles da nova janela.';
+        nova=mostrarWorkspaceUnificado(cfgEspaco,qVisual);drawnow;
+        if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
+        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+        workspaceFig=nova;workspaceCfg=cfgEspaco;pronto=true;
+        setappdata(f,'WorkspaceFigura',nova);setappdata(f,'WorkspaceConfiguracao',workspaceCfg);
+        status.Value='ETAPA 1 CONCLUIDA: workspace exibido. Defina a trajetoria e clique em SIMULAR.';
     catch ME
         if ~janelaDisponivel(),return,end
         registrar_erro_simulador(ME,'Espaco de trabalho cadeia aberta');
-        status.Value=ME.message;
+        status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
     end
 end
 function mostrarMatrizes(~,~)
@@ -2356,7 +2385,7 @@ h(1)=patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','
 P=[PW PW(:,1)];h(2)=plot3(a,P(1,:),P(2,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 
-function mostrarWorkspaceUnificado(cfg,qVisual)
+function janela=mostrarWorkspaceUnificado(cfg,qVisual)
 comPulso=strcmp(cfg.modoGL,'Com pulso (4/6 GL)');
 Q=amostrar_juntas_workspace(cfg.qmin,cfg.qmax,4096);
 P0=zeros(3,size(Q,2));sigma=zeros(1,size(Q,2));qVisual=qVisual(:);
@@ -2409,7 +2438,7 @@ d.marcadores=true;
 d.linhas=struct('P',R(:,1:4),'cor',[.10 .55 .95]);
 d.linhas(2)=struct('P',R(:,4:end),'cor',[.98 .55 .08]);
 if ~d.malha.valida,d.malha.centro=mean(d.P,2);end
-visualizar_workspace(d);
+janela=visualizar_workspace(d);
 end
 
 function P=pontosComPulso0(cfg,q)

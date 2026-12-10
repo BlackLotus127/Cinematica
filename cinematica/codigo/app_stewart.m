@@ -71,7 +71,7 @@ b=uibutton(ga,'Text','Zoom +','ButtonPushedFcn',@(~,~)zoomCamera(0.8)); b.Layout
 b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layout.Row=3; b.Layout.Column=2;
 b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',@(~,~)desenharAtual(true)); b.Layout.Row=4; b.Layout.Column=1;
 b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',@exportarMAT); b.Layout.Row=4; b.Layout.Column=2;
-ui.btEspaco=uibutton(ga,'Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
+ui.btEspaco=uibutton(ga,'Tag','WorkspaceStewart','Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
 ui.status=uitextarea(ga,'Value','Configure os dados e clique em SIMULAR.','Editable','off','FontName','Arial','FontSize',11);
 ui.status.Layout.Row=7; ui.status.Layout.Column=[1 2];
 % Cores funcionais moderadas: calculo, interrupcao e exploracao visual
@@ -156,7 +156,7 @@ ui.textoE=painel_documentacao(tabE,'Equacoes da Stewart');
 ui.textoR=painel_documentacao(tabR,'Resumo da simulacao');
 ui.textoH=painel_documentacao(tabH,'Ajuda por assunto');
 
-dados=[];workspaceFig=[]; timerAnim=[]; indiceAnim=1; pausado=false;
+dados=[];workspaceFig=[];workspaceCfg=[]; timerAnim=[]; indiceAnim=1; pausado=false;
 cena=[];cena2=[];relogioAnim=[];tempoRetomada=0;velocidadeAnim=1;ultimoTexto=-inf;
 controles=findall(fig);
 for iControle=1:numel(controles)
@@ -272,8 +272,8 @@ end
     function ui=criarAbaLimites(parent,ui)
         p=criarConteudoRolavel(parent,230);
         g=uigridlayout(p,[7 2]); g.RowHeight={24,24,24,24,24,24,48}; g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
-        uilabel(g,'Text','q mínimo [m]'); ui.qmin=uieditfield(g,'text','Value','[0.28 0.28 0.28 0.28 0.28 0.28]');
-        uilabel(g,'Text','q máximo [m]'); ui.qmax=uieditfield(g,'text','Value','[0.72 0.72 0.72 0.72 0.72 0.72]');
+        uilabel(g,'Text','q mínimo [m]'); ui.qmin=uieditfield(g,'text','Tag','CursoMinStewart','Value','[0.28 0.28 0.28 0.28 0.28 0.28]');
+        uilabel(g,'Text','q máximo [m]'); ui.qmax=uieditfield(g,'text','Tag','CursoMaxStewart','Value','[0.72 0.72 0.72 0.72 0.72 0.72]');
         uilabel(g,'Text','Método singular'); ui.metodo=uidropdown(g,'Items',{'DLS'},'Value','DLS');
         uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
         uilabel(g,'Text','Limite cond(J)'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
@@ -304,6 +304,7 @@ end
         ui.status.Value='Escala didatica de bancada carregada (80% da geometria anterior). Confira a viabilidade ao editar TCP, orientacao ou cursos.';
         atualizarModoPlano();
         painel_documentacao(ui.textoH,{...
+            'Fluxo: primeiro geometria/cursos e workspace. O primeiro SIMULAR mostra a casca e encerra a etapa 1; so o proximo clique planeja a trajetoria. Alterar a geometria ou orientacao do corte exige novo workspace.',...
             'AJUDA DOS CAMPOS EDITAVEIS - PLATAFORMA DE STEWART 6-UPS',...
             '## GEOMETRIA E MASSAS',...
             'Dimensoes didaticas de bancada, sem modelo comercial associado. Base, plataforma, alturas, caminho e cursos foram reduzidos juntos para preservar as proporcoes; limites de juntas passivas e colisoes nao sao certificados.',...
@@ -374,6 +375,7 @@ end
         liberar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
         try
             encerrarAnimacao();
+            if ~workspaceAntesDaTrajetoria(),return,end
             d=lerEntradas();
             ui.status.Value='Calculando cinemática, Jacobianos e trajetória...'; drawnow;
             if ~janelaDisponivel(),return,end
@@ -1023,19 +1025,31 @@ end
             error('Cursos invalidos: exija qmin<qmax e comprimentos positivos.');
         end
         d.condmax=ui.condmax.Value;
+        d.orientacaoCorte=vetor(ui.eulerI.Value,3,'orientacao fixa do corte');
         d.OW0=vetor(ui.ow0.Value,3,'origem base');e=vetor(ui.ew0.Value,3,'Euler base');
         d.RW0=rotZYX(e(1),e(2),e(3));
     end
 
+    function pronto=workspaceAntesDaTrajetoria()
+        atual=lerGeometriaWorkspace();pronto=isequaln(workspaceCfg,atual);
+        if pronto,return,end
+        if mostrarEspacoTrabalho()
+            ui.status.Value='ETAPA 1 CONCLUIDA: examine o workspace. Depois defina a trajetoria e clique em SIMULAR para a etapa 2.';
+        end
+    end
+
     function pronto=mostrarEspacoTrabalho(varargin)
-        pronto=false;
+        pronto=false;workspaceCfg=[];setappdata(fig,'WorkspaceConfiguracao',[]);
+        encerrarAnimacao();
+        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+        workspaceFig=[];setappdata(fig,'WorkspaceFigura',[]);
         % Corte translacional superior: orientacao fixa informada no
         % campo Euler inicial / corte. A cor tambem mostra a margem em relacao ao limite
         % de condicao do Jacobiano, em vez de esconder os pontos de risco.
         % A Stewart tem espaco completo 6D; esta figura mostra a projecao
         % 3D mais compreensivel para a apresentacao.
         try
-            d=lerGeometriaWorkspace();orient=vetor(ui.eulerI.Value,3,'orientacao fixa do corte');
+            d=lerGeometriaWorkspace();orient=d.orientacaoCorte;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
             [mn,mx]=funcoes_stewart('dominio_workspace',d,Rfixo);
             Q=amostrar_juntas_workspace(mn,mx,8192);
@@ -1086,14 +1100,16 @@ end
             w.linhas(2)=struct('P',topo,'cor',[.10 .55 .95]);
             w.linhas(3)=struct('P',pernas,'cor',[.20 .75 .95]);
             w.linhas(4)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
-            nova=visualizar_workspace(w);
+            nova=visualizar_workspace(w);drawnow;
+            if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
             if ~isempty(workspaceFig) && isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
-            workspaceFig=nova;pronto=true;
-            ui.status.Value=sprintf('Workspace Stewart: %d poses testadas dentro dos limites dos atuadores.',size(w.P,2));
+            workspaceFig=nova;workspaceCfg=d;pronto=true;
+            setappdata(fig,'WorkspaceFigura',nova);setappdata(fig,'WorkspaceConfiguracao',workspaceCfg);
+            ui.status.Value=sprintf('ETAPA 1 CONCLUIDA: %d poses no workspace. Defina a trajetoria e clique em SIMULAR.',size(w.P,2));
         catch ME
             if ~janelaDisponivel(),return,end
             registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
-            ui.status.Value=ME.message;
+            ui.status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
         end
     end
 

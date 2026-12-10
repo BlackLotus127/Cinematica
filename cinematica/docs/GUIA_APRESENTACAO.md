@@ -8,8 +8,10 @@ deste guia; a entrega não inclui notas nem resultados de versões anteriores.
 
 1. **Objetivo:** “Este primeiro trabalho calcula a cinemática direta e inversa.
    Não simula dinâmica nem controle.”
-2. **Arquitetura:** selecione um robô e identifique suas juntas R (rotação) e P
-   (translação), medidas e limites. Comece com **Sem pulso (3 GL)**.
+2. **Geometria e workspace:** selecione o robô, identifique suas juntas R/P,
+   medidas e limites. Comece com **Sem pulso (3 GL)**. Clique em **Espaço de
+   trabalho** ou no primeiro **SIMULAR** e explique o domínio antes de definir
+   a trajetória.
 3. **Direta:** mostre as juntas e a pose calculada na aba de matrizes. Explique
    que multiplicar transformações leva da base até a ponta.
 4. **Inversa:** mostre o alvo da trajetória e as juntas obtidas para alcançá-lo.
@@ -355,8 +357,9 @@ essa formulação não foi implementada nesta entrega restrita à cinemática.
 2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
    **Euler inicial / corte** define a orientação fixa desse corte. O domínio
    vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
-   A janela só é aberta pelo botão **Espaço de trabalho**; **SIMULAR** executa
-   a trajetória sem abrir outra janela.
+   O primeiro **SIMULAR** também calcula/exibe esse workspace e encerra a
+   etapa 1. Só depois de examiná-lo, defina o percurso e clique em **SIMULAR**
+   novamente para executar a trajetória.
 3. Escolha **Manual: Euler** para manter o comportamento anterior ou
    **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
    Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
@@ -410,11 +413,23 @@ a 6×10⁻¹⁶; a diferença do Jacobiano contra a perturbação da FK foi infe
 a 4×10⁻¹⁰. Isso valida as formulações de referência, não executa o MATLAB.
 Os testes nativos de D-H e Jacobiano foram integrados em `verificar_simulador_6gl`.
 
-O workspace permanece acessível pelo botão próprio, sem abertura automática ao
-clicar em Simular, conforme a escolha de interface desta entrega. Para a sequência
-da apresentação exigida pelo plano v2, abra e explique o workspace antes de
-executar a trajetória. A alteração de cache descrita em uma análise externa não
-faz parte desta versão do GitHub; não há registro de sucesso após falha desse cache.
+O fluxo atende à sequência do plano v2: **geometria/cursos → cálculo e exibição
+do workspace → definição e execução da trajetória**. Nas cadeias abertas e na
+Stewart, o primeiro **SIMULAR** realiza apenas a etapa do workspace e retorna,
+sem ler/planejar a trajetória. O botão **Espaço de trabalho** permite antecipar
+essa etapa. Depois de observar o espaço disponível, defina o percurso e clique
+em **SIMULAR** para a etapa seguinte.
+
+A configuração geométrica só é registrada depois de a janela ser exibida com
+sucesso. Se o cálculo ou a exibição falhar, a trajetória não é liberada e o
+workspace será tentado novamente. Alterar geometria, limites, montagem da base
+ou parâmetros do corte exige nova exibição; mudar apenas pontos/tempo da
+trajetória não repete o cálculo. A janela anterior é substituída, sem acumular
+workspaces. O leitor de geometria não depende dos pontos da trajetória.
+
+O workspace 3D das cadeias com pulso fixa a postura do pulso; na Stewart fixa
+uma orientação da plataforma e considera a montagem superior. São cortes
+identificados, não a representação completa do espaço de poses 4D/6D.
 
 Esta entrega continua sendo de cinemática. Não contém integração dinâmica,
 Simulink, CAD nem dedução de torques. Os capítulos 1/2/3/5 fundamentam as partes

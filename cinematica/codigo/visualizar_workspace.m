@@ -27,9 +27,9 @@ for j=1:numel(d.linhas),vis=[vis d.linhas(j).P];end %#ok<AGROW>
 vis=vis(:,all(isfinite(vis),1));lo=min(vis,[],2);hi=max(vis,[],2);
 margem=max(.05,.06*max(hi-lo));lim=[lo-margem hi+margem];centro=M.centro;
 if isempty(centro) || any(~isfinite(centro)),centro=(lo+hi)/2;end
-fig=uifigure('Visible','off','Resize','on','Name',d.titulo,'Position',posicao_janela_segura([1050 700]));
-fig.CloseRequestFcn=@(~,~)fechar_janela_segura(fig);
-canvas=area_rolavel_responsiva(fig,[1040 740]);
+fig=uifigure('Visible','off','Resize','on','Name',d.titulo,'Position',JanelasRobotica.posicao_janela_segura([1050 700]));
+fig.CloseRequestFcn=@(~,~)JanelasRobotica.fechar_janela_segura(fig);
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[1040 740]);
 g=uigridlayout(canvas,[4 1]);g.RowHeight={54,86,'1x',96};g.Padding=[12 8 12 8];
 uilabel(g,'Text',{d.titulo;d.subtitulo},'FontSize',14,'FontWeight','bold','WordWrap','on');
 barra=uigridlayout(g,[2 1]);barra.RowHeight={36,38};barra.RowSpacing=6;barra.Padding=[0 0 0 0];
@@ -68,7 +68,7 @@ rodape=uigridlayout(g,[2 1]);rodape.RowHeight={44,42};rodape.RowSpacing=4;rodape
 leg=uigridlayout(rodape,[1 3]);leg.ColumnWidth={'1x','1x','1x'};leg.RowHeight={'1x'};leg.Padding=[0 0 0 0];L=gobjects(3,1);
 for j=1:3,L(j)=uilabel(leg,'Text',sprintf('● %s (%d)',d.legendas{j},sum(d.classes==j)),'FontSize',11,'WordWrap','on');end
 nota=uilabel(rodape,'Text',M.descricao,'WordWrap','on','FontSize',11);
-aplicar_tema_escuro(fig);
+JanelasRobotica.aplicar_tema_escuro(fig);
 for j=1:3,L(j).FontColor=cores(j,:);end
 for a=[a3 a2]
     a.Color=[.055 .065 .085];a.XColor=[.88 .90 .94];a.YColor=[.88 .90 .94];a.ZColor=[.88 .90 .94];
@@ -79,7 +79,7 @@ end
 xlabel(a3,'x_W [m]');ylabel(a3,'y_W [m]');zlabel(a3,'z_W [m]');title(a3,'Casca / envoltoria 3D');
 pares=[1 2;1 3;2 3];cortes=cell(3,1);
 for j=1:3
-    omitido=6-sum(pares(j,:));cortes{j}=corte_malha_workspace(M.V,M.F,omitido,centro(omitido));
+    omitido=6-sum(pares(j,:));cortes{j}=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,omitido,centro(omitido));
 end
 plano.ValueChangedFcn=@atualizar;modo.ValueChangedFcn=@atualizar;
 casca.ValueChangedFcn=@atualizar;amostras.ValueChangedFcn=@atualizar;robo.ValueChangedFcn=@atualizar;
@@ -92,8 +92,8 @@ if mostrarJanela
     fig.Visible='on';
 end
 catch ME
-    registrar_erro_simulador(ME,'Inicializacao: visualizar_workspace.m');
-    if isgraphics(fig),fechar_janela_segura(fig);end
+    JanelasRobotica.registrar_erro_simulador(ME,'Inicializacao: visualizar_workspace.m');
+    if isgraphics(fig),JanelasRobotica.fechar_janela_segura(fig);end
     rethrow(ME);
 end
 

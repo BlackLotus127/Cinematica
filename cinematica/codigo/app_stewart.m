@@ -19,7 +19,7 @@ inicioPreparacao=tic;
 fig=[];
 try
 fig=uifigure('Visible','off','Resize','on','Name','Simulador - Plataforma de Stewart 6-UPS', ...
-    'Position',posicao_janela_segura([1000 700]),'Color',[.12 .12 .12]);
+    'Position',JanelasRobotica.posicao_janela_segura([1000 700]),'Color',[.12 .12 .12]);
 % Comeca em tamanho limitado: evita janelas excessivas e eixos minimos
 % ou janelas invalidas no MATLAB Online, DPI alto e monitores pequenos.
 
@@ -29,7 +29,7 @@ try
 catch
 end
 fechando=false;setappdata(fig,'CalculoEmAndamento',false);
-canvas=area_rolavel_responsiva(fig,[900 600]);
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[900 600]);
 modoFoco=false;
 root=uigridlayout(canvas,[1 2]); root.ColumnWidth={350,'1x'}; root.Padding=[6 6 6 6];
 
@@ -46,8 +46,8 @@ tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
 tabG=uitab(tgIn,'Title','Geometria'); tabP=uitab(tgIn,'Title','Plano e trajetoria');
 tabW=uitab(tgIn,'Title','Celula de producao {W}');tabL=uitab(tgIn,'Title','Limites e seguranca');
 
-tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie);
-tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
+tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie);
+tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 ui=struct; ui.fig=fig;
 ui=criarAbaGeometria(tabG,ui);
 ui=criarAbaPlanejamento(tabP,ui);
@@ -152,9 +152,9 @@ ui.textoMat=uitextarea(gm,'Editable','off','FontName','Consolas','FontSize',12);
 gj=uigridlayout(tabJ,[2 1]);gj.RowHeight={38,'1x'};topJ=uigridlayout(gj,[1 3]);topJ.Padding=[0 0 0 0];topJ.RowHeight={'1x'};topJ.ColumnWidth={85,105,'1x'};
 uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',@mostrarJacobiano);
 ui.infoJ=uilabel(topJ,'Text','Simule para calcular o Jacobiano.');ui.textoJ=uitextarea(gj,'Editable','off','FontName','Consolas','FontSize',12);
-ui.textoE=painel_documentacao(tabE,'Equacoes da Stewart');
-ui.textoR=painel_documentacao(tabR,'Resumo da simulacao');
-ui.textoH=painel_documentacao(tabH,'Ajuda por assunto');
+ui.textoE=PaineisRobotica.painel_documentacao(tabE,'Equacoes da Stewart');
+ui.textoR=PaineisRobotica.painel_documentacao(tabR,'Resumo da simulacao');
+ui.textoH=PaineisRobotica.painel_documentacao(tabH,'Ajuda por assunto');
 
 dados=[];workspaceFig=[];workspaceCfg=[]; timerAnim=[]; indiceAnim=1; pausado=false;
 cena=[];cena2=[];relogioAnim=[];tempoRetomada=0;velocidadeAnim=1;ultimoTexto=-inf;
@@ -175,7 +175,7 @@ for iControle=1:numel(controles)
 end
 valoresPadrao();mudarDominioTarefa([],[]);
 fig.CloseRequestFcn=@fechar;fig.DeleteFcn=@quandoExcluir;
-aplicar_tema_escuro(fig);
+JanelasRobotica.aplicar_tema_escuro(fig);
 fig.SizeChangedFcn=@ajustarLayout;
 ajustarLayout();
 % Aguarda a primeira distribuicao dos grids antes de medir o conteudo.
@@ -195,8 +195,8 @@ if mostrarJanela
     fprintf('[INFO] Interface preparada em %.2f s (tempo do codigo; renderizacao web adicional).\n',getappdata(fig,'TempoPreparacaoSegundos'));
 end
 catch ME
-    registrar_erro_simulador(ME,'Inicializacao: app_stewart.m');
-    if isgraphics(fig),fechar_janela_segura(fig);end
+    JanelasRobotica.registrar_erro_simulador(ME,'Inicializacao: app_stewart.m');
+    if isgraphics(fig),JanelasRobotica.fechar_janela_segura(fig);end
     rethrow(ME);
 end
 
@@ -303,7 +303,7 @@ end
         ui.qmin.Value='[0.28 0.28 0.28 0.28 0.28 0.28]'; ui.qmax.Value='[0.72 0.72 0.72 0.72 0.72 0.72]';
         ui.status.Value='Escala didatica de bancada carregada (80% da geometria anterior). Confira a viabilidade ao editar TCP, orientacao ou cursos.';
         atualizarModoPlano();
-        painel_documentacao(ui.textoH,{...
+        PaineisRobotica.painel_documentacao(ui.textoH,{...
             'Fluxo: primeiro geometria/cursos e workspace. O primeiro SIMULAR mostra a casca e encerra a etapa 1; so o proximo clique planeja a trajetoria. Alterar a geometria ou orientacao do corte exige novo workspace.',...
             'AJUDA DOS CAMPOS EDITAVEIS - PLATAFORMA DE STEWART 6-UPS',...
             '## GEOMETRIA E MASSAS',...
@@ -411,7 +411,7 @@ end
         catch ME
             encerrarAnimacao();
             if ~janelaDisponivel(),return,end
-            registrar_erro_simulador(ME,'Simular Stewart');
+            JanelasRobotica.registrar_erro_simulador(ME,'Simular Stewart');
             ui.status.Value=['Erro: ' ME.message];
         end
     end
@@ -493,8 +493,8 @@ end
     function marcarPontosPlano(~,~)
         if ~janelaDisponivel(),return,end
         janela=figure('Name','Pontos do percurso no plano {F}','NumberTitle','off','Color',[.10 .11 .13],...
-            'Position',posicao_janela_segura([800 600]));
-        limpar=onCleanup(@()fechar_janela_segura(janela));
+            'Position',JanelasRobotica.posicao_janela_segura([800 600]));
+        limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(janela));
         a=axes(janela);hold(a,'on');grid(a,'on');axis(a,'equal');xlabel(a,'x_F [m]');ylabel(a,'y_F [m]');
         title(a,{'Clique os pontos em ordem; Enter conclui.','A lista tem z_F=0. Fechar a janela cancela.'});
         try
@@ -812,7 +812,7 @@ end
                 'FaceColor',[.12 .55 .90],'FaceAlpha',.10,'EdgeAlpha',.15,'DisplayName','Superficie de tarefa');
         else
         TWF=[d.RW0*d.R0F d.RW0*d.OF+d.OW0;0 0 0 1];
-        planoW=poligono_plano_celula(TWF,cF,d.Wmin,d.Wmax);
+        planoW=GeometriaWorkspace.poligono_plano_celula(TWF,cF,d.Wmin,d.Wmax);
         if size(planoW,2)>=3
         patch(ax,planoW(1,:),planoW(2,:),planoW(3,:),[.12 .55 .90], ...
             'FaceAlpha',.10,'EdgeColor','none','LineWidth',1.2, ...
@@ -1041,7 +1041,7 @@ end
     function pronto=mostrarEspacoTrabalho(varargin)
         pronto=false;workspaceCfg=[];setappdata(fig,'WorkspaceConfiguracao',[]);
         encerrarAnimacao();
-        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
         workspaceFig=[];setappdata(fig,'WorkspaceFigura',[]);
         % Corte translacional superior: orientacao fixa informada no
         % campo Euler inicial / corte. A cor tambem mostra a margem em relacao ao limite
@@ -1052,7 +1052,7 @@ end
             d=lerGeometriaWorkspace();orient=d.orientacaoCorte;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
             [mn,mx]=funcoes_stewart('dominio_workspace',d,Rfixo);
-            Q=amostrar_juntas_workspace(mn,mx,8192);
+            Q=GeometriaWorkspace.amostrar_juntas_workspace(mn,mx,8192);
             capacidade=size(Q,2);pontosSeguros=zeros(3,capacidade);nSeguro=0;
             pontosAlerta=zeros(3,capacidade);nAlerta=0;pontosRejeitados=zeros(3,capacidade);nRejeitado=0;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
@@ -1102,13 +1102,13 @@ end
             w.linhas(4)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
             nova=visualizar_workspace(w);drawnow;
             if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
-            if ~isempty(workspaceFig) && isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+            if ~isempty(workspaceFig) && isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
             workspaceFig=nova;workspaceCfg=d;pronto=true;
             setappdata(fig,'WorkspaceFigura',nova);setappdata(fig,'WorkspaceConfiguracao',workspaceCfg);
             ui.status.Value=sprintf('ETAPA 1 CONCLUIDA: %d poses no workspace. Defina a trajetoria e clique em SIMULAR.',size(w.P,2));
         catch ME
             if ~janelaDisponivel(),return,end
-            registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
+            JanelasRobotica.registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
             ui.status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
         end
     end
@@ -1136,7 +1136,7 @@ end
         else
             definicaoPlano=['Orientacao do plano por ' char(d.modoPlano) '.'];
         end
-        painel_documentacao(ui.textoE,{...
+        PaineisRobotica.painel_documentacao(ui.textoE,{...
             'PLATAFORMA DE STEWART 6-UPS - EQUACOES USADAS',... 
             '## POSE E CONVENCOES',...
             'Pose do TCP: X=[x y z phi theta psi]^T; angulos em radianos.',...
@@ -1162,7 +1162,7 @@ end
             sprintf('TCP inicial em W=%s; TCP final em W=%s.',mat2str(dados.Xtcp_W(:,1).',5),mat2str(dados.Xtcp_W(:,end).',5)),...
             sprintf('Perfil=%s; T=%.3f s; amostras=%d.',char(d.perfil),d.T,d.N)});
         resultado=resumo_validacao(dados);situacao=resultado.texto;
-        painel_documentacao(ui.textoR,{...
+        PaineisRobotica.painel_documentacao(ui.textoR,{...
             'RESUMO DA ULTIMA SIMULACAO',...
             sprintf('Assistencia temporal: pedido %.3f s -> efetivo %.3f s; fator %.3f. Veja limites na aba Assistencia.',dados.retemporizacao.tempoOriginal,dados.retemporizacao.tempoNovo,dados.retemporizacao.fator),...
             '## PLANO E TRAJETORIA',...
@@ -1254,18 +1254,18 @@ end
             callback(src,evt);
         catch ME
             if ~janelaDisponivel(),return,end
-            registrar_erro_simulador(ME,'Callback Stewart');ui.status.Value=ME.message;
+            JanelasRobotica.registrar_erro_simulador(ME,'Callback Stewart');ui.status.Value=ME.message;
         end
     end
     function sim=janelaDisponivel()
-        sim=~fechando && objeto_grafico_ativo(fig) && objeto_grafico_ativo(ui.status);
+        sim=~fechando && JanelasRobotica.objeto_grafico_ativo(fig) && JanelasRobotica.objeto_grafico_ativo(ui.status);
     end
     function quandoExcluir(~,~)
         fechando=true;encerrarAnimacao();
     end
     function fechar(varargin)
         if fechando,return,end
-        fechando=true;encerrarAnimacao();fechar_janela_segura(fig);
+        fechando=true;encerrarAnimacao();JanelasRobotica.fechar_janela_segura(fig);
     end
 end
 

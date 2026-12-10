@@ -94,7 +94,7 @@ central=lerFonte(raiz,'app_simulador_robotica.m');
 assert(~contains(abertas,"WindowState='maximized'") && ~contains(stewart,"WindowState='maximized'") && ~contains(central,"WindowState='maximized'"),...
     'Janelas voltaram a maximizar automaticamente.');
 workspace=lerFonte(raiz,'visualizar_workspace.m');
-assert(contains(workspace,'posicao_janela_segura([1050 700])') && contains(workspace,'area_rolavel_responsiva(fig,[1040 740])') && ...
+assert(contains(workspace,'JanelasRobotica.posicao_janela_segura([1050 700])') && contains(workspace,'JanelasRobotica.area_rolavel_responsiva(fig,[1040 740])') && ...
     ~contains(workspace,'canvas.SizeChangedFcn='),...
     'Workspace perdeu limite inicial ou vistas lado a lado com rolagem.');
 
@@ -113,7 +113,7 @@ assert(~contains(abertas,'grade.Position='),...
 % Acoes permanecem fixas e o espaco de trabalho abre em dimensao limitada.
 conferirEspacoRodape(abertas);
 assert(contains(abertas,'mostrarWorkspaceUnificado(cfgEspaco,qVisual)') && ...
-    contains(workspace,'posicao_janela_segura(') && contains(workspace,'area_rolavel_responsiva('),...
+    contains(workspace,'JanelasRobotica.posicao_janela_segura(') && contains(workspace,'JanelasRobotica.area_rolavel_responsiva('),...
     'Regressao de workspace: janela comum perdeu posicionamento ou rolagem.');
 
 % Comparacao e pulso: cores legiveis em tema escuro e dados da flange.
@@ -146,9 +146,9 @@ assert(contains(central,'app_cadeias_abertas_com_pulso') && ...
     contains(central,'app_stewart'),...
     'Regressao de abertura: a central nao encaminha para os dois simuladores.');
 
-assert(contains(abertas,'area_rolavel_responsiva(f,') && ...
-    contains(stewart,'area_rolavel_responsiva(fig,') && ...
-    contains(central,'area_rolavel_responsiva(fig,'),...
+assert(contains(abertas,'JanelasRobotica.area_rolavel_responsiva(f,') && ...
+    contains(stewart,'JanelasRobotica.area_rolavel_responsiva(fig,') && ...
+    contains(central,'JanelasRobotica.area_rolavel_responsiva(fig,'),...
     'Regressao: uma janela principal perdeu a area de rolagem para telas pequenas.');
 fprintf('[OK] Regressoes de interface, workspace, pulso e abertura: verificadas.\n');
 end
@@ -165,13 +165,13 @@ areas=[1 1 640 480;1 1 800 600;1 1 1366 768;1 1 1920 1080;...
     -1920 1 1920 1080;1 -1080 1920 1080;1 1 320 240;...
     1 1 3840 2160;1 1 7680 4320;1 1 3440 1440;1 1 720 1280];
 for k=1:size(areas,1)
-    area=areas(k,:);p=posicao_janela_segura([1080 690],area);
+    area=areas(k,:);p=JanelasRobotica.posicao_janela_segura([1080 690],area);
     assert(all(isfinite(p)) && all(p(3:4)>0),'Janela com dimensoes invalidas.');
     assert(p(1)>=area(1) && p(2)>=area(2) && ...
         p(1)+p(3)<=area(1)+area(3) && p(2)+p(4)<=area(2)+area(4),...
         'Janela abriu fora do monitor.');
     assert(p(3)<=1080 && p(4)<=690,'Janela inicial cresceu com o monitor.');
-    q=posicao_janela_segura([10000 10000],area);
+    q=JanelasRobotica.posicao_janela_segura([10000 10000],area);
     assert(all(q(3:4)<area(3:4)),'Margens de moldura/escala nao reservadas.');
 end
 fprintf('[OK] Posicionamento: telas pequenas, grandes e monitores com origem negativa.\n');
@@ -179,10 +179,10 @@ end
 
 function conferirAmostragemWorkspace()
 minimo=[-pi;-.2;-1];maximo=[pi;.8;2];estado=rng;
-Q=amostrar_juntas_workspace(minimo,maximo,128);
+Q=GeometriaWorkspace.amostrar_juntas_workspace(minimo,maximo,128);
 assert(isequal(size(Q),[3 155]) && all(isfinite(Q(:))),'Amostragem incompleta ou nao finita.');
 assert(all(all(Q>=minimo & Q<=maximo)),'Amostragem ultrapassou os limites.');
-assert(isequal(Q,amostrar_juntas_workspace(minimo,maximo,128)),...
+assert(isequal(Q,GeometriaWorkspace.amostrar_juntas_workspace(minimo,maximo,128)),...
     'Amostragem deve ser reproduzivel.');
 assert(isequal(estado,rng),'Workspace alterou o estado global do gerador aleatorio.');
 for a=0:1
@@ -193,11 +193,11 @@ for a=0:1
         end
     end
 end
-fixo=amostrar_juntas_workspace([1;2;3],[1;2;3],8);
+fixo=GeometriaWorkspace.amostrar_juntas_workspace([1;2;3],[1;2;3],8);
 assert(all(all(fixo==[1;2;3])),'Juntas fixas nao foram preservadas.');
 rejeitou=false;
 try
-    amostrar_juntas_workspace(maximo,minimo,8);
+    GeometriaWorkspace.amostrar_juntas_workspace(maximo,minimo,8);
 catch
     rejeitou=true;
 end
@@ -207,14 +207,14 @@ end
 
 function conferirPlanoRecortado()
 T=eye(4);P=[-.4 .4;.1 .3;0 0];mn=[-.3;-.2;-.1];mx=[.3;.4;.1];
-V=poligono_plano_celula(T,P,mn,mx);
+V=GeometriaWorkspace.poligono_plano_celula(T,P,mn,mx);
 assert(size(V,2)>=3 && all(all(V>=mn-1e-10 & V<=mx+1e-10)),...
     'Plano visual ultrapassou a celula W.');
 assert(max(abs(V(3,:)))<1e-12,'Recorte tirou vertices do plano.');
-T(3,4)=2;fora=poligono_plano_celula(T,P,mn,mx);
+T(3,4)=2;fora=GeometriaWorkspace.poligono_plano_celula(T,P,mn,mx);
 assert(isempty(fora),'Plano fora da celula deveria produzir desenho vazio.');
 T=[1 0 0 0;0 0 -1 0;0 1 0 0;0 0 0 1];
-V=poligono_plano_celula(T,P,[-1;-1;-.1],[1;1;.2]);
+V=GeometriaWorkspace.poligono_plano_celula(T,P,[-1;-1;-.1],[1;1;.2]);
 assert(max(abs(V(2,:)))<1e-12 && all(V(3,:)<=.2+1e-12) && all(V(3,:)>=-.1-1e-12),...
     'Recorte de plano inclinado/vertical inconsistente.');
 fprintf('[OK] Plano visual: recorte na celula e preservacao do plano, inclusive vertical.\n');
@@ -225,25 +225,25 @@ cfg=struct('qmin',[-1;-1;-1],'qmax',[1;1;1],'l',[.3;.45;.35],...
     'eTCP',[0;0;0],'e1',[0;0;0],'e2',[0;0;0],'e3',[0;0;0],...
     'lPulso',.06,'lEfetuador',.08,...
     'mundo',struct('origemBase',[0;0;0],'eulerBaseZYX',[0;0;0]));
-cfg.tipo='Cartesiano PPP';M=superficies_workspace(cfg,eye(3),false);
+cfg.tipo='Cartesiano PPP';M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
 assert(M.valida && size(M.V,1)==8,'Cartesiano deve usar caixa, nao esfera.');
-C=corte_malha_workspace(M.V,M.F,3,0);C=C(:,all(isfinite(C),1));
+C=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,3,0);C=C(:,all(isfinite(C),1));
 assert(~isempty(C) && max(abs(C(3,:)))<1e-12 && ...
     max(max(abs(C(1:2,:))))<=1+1e-12,'Corte 2D da caixa incorreto.');
 cfg.tipo='Cilindrico RPP';cfg.qmin=[-pi;-.2;.1];cfg.qmax=[pi;.8;.6];
-M=superficies_workspace(cfg,eye(3),false);
+M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
 r=sqrt(sum(M.V(:,1:2).^2,2));
 assert(M.valida && min(r)>=.1-1e-10 && max(r)<=.6+1e-10,...
     'Cilindrico nao respeitou os raios da casca.');
 cfg.tipo='SCARA RRP';cfg.qmin=[-pi;-pi;-.2];cfg.qmax=[pi;pi;.8];
-M=superficies_workspace(cfg,eye(3),false);r=sqrt(sum(M.V(:,1:2).^2,2));
+M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);r=sqrt(sum(M.V(:,1:2).^2,2));
 assert(M.valida && abs(min(r)-.1)<1e-10 && abs(max(r)-.8)<1e-10,...
     'SCARA deve preservar o vazio interno anular.');
 cfg.tipo='Esferico RRP';cfg.l=[.3;.35;0];cfg.qmin=[-pi;-pi;-.3];cfg.qmax=[pi;pi;.6];
-M=superficies_workspace(cfg,eye(3),false);r=vecnorm(M.V.'-[0;0;.3]);
+M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);r=vecnorm(M.V.'-[0;0;.3]);
 assert(M.valida && abs(min(r)-.05)<1e-10 && abs(max(r)-.95)<1e-10,...
     'Esferico nao respeitou os limites radiais.');
-cfg.qmax(2)=0;M=superficies_workspace(cfg,eye(3),false);
+cfg.qmax(2)=0;M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
 assert(~M.valida,'Limite parcial nao deve forcar uma esfera completa.');
 fprintf('[OK] Cascas: caixa PPP, cilindro RPP, anel SCARA, esfera RRP e cortes 2D.\n');
 end
@@ -1357,7 +1357,7 @@ assert(casca.valida && abs(casca.raioExterno-.94)<1e-12 && ...
     abs(casca.raioInterno-.04)<1e-12,'Casca nominal nao inclui a extensao do TCP.');
 assert(norm(casca.centro-[0;0;.30])<1e-12,'Centro da casca incorreto.');
 % Confere contra FK nominal, inclusive pontos das duas fronteiras.
-Q=amostrar_juntas_workspace(cfg.qmin,cfg.qmax,128);
+Q=GeometriaWorkspace.amostrar_juntas_workspace(cfg.qmin,cfg.qmax,128);
 for k=1:size(Q,2)
     q=Q(:,k);R=rotacoesBracoTeste(cfg.tipo,q);
     p=[0;0;cfg.l(1)]+R(:,:,3)*[cfg.l(2);0;0]+...
@@ -1950,12 +1950,12 @@ fprintf('[OK] Stewart: disco e ancoragens rigidos; corpos fixos e hastes colinea
 end
 
 function conferirRedesenhoSemRastro()
-fig=app_stewart(false);limpar=onCleanup(@()fechar_janela_segura(fig));
+fig=app_stewart(false);limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(fig));
 sim=findall(fig,'Tag','SimularStewart');pausa=findall(fig,'Tag','PausarStewart');
 ax=findall(fig,'Tag','EixoStewart3D');
 % Primeiro clique: apenas workspace, sem disco de trajetoria calculado.
 cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
-ws=getappdata(fig,'WorkspaceFigura');limparWS=onCleanup(@()fechar_janela_segura(ws));
+ws=getappdata(fig,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
 assert(isgraphics(ws) && ~isempty(getappdata(fig,'WorkspaceConfiguracao')));
 assert(isempty(findall(ax,'Tag','DiscoMovelStewart')),...
     'Primeiro SIMULAR planejou a trajetoria antes da etapa do workspace.');
@@ -1978,7 +1978,7 @@ for tentativa=1:2
     assert(isempty(getappdata(fig,'WorkspaceConfiguracao')),...
         'Uma falha de workspace ficou marcada como sucesso.');
 end
-fechar_janela_segura(fig);
+JanelasRobotica.fechar_janela_segura(fig);
 fprintf('[OK] Stewart: simulacoes repetidas preservam um unico disco por plataforma.\n');
 end
 
@@ -1992,13 +1992,13 @@ verificar_regressoes;
 fprintf('[INFO] Contratos de layout conferidos; aparencia dos apps requer inspecao manual.\n');
 if ~incluirTesteGrafico,return,end
 try
-fig=uifigure('Visible','off','Position',posicao_janela_segura([1000 700]));
-limpar=onCleanup(@()fechar_janela_segura(fig));
-canvas=area_rolavel_responsiva(fig,[900 600]);
+fig=uifigure('Visible','off','Position',JanelasRobotica.posicao_janela_segura([1000 700]));
+limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(fig));
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[900 600]);
 g=uigridlayout(canvas,[1 2]);g.ColumnWidth={300,'1x'};
 guias=uitabgroup(g);uitab(guias,'Title','Plano');aba=uitab(guias,'Title','Superficies');
 setappdata(fig,'SuperficieAtivada',false);
-painel=painel_superficie(aba,[.30;0;0],@()setappdata(fig,'SuperficieAtivada',true));uiaxes(g);
+painel=PaineisRobotica.painel_superficie(aba,[.30;0;0],@()setappdata(fig,'SuperficieAtivada',true));uiaxes(g);
 painel.selecionar('superficie_toroide');
 assert(strcmp(painel.tipo(),'superficie_toroide'),'Tipo antigo nao foi preservado antes de construir a aba.');
 guias.SelectedTab=aba;painel.mostrar();
@@ -2016,16 +2016,16 @@ callback=botao.ButtonPushedFcn;callback(botao,[]);
 assert(getappdata(fig,'SuperficieAtivada'),'Usar superficie atual nao notificou ativacao.');
 
 abaAssistencia=uitab(guias,'Title','Assistencia');
-ajuda=painel_assistencia(abaAssistencia,@(~,~)disp('Proposta nao executada no teste de layout.'),@(~,~)disp('Restauracao nao executada.'));
+ajuda=PaineisRobotica.painel_assistencia(abaAssistencia,@(~,~)disp('Proposta nao executada no teste de layout.'),@(~,~)disp('Restauracao nao executada.'));
 assert(isempty(findall(fig,'Tag','LimiteVelocidadeAssistencia')),'Assistencia criou controles antes de abrir a aba.');
 op=ajuda.ler();op.ativo=false;op.velocidadeMax=[.1 .2];ajuda.aplicar(op);ajuda.mensagem({'Configuracao restaurada antes de abrir.'});
 guias.SelectedTab=abaAssistencia;ajuda.mostrar();ajuda.mostrar();
 assert(isscalar(findall(fig,'Tag','LimiteVelocidadeAssistencia')),'Assistencia duplicou controles.');
 restaurada=ajuda.ler();assert(~restaurada.ativo && isequal(restaurada.velocidadeMax,[.1 .2]),'Assistencia perdeu configuracao restaurada.');
-aplicar_tema_escuro(fig);
+JanelasRobotica.aplicar_tema_escuro(fig);
 tamanhos=[480 360;640 480;800 600;1366 768;1920 1080];
 for k=1:size(tamanhos,1)
-    fig.Position=posicao_janela_segura(tamanhos(k,:));drawnow;
+    fig.Position=JanelasRobotica.posicao_janela_segura(tamanhos(k,:));drawnow;
     p=canvas.Position;viewport=canvas.Parent;area=viewport.InnerPosition;
     assert(p(3)>=900 && p(4)>=600,'Canvas comprimiu os controles abaixo do minimo.');
     assert(p(3)>=area(3)-20 && p(4)>=area(4)-20,'Canvas nao acompanha a area disponivel.');
@@ -2035,14 +2035,14 @@ for k=1:size(tamanhos,1)
     fprintf('[OK] Layout solicitado %.0fx%.0f; janela real %.0fx%.0f; conteudo %.0fx%.0f.\n',...
         tamanhos(k,1),tamanhos(k,2),fig.Position(3),fig.Position(4),p(3),p(4));
 end
-fechar_janela_segura(fig);
+JanelasRobotica.fechar_janela_segura(fig);
 assert(~isgraphics(fig),'A figura de teste permaneceu aberta.');
-fechar_janela_segura(fig);
+JanelasRobotica.fechar_janela_segura(fig);
 fprintf('[OK] Figura minima com eixos: fechamento e repeticao seguros.\n');
 
 % Exercita os controles reais da simulacao em varios tamanhos, sem simular.
 app=app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)',false);
-limparApp=onCleanup(@()fechar_janela_segura(app));
+limparApp=onCleanup(@()JanelasRobotica.fechar_janela_segura(app));
 sel=findall(app,'Tag','SeletorReferencial');faixa=findall(app,'Tag','LegendaReferenciais');
 assert(isscalar(sel) && isscalar(faixa),'Legenda ou seletor de referenciais ausente.');
 assert(strcmp(sel.Value,'tcp'),'Modo inicial deve destacar somente a ferramenta.');
@@ -2050,7 +2050,7 @@ juntas=findall(app,'Tag','MostrarJuntas');plano=findall(app,'Tag','MostrarPlano'
 assert(~juntas.Value && ~plano.Value,...
     'Cena inicial deve deixar plano e marcadores opcionais ocultos.');
 for k=1:size(tamanhos,1)
-    app.Position=posicao_janela_segura(tamanhos(k,:));drawnow;
+    app.Position=JanelasRobotica.posicao_janela_segura(tamanhos(k,:));drawnow;
     conteudo=findall(app,'Tag','CanvasResponsivo');conteudo=conteudo(1);
     assert(conteudo.Position(3)>=1080 && conteudo.Position(4)>=720);
     assert(strcmp(conteudo.Parent.Scrollable,'on'));
@@ -2072,14 +2072,14 @@ end
 % Trajetoria invalida nao impede a etapa geometrica anterior.
 inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='ainda nao definido';
 sim=findall(app,'Tag','SimularCadeia');cb=sim.ButtonPushedFcn;cb(sim,[]);
-ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()fechar_janela_segura(ws));
+ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
 assert(isgraphics(ws) && ~isempty(getappdata(app,'WorkspaceConfiguracao')),...
     'Workspace dependeu dos pontos de trajetoria.');
-fechar_janela_segura(app);
+JanelasRobotica.fechar_janela_segura(app);
 fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');
 
 catch ME
-    registrar_erro_simulador(ME,'Verificacao de layout');
+    JanelasRobotica.registrar_erro_simulador(ME,'Verificacao de layout');
     rethrow(ME);
 end
 end
@@ -2092,43 +2092,33 @@ function arquivos=verificar_codigo_simulador(acao)
 % Use antes da apresentacao juntamente com verificar_simulador_cadeias_abertas.
 
 arquivos={...
-    'amostrar_juntas_workspace.m',...
-    'aplicar_tema_escuro.m',...
+    'GeometriaWorkspace.m',...
+    'JanelasRobotica.m',...
+    'PaineisRobotica.m',...
     'app_cadeias_abertas_com_pulso.m',...
     'app_simulador_robotica.m',...
     'app_stewart.m',...
-    'area_rolavel_responsiva.m',...
     'caminho_plano.m',...
     'caminho_superficie.m',...
     'catalogo_trajetorias.m',...
-    'corte_malha_workspace.m',...
     'diagnosticar_alcance_rrr.m',...
     'diagnosticar_compatibilidade.m',...
     'enquadrar_comparacao.m',...
     'envoltoria_esferica_rrr.m',...
-    'fechar_janela_segura.m',...
     'fk_cadeia_aberta.m',...
     'funcoes_stewart.m',...
     'interpolar_orientacao.m',...
     'modelo_simbolico_cadeia_aberta.m',...
-    'objeto_grafico_ativo.m',...
-    'painel_assistencia.m',...
-    'painel_documentacao.m',...
-    'painel_superficie.m',...
     'planejar_antropomorfico_plano.m',...
     'planejar_cadeia_aberta_plano.m',...
     'planejar_manipuladores_6gl.m',...
     'planejar_rrr_robusto.m',...
-    'poligono_plano_celula.m',...
-    'posicao_janela_segura.m',...
     'propor_trajetoria.m',...
     'referencia_dimensional_rrr.m',...
     'referencial_ferramenta.m',...
     'referencias_bancada.m',...
-    'registrar_erro_simulador.m',...
     'resumo_validacao.m',...
     'retemporizar_trajetoria.m',...
-    'superficies_workspace.m',...
     'validar_entradas_cinematicas.m',...
     'verificar_simulador_robotica.m',...
     'visualizar_workspace.m'};

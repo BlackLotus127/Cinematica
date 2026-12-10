@@ -18,7 +18,8 @@ lista = set(re.findall(r"'([A-Za-z_0-9]+\.m)'", suite.split("%% Codigo\n", 1)[1]
 assert lista == set(fontes), (set(fontes)-lista, lista-set(fontes))
 for nome, codigo in fontes.items():
     funcao = re.search(r"^function\s+(?:(?:\[[^]]+\]|\w+)\s*=\s*)?(\w+)", codigo)
-    assert funcao and funcao[1] == Path(nome).stem, nome
+    declaracao = funcao or re.search(r"^classdef\s+(\w+)", codigo)
+    assert declaracao and declaracao[1] == Path(nome).stem, nome
 resultado["arquivos_m_cobertos_pelo_checkcode"] = len(fontes)
 # Conferir as assercoes literais existentes evita outra regressao do proprio verificador.
 mapa = {"abertas": "app_cadeias_abertas_com_pulso.m", "stewart": "app_stewart.m", "central": "app_simulador_robotica.m", "workspace": "visualizar_workspace.m"}
@@ -41,8 +42,8 @@ prefixo = layout.split("if ~incluirTesteGrafico,return,end", 1)[0]
 assert "timer(" not in layout and "uifigure(" not in prefixo
 assert "app_cadeias_abertas_com_pulso(" not in prefixo
 assert "app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)',false)" in layout
-assert "findall(fig,'Type','uipanel')" in fontes["fechar_janela_segura.m"]
-assert "BeingDeleted" not in fontes["fechar_janela_segura.m"]
+assert "findall(fig,'Type','uipanel')" in fontes["JanelasRobotica.m"]
+assert "BeingDeleted" not in fontes["JanelasRobotica.m"].split("%% fechar_janela_segura",1)[1].split("%%",1)[0]
 for nome in ["app_cadeias_abertas_com_pulso.m", "app_stewart.m"]:
     assert "DeleteFcn=@quandoExcluir" in fontes[nome]
 assert "setdiff(findall(groot" not in suite.split("%% Layout\n", 1)[1].split("%% Codigo\n", 1)[0]
@@ -230,8 +231,8 @@ assert set(planos)<=implementados
 for nome in ['app_cadeias_abertas_com_pulso.m','app_stewart.m']:
     assert "'ItemsData',catalogo.plano.valores" in fontes[nome]
     assert "camposSuperficie.tipo()" in fontes[nome] and "camposSuperficie.mostrar()" in fontes[nome]
-assert "'ItemsData',catalogo.superficie.valores" in fontes['painel_superficie.m']
-assert 'onCleanup(@()fechar_janela_segura(janela))' in fontes['app_stewart.m']
+assert "'ItemsData',catalogo.superficie.valores" in fontes['PaineisRobotica.m']
+assert 'onCleanup(@()JanelasRobotica.fechar_janela_segura(janela))' in fontes['app_stewart.m']
 resultado['separacao_plano_superficie_fonte']={'percursos_planares':len(planos),'superficies':len(superficies),'catalogos_disjuntos':True,'limite':'Conferencia de fonte; a interface e os testes MATLAB novos nao foram executados aqui.'}
 
 # Dilatacao uniforme: referencia numerica independente das identidades temporais.
@@ -255,7 +256,7 @@ for _ in range(500):
 for nome in ['app_cadeias_abertas_com_pulso.m','app_stewart.m']:
     assert 'retemporizar_trajetoria(' in fontes[nome] and 'propor_trajetoria(' in fontes[nome]
     assert "'Manter original'" in fontes[nome] and "'TarefaOriginal'" in fontes[nome]
-    assert 'poligono_plano_celula(' in fontes[nome]
+    assert 'GeometriaWorkspace.poligono_plano_celula(' in fontes[nome]
 assert "for ang=[pi/4 -pi/4 pi/2 -pi/2]" in fontes['propor_trajetoria.m']
 assert "caminho='parabola'" in fontes['propor_trajetoria.m']
 resultado['assistencia_referencia']={'dilatacoes_temporais':500,'limites_e_regra_cadeia':True,'integracao_fonte':True,'limite':'Referencia Python e contratos de fonte; nao executa MATLAB, busca de IK ou GUI.'}
@@ -288,7 +289,7 @@ for tipo in ['PPP','SCARA']:
 resultado['escalas_dimensionais_referencia']={'casos':4,'pontos_por_caso':201,'passo_maximo_referencia':float(maior_passo),'limite':'Referencia geometrica Python; cursos didaticos, nao certificacao industrial.'}
 
 # Posicionamento por pixels logicos: referencias de resolucao/escala/origem.
-posfonte=fontes['posicao_janela_segura.m']
+posfonte=fontes['JanelasRobotica.m']
 assert '.92*(area(3)-2*mx)' in posfonte and '.92*(area(4)-2*my)' in posfonte
 casos_janelas=0
 for w,h in [(320,240),(640,480),(800,600),(1366,768),(1920,1080),(2560,1440),(3840,2160),(7680,4320),(3440,1440),(720,1280)]:
@@ -306,7 +307,7 @@ for nome in ['app_simulador_robotica.m','app_cadeias_abertas_com_pulso.m','app_s
     assert "WindowState='maximized'" not in fontes[nome]
     assert "verLessThan('matlab','9.7')" in fontes[nome]
 workspacefonte=fontes['visualizar_workspace.m']
-assert 'posicao_janela_segura([1050 700])' in workspacefonte and 'area_rolavel_responsiva(fig,[1040 740])' in workspacefonte
+assert 'JanelasRobotica.posicao_janela_segura([1050 700])' in workspacefonte and 'JanelasRobotica.area_rolavel_responsiva(fig,[1040 740])' in workspacefonte
 assert 'canvas.SizeChangedFcn=' not in workspacefonte and "area.ColumnWidth={'1.2x','1x'}" in workspacefonte
 assert "conferirPropriedades('matlab.ui.control.Label',{'WordWrap'})" in fontes['diagnosticar_compatibilidade.m']
 resultado['janelas_resolucao_referencia']={'casos_geometricos':casos_janelas,'escalas':[1,1.25,1.5,2,3],'sem_maximizacao_automatica':True,'limite':'Simulacao geometrica Python e contratos de fonte; nao executa MATLAB/renderer, nao mede DPI ou viewport real.'}

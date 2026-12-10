@@ -71,11 +71,21 @@ O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com o
 ### Estrutura da versão atual
 
 A entrada principal é `app_robotica_cinematica.m`, na raiz. Em `codigo/` há
-39 módulos de aplicação/apoio e um arquivo de verificação. As seções desse arquivo
+29 módulos de aplicação/apoio e um arquivo de verificação. As seções desse arquivo
 conferem casos de direta/inversa, limites, continuidade e orientação.
 O modo opcional `'interface'` exercita as janelas.
 Não é necessário abrir todos esses arquivos durante a apresentação.
 `docs/` contém somente este guia, incluindo as referências de consulta.
+
+### Onde encontrar cada assunto
+
+| Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
+|---|---|
+| Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
+| Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
+| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
+| Espaço de trabalho e alcance (4) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
+| Parâmetros, comparação e conferência (7) | `referencia_dimensional_rrr`, `referencias_bancada`, `enquadrar_comparacao`, `validar_entradas_cinematicas`, `resumo_validacao`, `diagnosticar_compatibilidade`, `verificar_simulador_robotica`. |
 
 ## Visualização dos referenciais e tamanho da tela
 

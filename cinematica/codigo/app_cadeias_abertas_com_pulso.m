@@ -23,7 +23,7 @@ validateattributes(mostrarJanela,{'logical'},{'scalar'});
 inicioPreparacao=tic;
 f=[];
 try
-f=uifigure('Visible','off','Resize','on','Name','Simulador de cadeias abertas - 3, 4 e 6 GL','Position',posicao_janela_segura([1180 780]),...
+f=uifigure('Visible','off','Resize','on','Name','Simulador de cadeias abertas - 3, 4 e 6 GL','Position',JanelasRobotica.posicao_janela_segura([1180 780]),...
     'Color',[.10 .11 .13]);
 
 % O grid e o SizeChangedFcn fazem o redimensionamento responsivo.
@@ -42,7 +42,7 @@ f.CloseRequestFcn=@fechar;f.DeleteFcn=@quandoExcluir;
 % sempre radianos depois da conversao centralizada em lerCfg.
 unidadeAngular='rad';
 % Cada janela encerra somente o seu timer em fechar().
-canvas=area_rolavel_responsiva(f,[1080 720]);
+canvas=JanelasRobotica.area_rolavel_responsiva(f,[1080 720]);
 g=uigridlayout(canvas,[1 2]);g.ColumnWidth={360,'1x'};g.Padding=[6 6 6 6];
 % Uma unica area lateral: em telas baixas, separar entradas e botoes em
 % dois paineis empilhados deixava os ultimos campos (como Cotovelo) fora
@@ -72,8 +72,8 @@ DominioTarefa=uidropdown(cabTarefa,'Items',{'No plano','Sobre superficie'},'Item
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',@mudarDominioTarefa);
 catalogo=catalogo_trajetorias();
 tabsIn=uitabgroup(pg);tg=uitab(tabsIn,'Title','Geometria e IK');tp=uitab(tabsIn,'Title','Plano e trajetoria');tw=uitab(tabsIn,'Title','Celula de producao {W}');taAtalhos=uitab(tabsIn,'Title','Atalhos');
-tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie);
-taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=painel_assistencia(taAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
+tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie);
+taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(taAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 % Cada guia possui seu proprio painel rolavel. Isso preserva, por exemplo,
 % os campos Ombro e Cotovelo em telas baixas e com DPI alto.
 % Cada guia recebe um painel interno mais alto que a area visivel. Assim,
@@ -298,9 +298,9 @@ tm=uitab(subInfo,'Title','Matrizes');gm=uigridlayout(tm,[2 1]);gm.RowHeight={34,
 uilabel(top,'Text','Amostra');idxM=uispinner(top,'Limits',[1 1],'Value',1,'Step',1);lblM=uilabel(top,'Text','Simule para consultar.');txtM=uitextarea(gm,'Editable','off','FontName','Consolas');idxM.ValueChangedFcn=@mostrarMatrizes;
 tj=uitab(subInfo,'Title','Jacobianos');gj=uigridlayout(tj,[2 1]);gj.RowHeight={34,'1x'};topj=uigridlayout(gj,[1 3]);topj.Padding=[0 0 0 0];topj.RowHeight={'1x'};topj.ColumnWidth={70,100,'1x'};
 uilabel(topj,'Text','Amostra');idxJ=uispinner(topj,'Limits',[1 1],'Value',1,'Step',1);lblJ=uilabel(topj,'Text','Simule para consultar.');txtJ=uitextarea(gj,'Editable','off','FontName','Consolas');idxJ.ValueChangedFcn=@mostrarJacobianos;
-te=uitab(subInfo,'Title','Equacoes');txtE=painel_documentacao(te,'Equacoes e modelo');
-tResumo=uitab(subInfo,'Title','Resumo');txtResumo=painel_documentacao(tResumo,'Resumo da simulacao');
-tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=painel_documentacao(tAjuda,'Ajuda por assunto');painel_documentacao(txtAjuda,{...
+te=uitab(subInfo,'Title','Equacoes');txtE=PaineisRobotica.painel_documentacao(te,'Equacoes e modelo');
+tResumo=uitab(subInfo,'Title','Resumo');txtResumo=PaineisRobotica.painel_documentacao(tResumo,'Resumo da simulacao');
+tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentacao(tAjuda,'Ajuda por assunto');PaineisRobotica.painel_documentacao(txtAjuda,{...
     'GUIA DOS CAMPOS EDITAVEIS - O QUE CADA ENTRADA FAZ',...
     'Todos os vetores devem ser digitados como [x y z] ou [q1 q2 q3]. Comprimentos usam m; os campos angulares podem ser exibidos em radianos ou graus pelo seletor Unidade angular. Internamente, o simulador converte tudo para radianos.',...
     'Ao trocar o tipo de manipulador, o app restaura valores-padrao diretamente simulaveis daquele modelo. Todos os campos continuam editaveis; use Restaurar padrao deste robo se quiser voltar ao ponto de partida.',...
@@ -404,7 +404,7 @@ for iControle=1:numel(controles)
     end
 end
 mudarModoPlano([],[]);mudarRobo([],[]);mudarDominioTarefa([],[]);
-aplicar_tema_escuro(f);
+JanelasRobotica.aplicar_tema_escuro(f);
 % A legenda tem cores semanticas; restaura-as depois do tema geral.
 legEixos(1).FontColor=[1 .30 .30];legEixos(2).FontColor=[.25 .90 .35];legEixos(3).FontColor=[.35 .55 1];
 f.SizeChangedFcn=@ajustarLayout;
@@ -429,8 +429,8 @@ if mostrarJanela
     fprintf('[INFO] Interface preparada em %.2f s (tempo do codigo; renderizacao web adicional).\n',getappdata(f,'TempoPreparacaoSegundos'));
 end
 catch ME
-    registrar_erro_simulador(ME,'Inicializacao: app_cadeias_abertas_com_pulso.m');
-    if isgraphics(f),fechar_janela_segura(f);end
+    JanelasRobotica.registrar_erro_simulador(ME,'Inicializacao: app_cadeias_abertas_com_pulso.m');
+    if isgraphics(f),JanelasRobotica.fechar_janela_segura(f);end
     rethrow(ME);
 end
 
@@ -496,7 +496,7 @@ function simular(~,~)
         if fechando || ~isgraphics(f),return,end
         % Preserva a causa original; o tratamento de erro nao deve falhar
         % tentando escrever em um componente que ja foi destruido.
-        registrar_erro_simulador(ME,'Simular cadeia aberta');
+        JanelasRobotica.registrar_erro_simulador(ME,'Simular cadeia aberta');
         if isgraphics(status),status.Value=['Simulacao interrompida: ' ME.message];end
         if isgraphics(f),uialert(f,ME.message,'Entrada ou trajetoria invalida');end
     end
@@ -561,11 +561,11 @@ function executarBotao(callback,src,evt)
         callback(src,evt);
     catch ME
         if ~janelaDisponivel(),return,end
-        registrar_erro_simulador(ME,'Callback cadeia aberta');status.Value=ME.message;
+        JanelasRobotica.registrar_erro_simulador(ME,'Callback cadeia aberta');status.Value=ME.message;
     end
 end
 function sim=janelaDisponivel()
-    sim=~fechando && objeto_grafico_ativo(f) && objeto_grafico_ativo(status);
+    sim=~fechando && JanelasRobotica.objeto_grafico_ativo(f) && JanelasRobotica.objeto_grafico_ativo(status);
 end
 function usarPoseDemonstracao(~,~)
     % Semente consistente com PiF na trajetoria padrao e com o ramo exibido.
@@ -698,8 +698,8 @@ function marcarPontosNoPlano(~,~)
     catch
         Pexistente=[];
     end
-    fMarca=figure('Name','Marcar pontos da polilinha em {F}','NumberTitle','off','Color',[.10 .11 .13],'Position',posicao_janela_segura([800 600]));
-    limparMarcacao=onCleanup(@()fechar_janela_segura(fMarca));
+    fMarca=figure('Name','Marcar pontos da polilinha em {F}','NumberTitle','off','Color',[.10 .11 .13],'Position',JanelasRobotica.posicao_janela_segura([800 600]));
+    limparMarcacao=onCleanup(@()JanelasRobotica.fechar_janela_segura(fMarca));
     axMarca=axes(fMarca);hold(axMarca,'on');grid(axMarca,'on');axis(axMarca,'equal');
     if ~isempty(Pexistente),plot(axMarca,Pexistente(:,1),Pexistente(:,2),'o--','Color',[.45 .45 .45],'DisplayName','Lista atual');end
     xlabel(axMarca,'x_F [m]');ylabel(axMarca,'y_F [m]');
@@ -1014,7 +1014,7 @@ function atualizarEquacoes(cfgEq)
     if inicializando,return,end
     if startsWith(char(cfgEq.caminho),'superficie_')
         m=modelo_simbolico_cadeia_aberta(cfgEq.tipo);
-        painel_documentacao(txtE,[descricaoSuperficie(cfgEq);m.explicacaoDH]);return
+        PaineisRobotica.painel_documentacao(txtE,[descricaoSuperficie(cfgEq);m.explicacaoDH]);return
     end
     % Mostra as equacoes COM OS VALORES ATUAIS, nao apenas a forma geral.
     % Todos os dados do plano sao informados em {0}; em seguida a reta e
@@ -1097,7 +1097,7 @@ function atualizarEquacoes(cfgEq)
             'Esses limites nao sao transplantados para outra geometria. Massas de 1 kg continuam didaticas.';...
             'O manual alerta para velocidades articulares elevadas perto do volume cilindrico acima/abaixo da base, mesmo com TCP lento.'}];
     end
-    painel_documentacao(txtE,[linhasEquacoes(:);modeloSimbolico.explicacaoDH]);
+    PaineisRobotica.painel_documentacao(txtE,[linhasEquacoes(:);modeloSimbolico.explicacaoDH]);
 end
 function linhas=resumoAssistencia()
     linhas={};if isempty(out) || ~isfield(out,'retemporizacao'),return,end
@@ -1123,7 +1123,7 @@ function atualizarResumo(cfgR,temResultado)
             linhas=[linhas;{'Ainda nao simulada: a superficie nao comprova alcance nem orientacao viavel.'}];
         end
         if temResultado,linhas=[linhas;resumoAssistencia()];end
-    painel_documentacao(txtResumo,linhas);return
+    PaineisRobotica.painel_documentacao(txtResumo,linhas);return
     end
     % Uma ficha unica para conferencia em aula: valores de entrada,
     % geometria calculada e resultado da ultima simulacao.
@@ -1280,10 +1280,10 @@ function atualizarResumo(cfgR,temResultado)
             linhas=[linhas;{'';'VALIDACAO: ainda nao simulada. Clique em SIMULAR para validar IK, limites, singularidade e celula.'}];
         end
         if temResultado,linhas=[linhas;resumoAssistencia()];end
-        painel_documentacao(txtResumo,linhas);
+        PaineisRobotica.painel_documentacao(txtResumo,linhas);
     catch ME
-        registrar_erro_simulador(ME,'Montar Resumo');
-        painel_documentacao(txtResumo,{'RESUMO DA SIMULACAO';'';'Nao foi possivel montar o resumo com os campos atuais.';ME.message});
+        JanelasRobotica.registrar_erro_simulador(ME,'Montar Resumo');
+        PaineisRobotica.painel_documentacao(txtResumo,{'RESUMO DA SIMULACAO';'';'Nao foi possivel montar o resumo com os campos atuais.';ME.message});
     end
 end
 function texto=descricaoFonteDimensional(cfg)
@@ -2089,7 +2089,7 @@ end
 function pronto=espaco(varargin)
     pronto=false;workspaceCfg=[];setappdata(f,'WorkspaceConfiguracao',[]);
     pararTimer();parado=true;
-    if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+    if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
     workspaceFig=[];setappdata(f,'WorkspaceFigura',[]);
     try
         cfgEspaco=lerGeometriaWorkspace();qVisual=cfgEspaco.qInicial;
@@ -2101,13 +2101,13 @@ function pronto=espaco(varargin)
         if ~janelaDisponivel(),return,end
         nova=mostrarWorkspaceUnificado(cfgEspaco,qVisual);drawnow;
         if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
-        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),fechar_janela_segura(workspaceFig);end
+        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
         workspaceFig=nova;workspaceCfg=cfgEspaco;pronto=true;
         setappdata(f,'WorkspaceFigura',nova);setappdata(f,'WorkspaceConfiguracao',workspaceCfg);
         status.Value='ETAPA 1 CONCLUIDA: workspace exibido. Defina a trajetoria e clique em SIMULAR.';
     catch ME
         if ~janelaDisponivel(),return,end
-        registrar_erro_simulador(ME,'Espaco de trabalho cadeia aberta');
+        JanelasRobotica.registrar_erro_simulador(ME,'Espaco de trabalho cadeia aberta');
         status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
     end
 end
@@ -2139,7 +2139,7 @@ end
 function fechar(~,~)
     if fechando,return,end
     fechando=true;parado=true;pararTimer();
-    fechar_janela_segura(f);
+    JanelasRobotica.fechar_janela_segura(f);
 end
 end
 
@@ -2379,7 +2379,7 @@ end
 
 function [PW,h]=desenharPlano(a,TWF,pontosF,minimo,maximo)
 h=gobjects(0);
-PW=poligono_plano_celula(TWF,pontosF,minimo,maximo);
+PW=GeometriaWorkspace.poligono_plano_celula(TWF,pontosF,minimo,maximo);
 if size(PW,2)<3,return,end
 h(1)=patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
 P=[PW PW(:,1)];h(2)=plot3(a,P(1,:),P(2,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
@@ -2387,7 +2387,7 @@ end
 
 function janela=mostrarWorkspaceUnificado(cfg,qVisual)
 comPulso=strcmp(cfg.modoGL,'Com pulso (4/6 GL)');
-Q=amostrar_juntas_workspace(cfg.qmin,cfg.qmax,4096);
+Q=GeometriaWorkspace.amostrar_juntas_workspace(cfg.qmin,cfg.qmax,4096);
 P0=zeros(3,size(Q,2));sigma=zeros(1,size(Q,2));qVisual=qVisual(:);
 if comPulso
     qp=cfg.qPulso0(:);
@@ -2428,7 +2428,7 @@ else
 end
 d.P=RW0*P0+cfg.mundo.origemBase(:);d.classes=ones(1,size(Q,2));
 d.classes(sigma<10*cfg.limiarSingular)=2;d.classes(sigma<cfg.limiarSingular)=3;
-d.malha=superficies_workspace(cfg,Rpulso,comPulso);
+d.malha=GeometriaWorkspace.superficies_workspace(cfg,Rpulso,comPulso);
 d.titulo=['Espaco de trabalho — ' cfg.tipo];
 d.subtitulo='Posicoes do TCP dentro dos cursos articulares; casca propria da arquitetura.';
 if comPulso,d.subtitulo=sprintf('Pulso %s fixo em %s rad; variam as tres juntas do braco.',cfg.sequenciaPulso,mat2str(qp.',3));end
@@ -2632,13 +2632,13 @@ end
 
 function liberarCalculoInterface(fig,bSim,bSimFoco)
 % Funcao local: onCleanup captura handles por valor, sem estado partilhado.
-if ~objeto_grafico_ativo(fig) || ...
+if ~JanelasRobotica.objeto_grafico_ativo(fig) || ...
         isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
 setappdata(fig,'CalculoEmAndamento',false);
 botoes={bSim,bSimFoco};
 for k=1:numel(botoes)
     botao=botoes{k};
-    if objeto_grafico_ativo(botao),botao.Enable='on';end
+    if JanelasRobotica.objeto_grafico_ativo(botao),botao.Enable='on';end
 end
 end
 

@@ -17,14 +17,14 @@ inicioPreparacao=tic;
 fig=[];
 try
 fig=uifigure('Visible','off','Resize','on','Name','Simulador de robótica - cadeia aberta 3/4/6 GL e Stewart', ...
-    'Position',posicao_janela_segura([1000 650]),'Color',[.10 .11 .13]);
+    'Position',JanelasRobotica.posicao_janela_segura([1000 650]),'Color',[.10 .11 .13]);
 
 try
     fig.AutoResizeChildren='off';
 catch
 end
 
-canvas=area_rolavel_responsiva(fig,[1000 650]);
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[1000 650]);
 g=uigridlayout(canvas,[3 1]);
 g.RowHeight={96,'1x',52};
 g.Padding=[18 18 18 18];
@@ -80,8 +80,8 @@ bVerificar=uibutton(rodape,'Text','Verificar todos os calculos', ...
     'ButtonPushedFcn',@verificarTodos);
 bDiagnosticar=uibutton(rodape,'Text','Diagnosticar ambiente', ...
     'ButtonPushedFcn',@diagnosticarAmbiente);
-bFechar=uibutton(rodape,'Text','Fechar central','ButtonPushedFcn',@(~,~)fechar_janela_segura(fig));
-fig.CloseRequestFcn=@(~,~)fechar_janela_segura(fig);
+bFechar=uibutton(rodape,'Text','Fechar central','ButtonPushedFcn',@(~,~)JanelasRobotica.fechar_janela_segura(fig));
+fig.CloseRequestFcn=@(~,~)JanelasRobotica.fechar_janela_segura(fig);
 try
     bAbrir3.BackgroundColor=[.08 .36 .63];bAbrir3.FontColor=[1 1 1];
     bAbrirPulso.BackgroundColor=[.08 .48 .72];bAbrirPulso.FontColor=[1 1 1];
@@ -92,7 +92,7 @@ try
 catch
 end
 
-aplicar_tema_escuro(fig);
+JanelasRobotica.aplicar_tema_escuro(fig);
 
 if mostrarJanela
     % Prepara o estado final antes de expor a janela ao usuario.
@@ -105,8 +105,8 @@ if mostrarJanela
     fprintf('[INFO] Interface preparada em %.2f s (tempo do codigo; renderizacao web adicional).\n',getappdata(fig,'TempoPreparacaoSegundos'));
 end
 catch ME
-    registrar_erro_simulador(ME,'Inicializacao: app_simulador_robotica.m');
-    if isgraphics(fig),fechar_janela_segura(fig);end
+    JanelasRobotica.registrar_erro_simulador(ME,'Inicializacao: app_simulador_robotica.m');
+    if isgraphics(fig),JanelasRobotica.fechar_janela_segura(fig);end
     rethrow(ME);
 end
 
@@ -115,7 +115,7 @@ end
         try
             app_cadeias_abertas_com_pulso('Sem pulso (3 GL)');
         catch ME
-            registrar_erro_simulador(ME,'Central do simulador');
+            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if ~isgraphics(fig),return,end
             uialert(fig,sprintf('Nao foi possivel abrir os manipuladores de cadeia aberta:\n%s',ME.message), ...
                 'Erro ao abrir simulador');
@@ -127,7 +127,7 @@ end
         try
             app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)');
         catch ME
-            registrar_erro_simulador(ME,'Central do simulador');
+            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if ~isgraphics(fig),return,end
             uialert(fig,sprintf('Nao foi possivel abrir os manipuladores com pulso:\n%s',ME.message), ...
                 'Erro ao abrir simulador');
@@ -139,7 +139,7 @@ end
         try
             app_stewart;
         catch ME
-            registrar_erro_simulador(ME,'Central do simulador');
+            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if ~isgraphics(fig),return,end
             uialert(fig,sprintf('Nao foi possivel abrir a plataforma de Stewart:\n%s',ME.message), ...
                 'Erro ao abrir simulador');
@@ -152,7 +152,7 @@ end
             verificar_simulador_robotica;
             uialert(fig,'Todas as verificacoes numericas foram concluidas sem erro. Consulte a Command Window para os detalhes.','Verificacao concluida');
         catch ME
-            registrar_erro_simulador(ME,'Central do simulador');
+            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if ~isgraphics(fig),return,end
             uialert(fig,sprintf('Uma verificacao encontrou problema:\n%s',ME.message), ...
                 'Revisar verificacao');
@@ -165,7 +165,7 @@ end
             diagnosticar_compatibilidade;
             uialert(fig,'Diagnostico exibido na Command Window. Se houver alerta, leia-o antes de apresentar.','Diagnostico do ambiente');
         catch ME
-            registrar_erro_simulador(ME,'Central do simulador');
+            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if ~isgraphics(fig),return,end
             uialert(fig,ME.message,'Falha no diagnostico');
         end

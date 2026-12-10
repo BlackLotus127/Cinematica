@@ -18,8 +18,8 @@ referencia.dhAlpha=[pi/2;0;0;pi/2;-pi/2;0];
 referencia.alcanceUR5e=.850;
 referencia.velocidadeMaxUR5e=pi;
 referencia.cursoUR5e=2*pi;
-referencia.documentoManual='../docs/fontes/99404_UR5e_User_Manual_en_Global.pdf';
-referencia.documentoDH='../docs/fontes/Universal Robots - Parâmetros DH para cálculos de cinemática e dinâmica.pdf';
+referencia.documentoManual='https://github.com/BlackLotus127/Dinamica_Cinematica/blob/d0e11ca23b044490d4dc08578c482756041305a6/cinematica/docs/fontes/99404_UR5e_User_Manual_en_Global.pdf';
+referencia.documentoDH='https://github.com/BlackLotus127/Dinamica_Cinematica/blob/d0e11ca23b044490d4dc08578c482756041305a6/cinematica/docs/fontes/Universal%20Robots%20-%20Par%C3%A2metros%20DH%20para%20c%C3%A1lculos%20de%20cinem%C3%A1tica%20e%20din%C3%A2mica.pdf';
 
 referencia.fonte='https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/blob/0eb1a861f7772fceb38510d90fa2f98ec668070c/config/ur5e/default_kinematics.yaml';
 referencia.aviso='Dimensoes de referencia, nao uma replica: pulso XYX, offsets e limites sao didaticos.';

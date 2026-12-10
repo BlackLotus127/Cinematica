@@ -22,8 +22,7 @@ alinha a ferramenta à superfície, desde que a orientação seja alcançável.
 |---|---|
 | `cinematica/codigo/` | Implementação e testes MATLAB. Não precisa abrir todos os arquivos. |
 | `cinematica/docs/GUIA_APRESENTACAO.md` | Único documento para estudar e apresentar. |
-| `cinematica/docs/fontes/` | PDFs técnicos de consulta. |
-| `cinematica/docs/historico/` | Notas antigas consolidadas e evidências de versões anteriores. |
+| Referências | Reunidas ao final do guia, para o relatório. |
 
 Para executar as verificações numéricas no MATLAB:
 

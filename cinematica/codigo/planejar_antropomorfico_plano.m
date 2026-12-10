@@ -474,10 +474,8 @@ function [p,R,T01,T12,T23,TTCP]=direta(q,c)
 % TEORIA - Cap. 2: T0T=T01*T12*T23*T3T. Cada rotacao/translacao
 % atua no frame local; e1/e2/e3 sao offsets locais, nao vetores globais.
 % Rz(q1) orienta o plano do braco; Ry(q2),Ry(q3) articulam os elos.
-q=q(:);T01=Rz(q(1))*Tr([0;0;c.l(1)])*Tr(c.e1);
-T12=Ry(q(2))*Tr([c.l(2);0;0])*Tr(c.e2);
-T23=Ry(q(3))*Tr([c.l(3);0;0])*Tr(c.e3);
-TTCP=T01*T12*T23*Tr(c.eTCP);p=TTCP(1:3,4);R=TTCP(1:3,1:3);
+[p,~,T01,T12,T23,TTCP]=fk_cadeia_aberta('Antropomorfico RRR',q,c.l,c.eTCP,c);
+R=TTCP(1:3,1:3);
 end
 function J=jacobiano(q,c)
 % Jacobiano linear GEOMETRICO: para junta revoluta, Jv_i=z_(i-1)

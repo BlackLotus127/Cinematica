@@ -594,7 +594,7 @@ end
         for k=1:d.N
             [S(k),SD(k),SDD(k),Jerk(k)]=perfilCompleto(t(k),d.T,d.perfil); [Xtcp(:,k),NormaisF(:,k),vS,aS,wS,wSS]=poseCaminho(S(k),d);
             twist(:,k)=[vS*SD(k);wS*SD(k)];ddTwist(:,k)=[aS*SD(k)^2+vS*SDD(k);wSS*SD(k)^2+wS*SDD(k)];
-            [Xplat(:,k),Tbp(:,:,k),Tbtcp(:,:,k)]=pose_plataforma_stewart(Xtcp(:,k),d.e);
+            [Xplat(:,k),Tbp(:,:,k),Tbtcp(:,:,k)]=funcoes_stewart('pose_plataforma',Xtcp(:,k),d.e);
             R=Tbp(1:3,1:3,k);
             if k>1
                 D=Tbp(1:3,1:3,k-1).'*R;
@@ -624,7 +624,7 @@ end
         % Todas as poses, inclusive a primeira, sao recuperadas pelas pernas.
         palpite=Xplat(:,1)+[.003;-.002;.004;.005;-.004;.003];
         for k=1:d.N
-            [Xdir(:,k),infoDireta]=resolver_direta_stewart(Q(:,k),palpite,d,d.tol,d.lambda);
+            [Xdir(:,k),infoDireta]=funcoes_stewart('resolver_pose',Q(:,k),palpite,d,d.tol,d.lambda);
             residuoDireta(k)=infoDireta.residuo;
             if ~infoDireta.convergiu
                 error('Direta Stewart nao convergiu em t=%.3f s: residuo das pernas = %.3g m. Comparacao nao aprovada.',t(k),infoDireta.residuo);

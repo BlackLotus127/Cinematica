@@ -29,6 +29,22 @@ orientação espacial arbitrária. Para Stewart, explique a diferença: a invers
 calcula comprimentos das pernas a partir da pose; a direta recupera a pose a
 partir desses comprimentos e de uma estimativa inicial.
 
+## Do quadro ao programa
+
+Na aula de 12/08, o professor desenhou os referenciais do antropomórfico e escreveu a transformação de cada elo em relação ao anterior. Para demonstrar isso, abra `fk_cadeia_aberta.m`. A primeira seção define as três matrizes locais para cada arquitetura. A segunda multiplica as matrizes e lê a posição na quarta coluna. As três primeiras colunas descrevem os eixos do último referencial vistos da base. Compare com as fotos de 12/08 às 18h52 e 18h55.
+
+Na inversa de 17/08, o professor partiu das mesmas equações de posição e distinguiu as soluções de ombro e cotovelo. No RRR nominal, chame de `r` a projeção horizontal com sinal e de `u = l1-z` a queda vertical. Elevar as duas equações ao quadrado e somar elimina a direção do primeiro elo e dá `cos(q3) = (r²+u²-l2²-l3²)/(2 l2 l3)`. Os dois sinais de `sen(q3)` dão os cotovelos. Para cada um, `q2 = atan2(u,r) − atan2(l3 sen(q3),l2+l3 cos(q3))`. Essa eliminação é uma forma equivalente à resolução trigonométrica por ramos do quadro. No punho, primeiro recue o alvo até o centro do punho e depois decomponha a rotação restante, como nas fotos de 02/09 às 18h58 e 19h30.
+
+| Para explicar a inversa nominal | Equação do mesmo modelo direto a resolver |
+|---|---|
+| PPP | Cada deslocamento já é uma coordenada cartesiana. |
+| Cilíndrico | O azimute vem de `atan2(y,x)`, o curso radial de `hypot(x,y)` e o vertical de `z−altura da base`. |
+| Esférico | No plano radial, a inclinação vem da queda vertical e do raio horizontal. A distância à articulação menos o comprimento fixo fornece o curso. |
+| SCARA | Resolva o triângulo de dois elos no plano XY pelo cosseno do cotovelo. A altura fornece a terceira junta diretamente. |
+| Stewart | No desenho de 23/09, cada perna liga duas ancoragens. Para a pose (p,R), o vetor da perna i é `p+R P_i−B_i`. Seu comprimento é a norma. Na direta, procure a pose que reproduz os seis comprimentos simultaneamente. |
+
+O capítulo 2 fundamenta essas transformações e a solução de posição. Na aula de 12/08 o Jacobiano linear aparece ao derivar essa mesma posição em relação às juntas, como no capítulo 3. Para a demonstração pedida no plano V2, mostre a fronteira do espaço de trabalho antes de escolher o caminho. Depois compare o referencial desejado sobre a superfície com o obtido pela direta na ferramenta.
+
 ## Como se localizar quando o professor perguntar
 
 No MATLAB, abra o arquivo indicado na tabela abaixo e use **Ctrl+F** para
@@ -39,7 +55,7 @@ o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
 
 | Pergunta | Arquivo/função a mostrar |
 |---|---|
-| “Onde está a direta deste robô?” | `planejar_cadeia_aberta_plano`: `matrizesModelo`; RRR: `planejar_antropomorfico_plano`: `direta`. |
+| “Onde está a direta deste robô?” | `fk_cadeia_aberta`, selecione o nome do braço no `switch`. Para a pose com pulso, mostre também `fkTotal`. |
 | “Como encontrou os ângulos?” | `ikModelo`/`resolverModelo`; RRR: `sementesAnaliticas`/`ikNumerica`. |
 | “Como tratou os vários ramos?” | `selecionarContinua` e `ikBase` em `planejar_manipuladores_6gl`; `ikNumerica` no RRR 3 GL. |
 | “Como a ferramenta segue a superfície?” | `referencial_ferramenta`; na Stewart, `rotacao_superficie` em `funcoes_stewart`. |
@@ -55,7 +71,7 @@ O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com o
 ### Estrutura da versão atual
 
 A entrada principal é `app_robotica_cinematica.m`, na raiz. Em `codigo/` há
-42 módulos de aplicação/apoio e 10 de verificação. Os testes `verificar_*`
+39 módulos de aplicação/apoio e 10 de verificação. Os testes `verificar_*`
 conferem casos de direta/inversa, limites, continuidade e orientação.
 `verificar_layout_responsivo` é um teste opcional indicado pelo diagnóstico.
 Não é necessário abrir todos esses arquivos durante a apresentação.
@@ -116,7 +132,7 @@ arquivos para abrir separadamente. Os comentários `TEORIA` ficam junto às cont
 | Todos os modelos com pulso | [planejar_manipuladores_6gl.m](../codigo/planejar_manipuladores_6gl.m) |
 | Orientação pela superfície | [referencial_ferramenta.m](../codigo/referencial_ferramenta.m) |
 | Inversa e Jacobiano da Stewart | [funcoes_stewart.m](../codigo/funcoes_stewart.m) |
-| Direta da Stewart | [resolver_direta_stewart.m](../codigo/resolver_direta_stewart.m) |
+| Direta da Stewart | [funcoes_stewart.m](../codigo/funcoes_stewart.m), seção “Direta pelas seis restrições de comprimento” |
 
 O Cap. 2 dos materiais enviados é a referência conceitual de posição e orientação;
 o Cap. 3 fundamenta Jacobianos/velocidades; o Cap. 5 trata de trajetórias.
@@ -391,7 +407,7 @@ aproximação por amostragem, não a fronteira exata do espaço 6D.
 Foram incluídas verificações nativas em `verificar_stewart` para alinhamento
 normal/tangente, derivadas angulares contra um meridiano elipsoidal analítico,
 reconstrução direta/inversa com offset e domínio independente da trajetória.
-A análise de sintaxe passou nos 58 arquivos. Uma conferência independente em
+A análise de sintaxe passou nos arquivos MATLAB. Uma conferência independente em
 Python/SciPy verificou 151 poses elipsoidais e 10 mil amostras do domínio;
 essa conferência não executa os arquivos MATLAB. A suíte nativa e a aparência
 das janelas ainda precisam ser verificadas no MATLAB.

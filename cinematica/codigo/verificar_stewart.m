@@ -101,7 +101,7 @@ for s=linspace(0,1,151)
     R=funcoes_stewart('rotacao',alvo(4),alvo(5),alvo(6));
     plataforma=alvo;plataforma(1:3)=alvo(1:3)-R*eTCP;
     q=funcoes_stewart('inversa',plataforma,par);
-    [recuperada,info]=resolver_direta_stewart(q,palpite,par,1e-10,.01);
+    [recuperada,info]=funcoes_stewart('resolver_pose',q,palpite,par,1e-10,.01);
     assert(info.convergiu && info.residuo<=1e-10,'Direta local Stewart nao convergiu.');
     Rdir=funcoes_stewart('rotacao',recuperada(4),recuperada(5),recuperada(6));
     tcpW=RW*(recuperada(1:3)+Rdir*eTCP)+OW;
@@ -110,7 +110,7 @@ for s=linspace(0,1,151)
     assert(norm(Rdir-R,'fro')<2e-6,'Direta recuperou orientacao incorreta.');
     palpite=recuperada;
 end
-[~,falha]=resolver_direta_stewart(-ones(6,1),palpite,par,1e-10,.01,3);
+[~,falha]=funcoes_stewart('resolver_pose',-ones(6,1),palpite,par,1e-10,.01,3);
 assert(~falha.convergiu && falha.residuo>1e-10,...
     'Passo pequeno ou fim de iteracoes nao podem certificar convergencia.');
 fprintf('[OK] Direta Stewart independente: semente anterior, TCP excentrico, base movida e rejeicao sem convergencia.\n');
@@ -128,7 +128,7 @@ for i=1:numel(catalogo.plano.valores)
         [ok,q,~]=funcoes_stewart('valido',X,par,.28*ones(6,1),.72*ones(6,1));
         assert(ok,'Percurso de teste do catalogo fora do alcance da Stewart.');
         if isempty(palpite),palpite=X+[.003;-.002;.002;.003;-.002;.001];end
-        [recuperada,info]=resolver_direta_stewart(q,palpite,par,1e-10,.01);
+        [recuperada,info]=funcoes_stewart('resolver_pose',q,palpite,par,1e-10,.01);
         R=funcoes_stewart('rotacao',recuperada(4),recuperada(5),recuperada(6));
         assert(info.convergiu && norm(recuperada(1:3)+R*e-alvo)<1e-7,'Stewart nao recuperou o TCP no percurso do catalogo.');
         palpite=recuperada;
@@ -160,7 +160,7 @@ function conferirHistoricoPoses()
 X=zeros(6,31);e=[.03;-.02;.01];primeira=eye(3);
 for k=1:31
  s=(k-1)/30;X(:,k)=[-.08+.176*s;-.064+.144*s;.416;.08*s;-.06*s;.10*s];
- [p,Tbp,Tbtcp]=pose_plataforma_stewart(X(:,k),e);
+ [p,Tbp,Tbtcp]=funcoes_stewart('pose_plataforma',X(:,k),e);
  R=funcoes_stewart('rotacao',X(4,k),X(5,k),X(6,k));
  assert(norm(Tbp(1:3,1:3)-R,'fro')<1e-12 && norm(Tbtcp(1:3,1:3)-R,'fro')<1e-12,...
   'Historico Stewart congelou orientacao na primeira amostra.');
@@ -170,7 +170,7 @@ end
 assert(norm(Tbp(1:3,1:3)-primeira,'fro')>.01,'Teste nao exercitou orientacoes diferentes.');
 % O app deve usar a mesma rotina com uma COLUNA do historico.
 fonte=fileread(fullfile(fileparts(mfilename('fullpath')),'app_stewart.m'));
-assert(contains(fonte,'pose_plataforma_stewart(Xtcp(:,k),d.e)') && ...
+assert(contains(fonte,'funcoes_stewart(''pose_plataforma'',Xtcp(:,k),d.e)') && ...
  ~contains(fonte,'rotZYX(Xtcp(4),Xtcp(5),Xtcp(6))'),...
  'App Stewart nao usa a orientacao da amostra atual.');
 fprintf('[OK] Stewart: historico com rotacao variavel, recuo TCP e frames por amostra.\n');
@@ -205,9 +205,9 @@ for tipo=1:2
             assert(norm(w-[0;betaS;0])<1e-5 && norm(a-[0;betaSS;0])<1e-4,...
                 'Derivadas da orientacao nao coincidem com o meridiano analitico.');
         end
-        [Xp,~,~]=pose_plataforma_stewart(X,d.e);
+        [Xp,~,~]=funcoes_stewart('pose_plataforma',X,d.e);
         q=funcoes_stewart('inversa',Xp,par);
-        [rec,info]=resolver_direta_stewart(q,Xp+[.002;-.001;.003;.004;-.003;.002],par);
+        [rec,info]=funcoes_stewart('resolver_pose',q,Xp+[.002;-.001;.003;.004;-.003;.002],par);
         assert(info.convergiu && norm(rec(1:3)-Xp(1:3))<1e-5);
         Rrec=funcoes_stewart('rotacao',rec(4),rec(5),rec(6));
         assert(norm(Rrec-R,'fro')<1e-4,'Direta recuperou outro modo de montagem.');

@@ -318,7 +318,9 @@ formas={
 'RRP':"T01=Rz(q(1))*Dz(l(1));T12=Ry(q(2))*Dx(l(2));T23=Dx(q(3));",
 'SCARA':"T01=Rz(q(1))*Dz(l(1))*Dx(l(2));T12=Rz(q(2))*Dx(l(3));T23=Dz(q(3));"}
 for formula in formas.values():
-    assert formula in fontes['fk_cadeia_aberta.m'] and formula in fontes['planejar_cadeia_aberta_plano.m']
+    assert formula in ''.join(fontes['fk_cadeia_aberta.m'].split())
+for planejador in ['planejar_cadeia_aberta_plano.m', 'planejar_antropomorfico_plano.m', 'planejar_manipuladores_6gl.m']:
+    assert '=fk_cadeia_aberta(' in fontes[planejador]
 def modelo3(tipo,q,l,e):
     z=np.array([0.,0.,1.]);R1=rot('z',q[0]);y=R1[:,1]
     if tipo=='PPP':return q+e,np.eye(3)

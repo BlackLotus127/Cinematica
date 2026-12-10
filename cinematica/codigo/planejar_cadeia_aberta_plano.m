@@ -312,21 +312,7 @@ switch tipo
 end
 end
 function [T01,T12,T23]=matrizesModelo(tipo,q,l)
-% TEORIA - direta por produto de transformacoes (Cap. 2).
-% T03=T01*T12*T23; translacoes sao expressas no referencial local vigente.
-% PPP: Tx Ty Tz; cilindrico: Rz Tz Tx; esferico: Rz Tz Ry Tx;
-% SCARA: Rz Tz Tx Rz Tx Tz. TCP acrescenta translacao local eTCP.
-% l=[altura;a;b] no SCARA; no esferico l(2) e a extensao radial fixa.
-Rz=@(a)[cos(a) -sin(a) 0 0;sin(a) cos(a) 0 0;0 0 1 0;0 0 0 1];Ry=@(a)[cos(a) 0 sin(a) 0;0 1 0 0;-sin(a) 0 cos(a) 0;0 0 0 1];
-Dx=@(d)[1 0 0 d;0 1 0 0;0 0 1 0;0 0 0 1];Dy=@(d)[1 0 0 0;0 1 0 d;0 0 1 0;0 0 0 1];Dz=@(d)[1 0 0 0;0 1 0 0;0 0 1 d;0 0 0 1];
-switch tipo
-    case 'Cartesiano PPP',T01=Dx(q(1));T12=Dy(q(2));T23=Dz(q(3));
-    case 'Cilindrico RPP',T01=Rz(q(1))*Dz(l(1));T12=Dz(q(2));T23=Dx(q(3));
-    case 'Esferico RRP',T01=Rz(q(1))*Dz(l(1));T12=Ry(q(2))*Dx(l(2));T23=Dx(q(3));
-    % l=[l0 l1 l2]: l0 e a altura fixa da base; l1/l2 sao os elos
-    % horizontais. Assim a FK coincide com q3=z-l0 usado pela IK.
-    case 'SCARA RRP',T01=Rz(q(1))*Dz(l(1))*Dx(l(2));T12=Rz(q(2))*Dx(l(3));T23=Dz(q(3));
-end
+[~,~,T01,T12,T23]=fk_cadeia_aberta(tipo,q,l);
 end
 function T=translacao(v),T=eye(4);T(1:3,4)=v(:);end
 function R=rotZYX(e)

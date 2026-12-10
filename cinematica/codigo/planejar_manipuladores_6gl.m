@@ -279,6 +279,25 @@ function [q,ok]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
 % configuracao inicial totalmente estendida (uma singularidade do plano XY).
 % Para o esferico RRP, a solucao analitica evita o mesmo problema quando
 % o pulso recua a ponta desejada e a coordenada prismatica fica curta.
+%% Deslocamento inverso pela ultima coluna de T03 (aulas de 12 e 17/08)
+if strcmp(tipo,'Cartesiano PPP')
+    q=p(:);
+    ok=all(q>=qmin(:) & q<=qmax(:));
+    return
+end
+if strcmp(tipo,'Cilindrico RPP')
+    % x=q3*cos(q1), y=q3*sin(q1), z=l(1)+q2.
+    % Um curso radial com sinal admite tambem o azimute oposto.
+    raio=hypot(p(1),p(2));
+    azimute=atan2(p(2),p(1));
+    if raio<1e-10
+        azimute=q0(1);
+    end
+    altura=p(3)-l(1);
+    candidatos=[azimute,azimute+pi; altura,altura; raio,-raio];
+    [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,[true;false;false]);
+    return
+end
 if strcmp(char(tipo),'Esferico RRP')
     x=p(1);y=p(2);z=p(3);rho=hypot(x,y);
     raio=hypot(rho,l(1)-z);q3=raio-l(2);
@@ -502,28 +521,19 @@ q=fminsearch(f,q0,op);q=min(max(q(:),qmin),qmax);ok=sqrt(f(q))<2e-4;
 end
 
 function [T,pts]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)
-q=q(:);Tb=fkBase(tipo,q(1:3),l,cfg);Tw=wristRotation(tipo,q(4:end),sequencia);Tw4=[Tw zeros(3,1);0 0 0 1];
+q=q(:);[Tb,basePts]=fkBase(tipo,q(1:3),l,cfg);Tw=wristRotation(tipo,q(4:end),sequencia);Tw4=[Tw zeros(3,1);0 0 0 1];
 T=Tb*Tw4*translacao(dTerminal);
-[~,basePts]=fkBase(tipo,q(1:3),l,cfg);c=Tb(1:3,4);Tflange=Tb*Tw4*translacao([lPulso;0;0]);
+c=Tb(1:3,4);Tflange=Tb*Tw4*translacao([lPulso;0;0]);
 % 1--4: base/braco; 5: centro do pulso; 6: flange apos l_p; 7: terminal.
 pts=[basePts c Tflange(1:3,4) T(1:3,4)];
 end
 
 function [T,pts,frames]=fkBase(tipo,q,l,cfg)
-q=q(:);Rz=@(a)[cos(a) -sin(a) 0 0;sin(a) cos(a) 0 0;0 0 1 0;0 0 0 1];
-Ry=@(a)[cos(a) 0 sin(a) 0;0 1 0 0;-sin(a) 0 cos(a) 0;0 0 0 1];
-Tx=@(d)[1 0 0 d;0 1 0 0;0 0 1 0;0 0 0 1];Ty=@(d)[1 0 0 0;0 1 0 d;0 0 1 0;0 0 0 1];Tz=@(d)[1 0 0 0;0 1 0 0;0 0 1 d;0 0 0 1];
-if nargin<4,cfg=struct;end
-e1=campoOu(cfg,'e1',[0;0;0]);e2=campoOu(cfg,'e2',[0;0;0]);e3=campoOu(cfg,'e3',[0;0;0]);
-switch char(tipo)
-    case 'Cartesiano PPP',T1=Tx(q(1));T2=T1*Ty(q(2));T=T2*Tz(q(3));pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
-    case 'Cilindrico RPP',T1=Rz(q(1))*Tz(l(1));T2=T1*Tz(q(2));T=T2*Tx(q(3));pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
-    case 'Esferico RRP',T1=Rz(q(1))*Tz(l(1));T2=T1*Ry(q(2))*Tx(l(2));T=T2*Tx(q(3));pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
-    case 'SCARA RRP',T1=Rz(q(1))*Tz(l(1))*Tx(l(2));T2=T1*Rz(q(2))*Tx(l(3));T=T2*Tz(q(3));pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
-    case 'Antropomorfico RRR',T1=Rz(q(1))*Tz(l(1))*translacao(e1);T2=T1*Ry(q(2))*Tx(l(2))*translacao(e2);T=T2*Ry(q(3))*Tx(l(3))*translacao(e3);pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
-    otherwise,error('Tipo desconhecido.');
+[~,pontos,T01,T12,~,T]=fk_cadeia_aberta(tipo,q,l,[],cfg);
+pts=pontos(:,1:4);
+if nargout>2
+    frames=cat(3,T01,T01*T12,T);
 end
-frames=cat(3,T1,T2,T);
 end
 
 function R=wristRotation(~,q,sequencia)

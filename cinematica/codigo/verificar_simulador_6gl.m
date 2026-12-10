@@ -7,6 +7,7 @@ function verificar_simulador_6gl
 % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
 % demonstracao.
 % VERIFICAR_SIMULADOR_6GL - auditoria numérica do pacote 4/6 GL.
+conferirDHnominalEJacobiano();
 conferirExemploRRRDimensionado();
 conferirContinuidadeRRR();
 conferirOrientacaoNaFronteiraEuler();
@@ -511,4 +512,51 @@ for l={[.1625;.425;.3922],[.15185;.24355;.2132]}
     assert(max(o.erro_posicao)<1e-8 && max(o.erro_orientacao_rad)<1e-8,...
         'Exemplo RRR dimensionado: erro de pose.');
 end
+end
+
+function conferirDHnominalEJacobiano()
+% Cap. 2: DH deve reproduzir a FK nominal, incluindo orientacao.
+% Cap. 3: diferencas finitas sao usadas APENAS como oraculo de teste.
+tipos={'Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP','Antropomorfico RRR'};
+for i=1:numel(tipos)
+    c=configuracaoTeste(tipos{i});c.eTCP=[.012;-.006;.008];
+    if numel(c.qPulso0)==1,c.eulerFinal=[0;0;.12];else,c.eulerFinal=[.05;-.04;.08];end
+    o=planejar_manipuladores_6gl(c);
+    for k=unique([1 round(numel(o.t)/2) numel(o.t)])
+        q=o.q(:,k);T=referenciaDHcomPulso(q,o.cfg);J=zeros(6,numel(q));h=1e-6;
+        for j=1:numel(q)
+            qp=q;qm=q;qp(j)=qp(j)+h;qm(j)=qm(j)-h;
+            Tp=referenciaDHcomPulso(qp,o.cfg);Tm=referenciaDHcomPulso(qm,o.cfg);
+            J(1:3,j)=(Tp(1:3,4)-Tm(1:3,4))/(2*h);
+            W=((Tp(1:3,1:3)-Tm(1:3,1:3))/(2*h))*T(1:3,1:3).';
+            J(4:6,j)=[W(3,2);W(1,3);W(2,1)];
+        end
+        assert(norm(T-o.T_TCP(:,:,k),'fro')<1e-10,'DH e FK do pulso discordam.');
+        assert(norm(J-o.J(:,:,k),'fro')<2e-7,'Jacobiano exato difere da referencia DH perturbada.');
+    end
+    for k=1:30
+        q=[.3*sin(k);-.4*cos(k);.2*sin(2*k)];m=modelo_simbolico_cadeia_aberta(c.tipo,q,c.l);
+        Rs=rotacoesBracoTeste(c.tipo,q);R=Rs(:,:,4);
+        if strcmp(c.tipo,'Antropomorfico RRR')
+            rho=c.l(2)*cos(q(2))+c.l(3)*cos(q(2)+q(3));
+            p=[cos(q(1))*rho;sin(q(1))*rho;c.l(1)-c.l(2)*sin(q(2))-c.l(3)*sin(q(2)+q(3))];
+        else,p=fk_cadeia_aberta(c.tipo,q,c.l,zeros(3,1));end
+        assert(norm(m.TnominalDH-[R p;0 0 0 1],'fro')<1e-12,'Tabela DH nominal incorreta.');
+    end
+end
+fprintf('[OK] Cinco tabelas DH e Jacobianos geometricos exatos conferidos.\n');
+end
+
+function T=referenciaDHcomPulso(q,c)
+m=modelo_simbolico_cadeia_aberta(c.tipo,q(1:3),c.l);T=m.TnominalDH;
+for j=4:numel(q)
+    a=q(j);R=eye(3);
+    switch c.sequenciaPulso(j-3)
+        case 'X',R=[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];
+        case 'Y',R=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
+        case 'Z',R=[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
+    end
+    T=T*[R zeros(3,1);0 0 0 1];
+end
+d=[c.lPulso+c.lEfetuador;0;0]+c.eTCP(:);T=T*[eye(3) d;0 0 0 1];
 end

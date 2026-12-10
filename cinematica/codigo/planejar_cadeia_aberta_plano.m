@@ -151,6 +151,7 @@ out=struct('cfg',cfg,'t',t,'T0F',T0F,'R0F',R0F,'TW0',TW0,'RW0',RW0,'TWF',TW0*T0F
 out.nomes_cm={'CM elo 1','CM elo 2','CM elo 3','CM total'};
 out.nomes_frames={'Base {0}','Ponto {1} / fim elo 1','Ponto {2} / fim elo 2','Ponto {3} / fim elo 3','Ponto terminal (TCP)'};
 out.dentro_sala=dentroSala;out.indices_fora_sala=find(~dentroSala);out.detJ_nominal='det(J_L) calculado numericamente';
+out.metodo_jacobiano='Geometrico exato em {0}; Cap. 3, secao 3.10.';
 out.metodo_derivadas='Estimativas diferenciais por Jacobiano, com DLS perto de singularidade; nao integracao de controlador dinamico.';
 out.indices_descontinuos=find(descontinuos);out.passo_angular_proposto=passos;
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
@@ -158,6 +159,12 @@ out.normal_superficie_W=RW0*out.normal_superficie_0;
 end
 
 function [s,sd,sdd,j]=perfilTemporal(nome,t,T)
+% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
+% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
+% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
+% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
+% O polinomio de setima ordem e uma extensao por condicoes de fronteira
+% com jerk nulo; nao e apresentado como formula copiada do capitulo.
 u=min(1,max(0,t/T));
 switch lower(nome)
     case 'cubica',s=3*u^2-2*u^3;sd=(6*u-6*u^2)/T;sdd=(6-12*u)/T^2;j=-12/T^3;
@@ -252,13 +259,18 @@ T=a*b*c*translacao(e);
 p=T(1:3,4);
 end
 function J=jacTCP(tipo,q,l,e)
-h=1e-6;
-J=zeros(3,3);
-for i=1:3
-    qp=q;qm=q;
-    qp(i)=qp(i)+h;
-    qm(i)=qm(i)-h;
-    J(:,i)=(tcpModelo(tipo,qp,l,e)-tcpModelo(tipo,qm,l,e))/(2*h);
+% Cap. 3, secao 3.10: derivada geometrica exata da posicao do TCP.
+% Para R, eixo cross (p_TCP-origem); para P, apenas o eixo unitario.
+[T1,T12,~]=matrizesModelo(tipo,q,l);T2=T1*T12;p=tcpModelo(tipo,q,l,e);
+z=[0;0;1];y=[0;1;0];x=[1;0;0];
+switch char(tipo)
+    case 'Cartesiano PPP',J=eye(3);
+    case 'Cilindrico RPP',J=[cross(z,p),z,T2(1:3,1:3)*x];
+    case 'Esferico RRP'
+        eixo=T1(1:3,1:3)*y;
+        J=[cross(z,p),cross(eixo,p-T1(1:3,4)),T2(1:3,1:3)*x];
+    case 'SCARA RRP',J=[cross(z,p),cross(z,p-T1(1:3,4)),z];
+    otherwise,error('Tipo desconhecido.');
 end
 end
 function J=jacAngular(tipo,q)

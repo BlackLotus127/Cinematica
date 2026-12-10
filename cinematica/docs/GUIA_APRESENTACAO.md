@@ -96,7 +96,7 @@ verificar_layout_responsivo(true)
 | Como faz a direta? | Composição de rotações/translações homogêneas, Cap. 2. Ver `matrizesModelo` e `direta`. |
 | Como faz a inversa dos simples? | Geometria cartesiana/polar/esférica e lei dos cossenos; refinamento numérico quando necessário. Ver `ikModelo` e `resolverModelo`. |
 | E o antropomórfico? | Ramos geométricos como sementes, direta completa e refinamento por Jacobiano amortecido. Ver `sementesAnaliticas` e `ikNumerica`. |
-| É tudo Denavit–Hartenberg? | Não. As cadeias deste programa usam transformações elementares explícitas; a tabela DH industrial é referência, não o modelo didático implementado. |
+| Qual é a relação com D-H? | A FK usa transformações explícitas das seções 2.5/2.9. A aba Equações também apresenta tabelas D-H nominais equivalentes, conforme 2.12, com mudanças fixas de frame. A tabela industrial UR5e continua sendo só referência dimensional. |
 | Como orienta o pulso? | Desacopla posição/orientação, recua a ferramenta e decompõe a rotação relativa na sequência física. Ver `ikBase` e `ikPulso`. |
 | Por que existem duas soluções? | SCARA/RRR podem alcançar o mesmo ponto com ramos distintos. Seleciona-se uma solução dentro dos limites e próxima da anterior. |
 | Como calcula velocidades? | Jacobiano geométrico/diferencial, Cap. 3; não é dinâmica. |
@@ -142,6 +142,90 @@ p_3d=p_Td-R_Td*d. O alvo não deve ser usado diretamente como centro do pulso.
 R_y positivo inclina o eixo x para z negativo. Esse sinal é parte da convenção,
 não um defeito a corrigir apenas porque o braço aparenta subir ao contrário.
 As excentricidades e1/e2/e3 pertencem aos referenciais locais dos respectivos elos.
+
+## Fundamentação conferida nos capítulos enviados
+
+- **Cap. 1, seção 1.8:** graus de liberdade. Controlar posição e orientação
+  arbitrárias requer capacidades distintas; um pulso axial não oferece três rotações.
+- **Cap. 2, seções 2.4–2.5:** vetores coluna, bases ortonormais e produtos de
+  transformações homogêneas. A ordem dos produtos importa.
+- **Cap. 2, seção 2.9:** posição em coordenadas cartesianas, cilíndricas e
+  esféricas; a cinemática geométrica de cada arquitetura parte dessas relações.
+- **Cap. 2, seções 2.10–2.11:** orientação por rotações sucessivas e combinação
+  de posição/orientação. O pulso é resolvido pela rotação relativa `R03ᵀ Rd`.
+- **Cap. 2, seção 2.12:** representação D-H. As tabelas abaixo são equivalentes
+  aos modelos nominais do código, não tabelas de um robô industrial.
+- **Cap. 3, seção 3.10:** o Jacobiano é obtido derivando a cinemática em relação
+  às variáveis articulares. Os planejadores agora avaliam essa derivada na forma
+  geométrica exata: para junta R, `Jv=a×(p−o), Jw=a`; para P, `Jv=a, Jw=0`.
+  `a` é o eixo unitário da junta em {0}, `o` um ponto desse eixo e `p` o TCP.
+- **Cap. 5, seção 5.2 e planejamento por polinômios/segmentos:** caminho é a
+  geometria; trajetória acrescenta tempo. Os perfis atuam no avanço `s`; aplicar
+  a regra da cadeia produz velocidade e aceleração ao longo da curva.
+
+O Jacobiano geométrico relaciona `dq` a **[v;ω]**. Não confundir ω com as
+três derivadas de Euler: para estas é necessária a matriz de conversão da
+parametrização. DLS é uma escolha numérica de regularização da inversa;
+não deve ser apresentado como garantia de convergência ou alcance.
+Diferenças finitas continuam úteis como referência de teste e para derivadas
+no tempo de grandezas amostradas; não são a fórmula do Jacobiano principal.
+
+### D-H nominal e equivalência com a implementação
+
+A convenção é **D-H clássica**:
+`A_i=Rz(theta_i) Tz(d_i) Tx(a_i) Rx(alpha_i)`.
+A pose nos referenciais do programa é `T=B_DH A1 A2 A3 C_DH`.
+`B_DH`/`C_DH` são rotações fixas de mudança de base/terminal, não juntas.
+O eixo z de um frame D-H não precisa coincidir com o z do frame visual do elo.
+
+Nas tabelas: `h` é altura, `a,b` são os comprimentos do braço, e cada linha é
+`(theta,d,a_DH,alpha)`. Os valores estão em radianos e metros.
+
+| Manipulador | Linha 1 | Linha 2 | Linha 3 | B_DH e C_DH |
+|---|---|---|---|---|
+| PPP | (0,q1,0,−π/2) | (π/2,q2,0,−π/2) | (0,q3,0,0) | B=Ry(π/2); C=[Ry(π/2)Rx(−π/2)Rz(π/2)Rx(−π/2)]⁻¹ |
+| Cilíndrico | (q1,h,0,0) | (π/2,q2,0,π/2) | (0,q3,0,0) | B=I; C=[Rz(π/2)Rx(π/2)]⁻¹ |
+| Esférico | (q1,h,0,−π/2) | (q2+π/2,0,0,π/2) | (0,a+q3,0,0) | B=I; C=Ry(−π/2) |
+| SCARA | (q1,h,a,0) | (q2,0,b,0) | (0,q3,0,0) | B=C=I |
+| RRR | (q1,h,0,−π/2) | (q2,0,a,0) | (q3,0,b,π/2) | B=C=I |
+
+Estas tabelas não incluem `e1/e2/e3`, deslocamento do TCP ou pulso. Para
+configurações com offsets, a FK completa continua usando as transformações
+locais explícitas, e o Jacobiano exato usa os eixos e origens dessa mesma FK.
+Para consultar a equivalência nominal numericamente, sem toolbox simbólica:
+`m=modelo_simbolico_cadeia_aberta(tipo,q,l); m.TnominalDH`.
+
+### Sinais do Jacobiano e interpretação do RRR
+
+Defina `rho=a cos(q2)+b cos(q2+q3)` e `v=a sin(q2)+b sin(q2+q3)`.
+A posição nominal do RRR é `[cos(q1)rho; sin(q1)rho; h−v]`.
+Derivando cada componente em relação a `[q1,q2,q3]`:
+
+```
+J_L = [−sin(q1)rho, −cos(q1)v, −b cos(q1)sin(q2+q3);
+        cos(q1)rho, −sin(q1)v, −b sin(q1)sin(q2+q3);
+        0,          −rho,      −b cos(q2+q3)]
+det(J_L) = +a*b*sin(q3)*rho
+```
+
+As duas primeiras linhas podem ser projetadas nas direções radial e tangente
+por uma rotação de determinante +1. A expansão do determinante restante usa
+`sin(q2+q3)cos(q2)−sin(q2)cos(q2+q3)=sin(q3)`, produzindo o sinal positivo.
+Para a mesma ordem de juntas e a convenção Ry implementada, os determinantes são:
+PPP `1`; cilíndrico `q3`; esférico `−(a+q3)^2 cos(q2)`;
+SCARA `a*b*sin(q2)`; RRR `+a*b*sin(q3)*rho`.
+O sinal depende da convenção, mas deve estar correto na convenção declarada.
+
+No RRR, q2=0 deixa o braço nominal horizontal; q2 positivo gira pelo eixo Y
+positivo e reduz z. O mesmo sinal vale para q3. Não trocar o sinal na animação
+sem trocar também FK, IK e Jacobiano.
+
+No PPP/SCARA com pulso Z, a **montagem axial X implementada** mantém o eixo
+longitudinal da ferramenta horizontal. Isso não significa que todo SCARA físico
+precise usar ferramenta horizontal: uma montagem fixa diferente pode apontá-la
+verticalmente. O limite da arquitetura é não controlar inclinação arbitrária
+com apenas um eixo de pulso. O programa rejeita orientações incompatíveis;
+não as substitui silenciosamente por uma aproximação.
 
 ## Cadeias nominais, sem excentricidades
 
@@ -316,6 +400,26 @@ addpath(fullfile('cinematica','codigo'))
 verificar_stewart
 app_robotica_cinematica
 ```
+
+## Conferência da fundamentação e limites de validação
+
+A auditoria independente em SymPy/NumPy/SciPy conferiu os sinais dos
+determinantes, 540 configurações nominais D-H e 600 Jacobianos das cadeias com
+pulso, incluindo offsets no RRR. O maior erro da equivalência D-H foi inferior
+a 6×10⁻¹⁶; a diferença do Jacobiano contra a perturbação da FK foi inferior
+a 4×10⁻¹⁰. Isso valida as formulações de referência, não executa o MATLAB.
+Os testes nativos de D-H e Jacobiano foram integrados em `verificar_simulador_6gl`.
+
+O workspace permanece acessível pelo botão próprio, sem abertura automática ao
+clicar em Simular, conforme a escolha de interface desta entrega. Para a sequência
+da apresentação exigida pelo plano v2, abra e explique o workspace antes de
+executar a trajetória. A alteração de cache descrita em uma análise externa não
+faz parte desta versão do GitHub; não há registro de sucesso após falha desse cache.
+
+Esta entrega continua sendo de cinemática. Não contém integração dinâmica,
+Simulink, CAD nem dedução de torques. Os capítulos 1/2/3/5 fundamentam as partes
+usadas; o Cap. 4 e as exigências dinâmicas do plano pertencem à etapa posterior.
+A validação nativa de todos os solvers, gráficos e janelas continua necessária.
 
 ## 5. Referências reservadas para o relatório
 

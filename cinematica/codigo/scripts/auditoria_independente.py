@@ -371,6 +371,82 @@ assert 'Areal(:,k)=JL(:,:,k)*DDQ(:,k)+JdotL(:,:,k)*DQ(:,k)' in fontes['planejar_
 assert 'q=qAnterior;rejeitada(k)=true' in fontes['planejar_cadeia_aberta_plano.m']
 resultado['orientacao_e_avisos_referencia']={'rotacoes_so3':200,'erro_angular':max_angular,'corte_pi_graus':2,'aceleracao_euler':True,'avisos_persistentes_fonte':True,'limite':'Referencia SciPy e contratos de fonte; nao executa GUI ou timers MATLAB.'}
 
+def conferir_fundamentos_livro():
+    # Referencias independentes. Nao executa MATLAB; valida as formulacoes.
+    import sympy as sp
+    q1,q2,q3,a,b,h=sp.symbols('q1 q2 q3 a b h', real=True)
+    rho=a*sp.cos(q2)+b*sp.cos(q2+q3)
+    p=sp.Matrix([sp.cos(q1)*rho,sp.sin(q1)*rho,h-a*sp.sin(q2)-b*sp.sin(q2+q3)])
+    assert sp.simplify(sp.expand_trig(p.jacobian([q1,q2,q3]).det()-a*b*sp.sin(q3)*rho))==0
+    rr=a+q3;p=sp.Matrix([rr*sp.cos(q1)*sp.cos(q2),rr*sp.sin(q1)*sp.cos(q2),h-rr*sp.sin(q2)])
+    assert sp.trigsimp(p.jacobian([q1,q2,q3]).det()+rr**2*sp.cos(q2))==0
+    def R(e,v):return Rotation.from_rotvec(np.eye(3)['XYZ'.index(e)]*v).as_matrix()
+    def H(r=np.eye(3),v=np.zeros(3)):
+        t=np.eye(4);t[:3,:3]=r;t[:3,3]=v;return t
+    def rot4(e,v):return H(R(e,v))
+    def trans(v):return H(v=np.array(v))
+    rrng=np.random.default_rng(42);maxdh=maxj=0.;casos=0
+    for tipo in range(5):
+        for k in range(120):
+            l=np.array([.3,.45,.35]);q=rrng.uniform(-1.5,1.5,3)
+            if tipo==0:q=rrng.uniform(-.4,.4,3)
+            if tipo in [1,2,3]:q[2]=rrng.uniform(.1,.4)
+            off=rrng.uniform(-.02,.02,(3,3)) if tipo==4 and k%2 else np.zeros((3,3))
+            seq='Z' if tipo in [0,3] else ('XYX' if tipo==4 else 'ZYX')
+            qp=rrng.uniform(-2,2,len(seq));qt=np.r_[q,qp];d=rrng.uniform(-.02,.02,3)+[.14,0,0]
+            def base(q):
+                if tipo==0:
+                    f1=trans([q[0],0,0]);f2=f1@trans([0,q[1],0]);t=f2@trans([0,0,q[2]])
+                elif tipo==1:
+                    f1=rot4('Z',q[0])@trans([0,0,l[0]]);f2=f1@trans([0,0,q[1]]);t=f2@trans([q[2],0,0])
+                elif tipo==2:
+                    f1=rot4('Z',q[0])@trans([0,0,l[0]]);f2=f1@rot4('Y',q[1])@trans([l[1],0,0]);t=f2@trans([q[2],0,0])
+                elif tipo==3:
+                    f1=rot4('Z',q[0])@trans([0,0,l[0]])@trans([l[1],0,0]);f2=f1@rot4('Z',q[1])@trans([l[2],0,0]);t=f2@trans([0,0,q[2]])
+                else:
+                    f1=rot4('Z',q[0])@trans([0,0,l[0]])@trans(off[0]);f2=f1@rot4('Y',q[1])@trans([l[1],0,0])@trans(off[1]);t=f2@rot4('Y',q[2])@trans([l[2],0,0])@trans(off[2])
+                return t,f1,f2
+            def forward(qt):
+                t,_,_=base(qt[:3])
+                for e,v in zip(seq,qt[3:]):t=t@rot4(e,v)
+                return t@trans(d)
+            tb,f1,f2=base(q);t=forward(qt);pt=t[:3,3];o=np.zeros((3,3));ex,ey,ez=np.eye(3)
+            if tipo==0:axes=np.eye(3);mask=[0,0,0]
+            elif tipo==1:axes=np.column_stack([ez,ez,f2[:3,:3]@ex]);mask=[1,0,0]
+            elif tipo==2:
+                axes=np.column_stack([ez,f1[:3,:3]@ey,f2[:3,:3]@ex]);mask=[1,1,0];o[:,1]=f1[:3,3]
+            elif tipo==3:axes=np.column_stack([ez,ez,ez]);mask=[1,1,0];o[:,1]=f1[:3,3]
+            else:
+                axes=np.column_stack([ez,f1[:3,:3]@ey,f2[:3,:3]@ey]);mask=[1,1,1];o[:,1]=f1[:3,3];o[:,2]=f2[:3,3]
+            J=np.zeros((6,len(qt)))
+            for j in range(3):
+                J[:3,j]=np.cross(axes[:,j],pt-o[:,j]) if mask[j] else axes[:,j]
+                if mask[j]:J[3:,j]=axes[:,j]
+            pre=tb[:3,:3]
+            for j,e in enumerate(seq):
+                axis=pre@np.eye(3)['XYZ'.index(e)];J[:3,j+3]=np.cross(axis,pt-tb[:3,3]);J[3:,j+3]=axis;pre=pre@R(e,qp[j])
+            num=np.zeros_like(J);eps=1e-6
+            for j in range(len(qt)):
+                delta=np.eye(len(qt))[j]*eps;tp,tm=forward(qt+delta),forward(qt-delta)
+                num[:3,j]=(tp[:3,3]-tm[:3,3])/(2*eps);W=((tp[:3,:3]-tm[:3,:3])/(2*eps))@t[:3,:3].T;num[3:,j]=[W[2,1],W[0,2],W[1,0]]
+            maxj=max(maxj,float(np.max(abs(J-num))));assert np.max(abs(J-num))<2e-7
+            if np.any(off):continue
+            B=C=np.eye(4)
+            if tipo==0:
+                B=rot4('Y',np.pi/2);C=(B@rot4('X',-np.pi/2)@rot4('Z',np.pi/2)@rot4('X',-np.pi/2)).T
+                tab=[[0,q[0],0,-np.pi/2],[np.pi/2,q[1],0,-np.pi/2],[0,q[2],0,0]]
+            elif tipo==1:
+                tab=[[q[0],l[0],0,0],[np.pi/2,q[1],0,np.pi/2],[0,q[2],0,0]];C=(rot4('Z',np.pi/2)@rot4('X',np.pi/2)).T
+            elif tipo==2:
+                tab=[[q[0],l[0],0,-np.pi/2],[q[1]+np.pi/2,0,0,np.pi/2],[0,l[1]+q[2],0,0]];C=rot4('Y',-np.pi/2)
+            elif tipo==3:tab=[[q[0],l[0],l[1],0],[q[1],0,l[2],0],[0,q[2],0,0]]
+            else:tab=[[q[0],l[0],0,-np.pi/2],[q[1],0,l[1],0],[q[2],0,l[2],np.pi/2]]
+            D=B.copy()
+            for theta,di,ai,alpha in tab:D=D@rot4('Z',theta)@trans([0,0,di])@trans([ai,0,0])@rot4('X',alpha)
+            maxdh=max(maxdh,float(np.max(abs(D@C-tb))));assert np.max(abs(D@C-tb))<1e-12;casos+=1
+    return {'determinantes_sympy':'RRR positivo; esferico negativo na convencao declarada','casos_jacobiano':600,'casos_dh':casos,'erro_max_jacobiano':maxj,'erro_max_dh':maxdh,'limite':'Referencia SymPy/NumPy/SciPy das formulacoes; nao executa MATLAB.'}
+resultado['fundamentacao_capitulos']=conferir_fundamentos_livro()
+
 manifesto={nome:hashlib.sha256((ROOT/nome).read_bytes()).hexdigest() for nome in sorted(fontes)}
 (SAIDA/'auditoria_independente.json').write_text(json.dumps(resultado,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 (SAIDA/'manifesto_codigo_sha256.json').write_text(json.dumps(manifesto,indent=2)+'\n',encoding='utf-8')

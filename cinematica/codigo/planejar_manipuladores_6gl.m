@@ -153,6 +153,7 @@ out=struct('cfg',cfg,'t',t,'s',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'T0F',T0F,'R0F',R
     'Pontos',Pontos,'indices_invalidos',find(status~="ok" & status~="proximo de singularidade"),...
     'indices_singulares',find(sigma<cfg.limiarSingular),...
     'indices_recuperados',find(recuperado),'indices_descontinuos',find(descontinuo),'passo_angular_proposto',passoProposto);
+out.metodo_jacobiano='Geometrico exato em {0}; twist [v;omega]; Cap. 3, secao 3.10.';
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
 out.normal_superficie_W=RW0*out.normal_superficie_0;
 end
@@ -244,6 +245,12 @@ x=x/norm(x);y=cross(n,x);R=[x y n];T=[R o(:);0 0 0 1];
 end
 
 function [s,sd,sdd,j]=perfilTemporal(nome,t,T)
+% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
+% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
+% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
+% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
+% O polinomio de setima ordem e uma extensao por condicoes de fronteira
+% com jerk nulo; nao e apresentado como formula copiada do capitulo.
 u=min(1,max(0,t/T));
 switch lower(char(nome))
     case 'cubica',s=3*u^2-2*u^3;sd=(6*u-6*u^2)/T;sdd=(6-12*u)/T^2;j=-12/T^3;
@@ -266,7 +273,7 @@ function [q,ok]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
 % TEORIA - inversa de posicao (Cap. 2): projecao radial/altura no
 % esferico e triangulo 2R por lei dos cossenos no SCARA/RRR nominal.
 % Para os casos restantes ou com offsets, usa-se resolverBaseNumerica:
-% Jacobiano por diferencas centrais e passo DLS, testando a direta completa.
+% Jacobiano geometrico exato e passo DLS, testando a direta completa.
 % A solucao aceita precisa respeitar limites e o ramo solicitado.
 % Para o SCARA, a IK analitica evita que a busca numerica fique presa na
 % configuracao inicial totalmente estendida (uma singularidade do plano XY).
@@ -383,12 +390,9 @@ q=min(max(q0(:),qmin(:)),qmax(:));ok=false;
 for it=1:140
     T=fkBase(tipo,q,l,cfg);e=p-T(1:3,4);
     if norm(e)<2e-6,ok=true;return,end
-    J=zeros(3,3);h=1e-6;
-    for i=1:3
-        qp=q;qm=q;qp(i)=qp(i)+h;qm(i)=qm(i)-h;
-        Tp=fkBase(tipo,qp,l,cfg);Tm=fkBase(tipo,qm,l,cfg);
-        J(:,i)=(Tp(1:3,4)-Tm(1:3,4))/(2*h);
-    end
+    % Mesma derivada geometrica exata, avaliada no centro do pulso.
+    Jt=jacobianoTotal(tipo,[q;zeros(numeroPulso(tipo),1)],l,zeros(3,1),0,sequenciaPadrao(tipo),cfg);
+    J=Jt(1:3,1:3);
     if strcmp(tipo,'Antropomorfico RRR')
         % Amortecimento relativo a escala do Jacobiano: trocar comprimentos
         % nao deve deixar uma constante absoluta dominar toda a busca.
@@ -505,7 +509,7 @@ T=Tb*Tw4*translacao(dTerminal);
 pts=[basePts c Tflange(1:3,4) T(1:3,4)];
 end
 
-function [T,pts]=fkBase(tipo,q,l,cfg)
+function [T,pts,frames]=fkBase(tipo,q,l,cfg)
 q=q(:);Rz=@(a)[cos(a) -sin(a) 0 0;sin(a) cos(a) 0 0;0 0 1 0;0 0 0 1];
 Ry=@(a)[cos(a) 0 sin(a) 0;0 1 0 0;-sin(a) 0 cos(a) 0;0 0 0 1];
 Tx=@(d)[1 0 0 d;0 1 0 0;0 0 1 0;0 0 0 1];Ty=@(d)[1 0 0 0;0 1 0 d;0 0 1 0;0 0 0 1];Tz=@(d)[1 0 0 0;0 1 0 0;0 0 1 d;0 0 0 1];
@@ -519,6 +523,7 @@ switch char(tipo)
     case 'Antropomorfico RRR',T1=Rz(q(1))*Tz(l(1))*translacao(e1);T2=T1*Ry(q(2))*Tx(l(2))*translacao(e2);T=T2*Ry(q(3))*Tx(l(3))*translacao(e3);pts=[[0;0;0],T1(1:3,4),T2(1:3,4),T(1:3,4)];
     otherwise,error('Tipo desconhecido.');
 end
+frames=cat(3,T1,T2,T);
 end
 
 function R=wristRotation(~,q,sequencia)
@@ -538,10 +543,44 @@ end
 end
 
 function J=jacobianoTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)
-n=numel(q);J=zeros(6,n);h=1e-6;[T0,~]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg);R0=T0(1:3,1:3);
-for i=1:n
-    qp=q;qm=q;qp(i)=qp(i)+h;qm(i)=qm(i)-h;[Tp,~]=fkTotal(tipo,qp,l,dTerminal,lPulso,sequencia,cfg);[Tm,~]=fkTotal(tipo,qm,l,dTerminal,lPulso,sequencia,cfg);
-    J(1:3,i)=(Tp(1:3,4)-Tm(1:3,4))/(2*h);dR=(Tp(1:3,1:3)-Tm(1:3,1:3))/(2*h);Om=dR*R0';J(4:6,i)=[Om(3,2);Om(1,3);Om(2,1)];
+% CAP. 3, secao 3.10: J e a derivada da pose em relacao as juntas.
+% Forma GEOMETRICA exata em {0}, para twist [v;omega], nao taxas Euler:
+% R: Jv=a_i cross (p_TCP-o_i), Jw=a_i; P: Jv=a_i, Jw=0.
+% Os eixos/origens vem dos mesmos frames da FK, incluindo offsets.
+n=numel(q);J=zeros(6,n);[T,~]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg);
+[Tb,~,F]=fkBase(tipo,q(1:3),l,cfg);p=T(1:3,4);
+x=[1;0;0];y=[0;1;0];z=[0;0;1];o=zeros(3,3);
+switch char(tipo)
+    case 'Cartesiano PPP'
+        eixos=eye(3);rotativas=[false false false];
+    case 'Cilindrico RPP'
+        eixos=[z z F(1:3,1:3,2)*x];rotativas=[true false false];
+    case 'Esferico RRP'
+        eixos=[z F(1:3,1:3,1)*y F(1:3,1:3,2)*x];rotativas=[true true false];
+        o(:,2)=F(1:3,4,1);
+    case 'SCARA RRP'
+        eixos=[z z z];rotativas=[true true false];o(:,2)=F(1:3,4,1);
+    case 'Antropomorfico RRR'
+        eixos=[z F(1:3,1:3,1)*y F(1:3,1:3,2)*y];rotativas=[true true true];
+        o(:,2)=F(1:3,4,1);o(:,3)=F(1:3,4,2);
+    otherwise,error('Tipo desconhecido.');
+end
+for i=1:3
+    if rotativas(i),J(:,i)=[cross(eixos(:,i),p-o(:,i));eixos(:,i)];
+    else,J(1:3,i)=eixos(:,i);end
+end
+% Pulso ideal: eixos concorrentes no centro. Cada eixo e transportado
+% pelas rotacoes anteriores do pulso, sem diferencas finitas.
+Rantes=Tb(1:3,1:3);centro=Tb(1:3,4);
+for i=4:n
+    switch sequencia(i-3)
+        case 'X',local=x;
+        case 'Y',local=y;
+        case 'Z',local=z;
+        otherwise,error('Eixo de pulso invalido.');
+    end
+    eixo=Rantes*local;J(:,i)=[cross(eixo,p-centro);eixo];
+    Rantes=Rantes*wristRotation(tipo,q(i),sequencia(i-3));
 end
 end
 

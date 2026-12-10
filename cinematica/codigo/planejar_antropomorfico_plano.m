@@ -276,7 +276,7 @@ if strcmpi(char(cfg.caminho),'reta')
         end
     end
 end
-out.detJ_nominal = '-l2*l3*sin(q3)*(l2*cos(q2)+l3*cos(q2+q3))';
+out.detJ_nominal = 'l2*l3*sin(q3)*(l2*cos(q2)+l3*cos(q2+q3))';
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
 out.normal_superficie_W=RW0*out.normal_superficie_0;
 end
@@ -366,6 +366,12 @@ R=Rz3*Ry3*Rx;T=[R m.origemBase(:);0 0 0 1];
 end
 
 function [s,sd,sdd,jerk]=perfil(nome,t,T)
+% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
+% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
+% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
+% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
+% O polinomio de setima ordem e uma extensao por condicoes de fronteira
+% com jerk nulo; nao e apresentado como formula copiada do capitulo.
 u=t/T;
 switch lower(nome)
 case 'cubica'

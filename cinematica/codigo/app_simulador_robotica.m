@@ -111,38 +111,49 @@ catch ME
 end
 
     function abrirAbertas(~,~)
-        if ~isgraphics(fig),return,end
-        try
-            app_cadeias_abertas_com_pulso('Sem pulso (3 GL)');
-        catch ME
-            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
-            if ~isgraphics(fig),return,end
-            uialert(fig,sprintf('Nao foi possivel abrir os manipuladores de cadeia aberta:\n%s',ME.message), ...
-                'Erro ao abrir simulador');
-        end
+        abrirModulo('SemPulso',@()app_cadeias_abertas_com_pulso('Sem pulso (3 GL)'));
     end
 
     function abrirAbertasComPulso(~,~)
-        if ~isgraphics(fig),return,end
-        try
-            app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)');
-        catch ME
-            JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
-            if ~isgraphics(fig),return,end
-            uialert(fig,sprintf('Nao foi possivel abrir os manipuladores com pulso:\n%s',ME.message), ...
-                'Erro ao abrir simulador');
-        end
+        abrirModulo('ComPulso',@()app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)'));
     end
 
     function abrirStewart(~,~)
-        if ~isgraphics(fig),return,end
+        abrirModulo('Stewart',@()app_stewart());
+    end
+
+    function abrirModulo(chave,construir)
+        if ~isgraphics(fig) || isequal(getappdata(fig,'AbrindoModulo'),true),return,end
+        aberta=getappdata(fig,chave);
+        if isscalar(aberta) && isgraphics(aberta,'figure')
+            figure(aberta);
+            return
+        end
+        setappdata(fig,'AbrindoModulo',true);
+        botoes=[bAbrir3 bAbrirPulso bAbrirStewart];
+        set(botoes,'Enable','off');
+        liberar=onCleanup(@()liberarAbertura(botoes));
         try
-            app_stewart;
+            progresso=uiprogressdlg(fig,'Title','Abrindo simulador',...
+                'Message','Preparando os paineis e graficos...','Indeterminate','on');
+            limpar=onCleanup(@()delete(progresso));
+            drawnow nocallbacks;
+            aberta=construir();
+            clear limpar
+            if isgraphics(fig),setappdata(fig,chave,aberta);end
+            figure(aberta);
+            drawnow nocallbacks;
         catch ME
+            if exist('limpar','var'),clear limpar,end
             JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
-            if ~isgraphics(fig),return,end
-            uialert(fig,sprintf('Nao foi possivel abrir a plataforma de Stewart:\n%s',ME.message), ...
-                'Erro ao abrir simulador');
+            if isgraphics(fig),uialert(fig,ME.message,'Erro ao abrir simulador');end
+        end
+    end
+
+    function liberarAbertura(botoes)
+        if isgraphics(fig)
+            setappdata(fig,'AbrindoModulo',false);
+            set(botoes(isgraphics(botoes)),'Enable','on');
         end
     end
 

@@ -1049,7 +1049,13 @@ end
         % A Stewart tem espaco completo 6D; esta figura mostra a projecao
         % 3D mais compreensivel para a apresentacao.
         try
-            d=lerGeometriaWorkspace();orient=d.orientacaoCorte;
+            if strcmp(fig.Visible,'on')
+            progresso=uiprogressdlg(fig,'Title','Espaco de trabalho',...
+                'Message','Etapa 1: calculando a geometria e preparando o grafico...','Indeterminate','on');
+            limparProgresso=onCleanup(@()delete(progresso));
+            drawnow nocallbacks;
+        end
+        d=lerGeometriaWorkspace();orient=d.orientacaoCorte;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
             [mn,mx]=funcoes_stewart('dominio_workspace',d,Rfixo);
             Q=GeometriaWorkspace.amostrar_juntas_workspace(mn,mx,8192);
@@ -1103,13 +1109,18 @@ end
             nova=visualizar_workspace(w);drawnow;
             if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
             if ~isempty(workspaceFig) && isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
-            workspaceFig=nova;workspaceCfg=d;pronto=true;
+            if exist('limparProgresso','var'),clear limparProgresso,end
+        figure(nova);
+        drawnow nocallbacks;
+        workspaceFig=nova;workspaceCfg=d;pronto=true;
             setappdata(fig,'WorkspaceFigura',nova);setappdata(fig,'WorkspaceConfiguracao',workspaceCfg);
             ui.status.Value=sprintf('ETAPA 1 CONCLUIDA: %d poses no workspace. Defina a trajetoria e clique em SIMULAR.',size(w.P,2));
         catch ME
             if ~janelaDisponivel(),return,end
             JanelasRobotica.registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
             ui.status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
+        if exist('limparProgresso','var'),clear limparProgresso,end
+        if strcmp(fig.Visible,'on'),uialert(fig,ME.message,'Falha ao exibir o espaco de trabalho');end
         end
     end
 

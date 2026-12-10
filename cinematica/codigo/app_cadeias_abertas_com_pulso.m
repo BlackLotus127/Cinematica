@@ -1930,7 +1930,9 @@ function ajustarLayout(~,~)
     % Campos compactos permitem uma lateral um pouco menor, devolvendo
     % area util aos graficos sem tornar as entradas dificeis de usar.
     largura=max(250,min(330,round(.22*w)));
-    if modoFoco,g.ColumnWidth={0,'1x'};else,g.ColumnWidth={largura,'1x'};end
+    if modoFoco,largura=0;end
+    colunas={largura,'1x'};
+    if ~isequal(g.ColumnWidth,colunas),g.ColumnWidth=colunas;end
 end
 function mudarReferenciais(~,~)
     descricoes=struct('tcp','TCP: origem na ponta e eixos locais da ferramenta.',...
@@ -2092,6 +2094,12 @@ function pronto=espaco(varargin)
     if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
     workspaceFig=[];setappdata(f,'WorkspaceFigura',[]);
     try
+        if strcmp(f.Visible,'on')
+            progresso=uiprogressdlg(f,'Title','Espaco de trabalho',...
+                'Message','Etapa 1: calculando a geometria e preparando o grafico...','Indeterminate','on');
+            limparProgresso=onCleanup(@()delete(progresso));
+            drawnow nocallbacks;
+        end
         cfgEspaco=lerGeometriaWorkspace();qVisual=cfgEspaco.qInicial;
         if strcmp(cfgEspaco.modoGL,'Com pulso (4/6 GL)')
             qVisual=[cfgEspaco.qInicial(:);cfgEspaco.qPulso0(:)];
@@ -2102,6 +2110,9 @@ function pronto=espaco(varargin)
         nova=mostrarWorkspaceUnificado(cfgEspaco,qVisual);drawnow;
         if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
         if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
+        if exist('limparProgresso','var'),clear limparProgresso,end
+        figure(nova);
+        drawnow nocallbacks;
         workspaceFig=nova;workspaceCfg=cfgEspaco;pronto=true;
         setappdata(f,'WorkspaceFigura',nova);setappdata(f,'WorkspaceConfiguracao',workspaceCfg);
         status.Value='ETAPA 1 CONCLUIDA: workspace exibido. Defina a trajetoria e clique em SIMULAR.';
@@ -2109,6 +2120,8 @@ function pronto=espaco(varargin)
         if ~janelaDisponivel(),return,end
         JanelasRobotica.registrar_erro_simulador(ME,'Espaco de trabalho cadeia aberta');
         status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
+        if exist('limparProgresso','var'),clear limparProgresso,end
+        if strcmp(f.Visible,'on'),uialert(f,ME.message,'Falha ao exibir o espaco de trabalho');end
     end
 end
 function mostrarMatrizes(~,~)

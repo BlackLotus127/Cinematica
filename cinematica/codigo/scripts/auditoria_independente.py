@@ -308,7 +308,7 @@ for nome in ['app_simulador_robotica.m','app_cadeias_abertas_com_pulso.m','app_s
     assert "verLessThan('matlab','9.7')" in fontes[nome]
 workspacefonte=fontes['visualizar_workspace.m']
 assert 'JanelasRobotica.posicao_janela_segura([1050 700])' in workspacefonte and 'JanelasRobotica.area_rolavel_responsiva(fig,[1040 740])' in workspacefonte
-assert 'canvas.SizeChangedFcn=' not in workspacefonte and "area.ColumnWidth={'1.2x','1x'}" in workspacefonte
+assert 'canvas.SizeChangedFcn=' not in workspacefonte and "area.ColumnWidth={'6x','5x'}" in workspacefonte
 assert "conferirPropriedades('matlab.ui.control.Label',{'WordWrap'})" in fontes['diagnosticar_compatibilidade.m']
 resultado['janelas_resolucao_referencia']={'casos_geometricos':casos_janelas,'escalas':[1,1.25,1.5,2,3],'sem_maximizacao_automatica':True,'limite':'Simulacao geometrica Python e contratos de fonte; nao executa MATLAB/renderer, nao mede DPI ou viewport real.'}
 

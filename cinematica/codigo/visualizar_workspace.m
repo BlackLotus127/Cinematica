@@ -43,7 +43,7 @@ amostras=uicheckbox(ctrl,'Text','Mostrar amostras','Value',~M.valida);
 robo=uicheckbox(ctrl,'Text','Mostrar robo / trajetoria','Value',true);
 enquadrar=uibutton(ctrl,'Text','Enquadrar');
 if ~M.valida,casca.Enable='off';end
-area=uigridlayout(g,[1 2]);area.ColumnWidth={'1.2x','1x'};area.Padding=[0 0 0 0];area.ColumnSpacing=12;
+area=uigridlayout(g,[1 2]);area.ColumnWidth={'6x','5x'};area.Padding=[0 0 0 0];area.ColumnSpacing=12;
 a3=uiaxes(area);a2=uiaxes(area);hold(a3,'on');hold(a2,'on');
 hCasca=gobjects(0);hProjecao=gobjects(0);
 if M.valida

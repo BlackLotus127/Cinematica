@@ -10,7 +10,7 @@ methods (Static)
         case 'Cartesiano PPP'
             cena.braco=[O A nan(3,1) B C];cena.distal=[A B];
             % Trilhos esquematicos cobrem a excursao do ensaio. Quando q=0
-            % o carro coincide com a origem, mas a guia permanece visivel.
+            % as extremidades do trecho de deslocamento coincidem.
             origens=[O A B];
             for j=1:3
                 trilho=origens(:,j)+T0(1:3,j)*curso(j,:);

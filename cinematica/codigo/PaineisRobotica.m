@@ -1,6 +1,39 @@
 classdef PaineisRobotica
 % PAPEL DESTE ARQUIVO: Controles de superficie, assistencia ao planejamento e consulta ao guia.
 methods (Static)
+    function cena=geometria_braco(tipo,l,T0,T1,T2,T3,curso)
+    % No desenho, a origem de um elo pode ficar longe do eixo que o move.
+    % Todos os pontos abaixo estao em W e derivam da mesma FK da simulacao.
+    O=T0(1:3,4);A=T1(1:3,4);B=T2(1:3,4);C=T3(1:3,4);
+    cena.juntas=[A B C];cena.suporte=nan(3,1);cena.guias=nan(3,1);
+    switch char(tipo)
+        case 'Cartesiano PPP'
+            cena.braco=[O A nan(3,1) B C];cena.distal=[A B];
+            % Trilhos esquematicos cobrem a excursao do ensaio. Quando q=0
+            % o carro coincide com a origem, mas a guia permanece visivel.
+            origens=[O A B];
+            for j=1:3
+                trilho=origens(:,j)+T0(1:3,j)*curso(j,:);
+                cena.guias=[cena.guias trilho nan(3,1)]; %#ok<AGROW>
+            end
+        case 'Cilindrico RPP'
+            cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
+            cena.guias=A+T1(1:3,3)*curso(2,:);cena.juntas=[O B C];
+        case 'Esferico RRP'
+            cena.suporte=[O A];cena.braco=[A C];cena.distal=nan(3,1);
+            % B e a origem nominal do curso. Em retracao, B fica alem do
+            % centro do pulso C. Desenhar A-B-C faria a haste voltar sobre si.
+            cena.juntas=[O A C];
+        case 'SCARA RRP'
+            topo=T0*[0;0;l(1);1];topo=topo(1:3);
+            cena.suporte=[O topo];cena.braco=[topo A];cena.distal=[A B];
+            cena.guias=[B C];cena.juntas=[topo A C];
+        otherwise
+            cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
+            cena.juntas=[O A B];
+    end
+    end
+
     %% painel_assistencia
     function painel=painel_assistencia(pai,propor,restaurar)
     % PAPEL DESTE ARQUIVO: Le opcoes de proposta e ajuste de tempo.

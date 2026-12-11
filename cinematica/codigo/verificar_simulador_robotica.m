@@ -472,7 +472,38 @@ assert(falhou,'Entrada invalida aceita.');
 end
 
 %% Bracos
+function conferirGeometriaDesenho()
+% Confere a geometria da cena antes da projecao na tela. Inclui base girada.
+T0=[0 0 1 .1;1 0 0 -.2;0 1 0 .3;0 0 0 1];
+l=[.30;.24;.21];curso=[-.06 .08;-.12 .05;-.10 .12];
+tipos={'Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP','Antropomorfico RRR'};
+for i=1:numel(tipos)
+    q=[.23;-.1;-.07];
+    if i==1,q=zeros(3,1);end
+    [~,~,A,B,~,T]=fk_cadeia_aberta(tipos{i},q,l,zeros(3,1));
+    T1=T0*A;T2=T1*B;T3=T0*T;
+    c=PaineisRobotica.geometria_braco(tipos{i},l,T0,T1,T2,T3,curso);
+    switch i
+        case 1
+            trilhos=c.guias(:,all(isfinite(c.guias),1));
+            assert(norm(trilhos(:,2:2:6)-trilhos(:,1:2:5)-T0(1:3,1:3)*diag(diff(curso,1,2)),'fro')<1e-12);
+        case 2
+            assert(norm(c.juntas(:,2)-T1(1:3,4)-q(2)*T0(1:3,3))<1e-12);
+        case 3
+            assert(norm(diff(c.braco,1,2)-(l(2)+q(3))*T2(1:3,1))<1e-12);
+            assert(norm(c.braco(:,end)-T3(1:3,4))<1e-12);
+        case 4
+            assert(abs(norm(diff(c.braco,1,2))-l(2))<1e-12 && abs(norm(diff(c.distal,1,2))-l(3))<1e-12);
+            assert(norm(T0(1:3,3).' * [diff(c.braco,1,2) diff(c.distal,1,2)])<1e-12);
+            assert(norm(diff(c.guias,1,2)-q(3)*T0(1:3,3))<1e-12);
+        case 5
+            assert(norm(c.juntas-[T0(1:3,4) T1(1:3,4) T2(1:3,4)],'fro')<1e-12);
+    end
+end
+end
+
 function verificar_simulador_cadeias_abertas
+conferirGeometriaDesenho();
 % VERIFICAR_SIMULADOR_CADEIAS_ABERTAS
 % Executa uma verificacao numerica basica dos cinco manipuladores antes da
 % apresentacao. Nao abre a interface; apenas confere planejadores e dados.

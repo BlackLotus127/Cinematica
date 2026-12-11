@@ -70,16 +70,19 @@ A cena das cadeias abertas inicia com **somente o referencial TCP**. A legenda
 fixa mostra **X vermelho, Y verde e Z azul**, com setas; essas cores também
 ficam na legenda da animação, abaixo da cena, para exportação.
 
-- No seletor **Referencial**, escolha a base ou um elo para inspecionar
-  sua origem e orientação individualmente. Isso não altera a cinemática.
-- **Comparar TCP e desejado** mostra o real contínuo e o desejado tracejado.
-  Nos modelos sem orientação desejada independente, só o TCP real aparece.
-- **Todos os referenciais do robô** é uma inspeção opcional: oculta os
-  textos das tríades para evitar rótulos sobrepostos.
-- **Marcar juntas R/P** e **Plano / superfície** ficam desligados inicialmente.
-  Ligue-os quando precisar explicar esses elementos. R usa círculo no pivô e P
-  quadrado no carro móvel. A origem de um referencial de elo não precisa coincidir
-  com a junta que o movimenta; por isso os marcadores e as tríades são controles separados.
+- Para ver **onde cada junta atua**, abra o seletor que inicialmente diz **Referencial: ferramenta TCP**. Escolha **Juntas: mostrar todos os eixos** ou, depois de simular, escolha uma **Junta: q…**. A letra indica o eixo local. Por exemplo, no esférico, q2 gira em Y e q3 desliza em X radial. Os eixos do pulso ideal têm a mesma origem. Selecione q4, q5 ou q6 individualmente para explicar sua orientação.
+- Para ler as matrizes do relatório, selecione o **elo** correspondente. A origem no fim do elo pode ficar longe do pivô que o gira. **Marcar juntas R/P** acrescenta um círculo no pivô ou um quadrado no carro das três juntas do braço.
+- **Comparar TCP e desejado** sobrepõe as duas tríades. A desejada aparece tracejada quando há uma orientação de referência. **Plano / superfície** mostra o suporte da trajetória.
+
+**Como ler os elos na animação**
+
+| Modelo | O que observar |
+|---|---|
+| Cartesiano | Os carros deslizam em X, Y e Z. O trecho colorido pode encurtar até zero. Os trilhos cinza indicam a direção e cobrem o trecho do ensaio, com uma pequena margem gráfica. |
+| Cilíndrico | A coluna sustenta o carro vertical. A altura é `l(1)+q2`. Com q2 negativo o carro desce em relação ao zero da junta. O terceiro eixo desloca a ponta radialmente. |
+| Esférico | A distância radial assinada do pivô ao centro do pulso é `l(2)+q3`. O braço termina nesse centro. A extensão laranja segue a orientação do pulso até o TCP. |
+| SCARA | Na base do robô, os dois elos azul e ciano ficam à mesma altura e giram no plano XY. A haste final desliza em Z. Isso vale para as duas versões. A de quatro juntas acrescenta a rotação do pulso em Z. A vista inicial mais alta facilita distinguir os dois elos quando o cotovelo dobra. |
+
 - Na projeção 2D, os três eixos locais são projetados no plano XW–ZW;
   um eixo perpendicular à vista pode aparecer como um ponto.
 

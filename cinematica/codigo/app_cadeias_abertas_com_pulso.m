@@ -230,11 +230,12 @@ barraVisual=uigridlayout(visual,[1 4]);barraVisual.Padding=[0 0 0 0];
 barraVisual.ColumnWidth={190,'1x',0,0};
 uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
     'Value','Configuracao e graficos','Tag','ModoVisualizacao','ValueChangedFcn',proteger(@mudarVisualizacao));
+opcoesRef={'Referencial: ferramenta TCP','Juntas: mostrar todos os eixos','Referencial: base {0}',...
+    'Referencial: elo {1}','Referencial: elo {2}','Referencial: fim do braco {3}',...
+    'Comparar TCP e desejado','Todos os referenciais dos elos','Ocultar referenciais'};
+valoresRef={'tcp','fisicas','base','junta1','junta2','junta3','comparar','todos','nenhum'};
 selReferenciais=uidropdown(barraVisual,...
-    'Items',{'Referencial: ferramenta TCP','Referencial: base {0}','Referencial: elo {1}',...
-    'Referencial: elo {2}','Referencial: fim do braco {3}','Comparar TCP e desejado',...
-    'Todos os referenciais do robo','Ocultar referenciais'},...
-    'ItemsData',{'tcp','base','junta1','junta2','junta3','comparar','todos','nenhum'},'Value','tcp','Tag','SeletorReferencial',...
+    'Items',opcoesRef,'ItemsData',valoresRef,'Value','tcp','Tag','SeletorReferencial',...
     'Tooltip','Inspecione um referencial por vez. A selecao nao altera juntas nem calculos.',...
     'ValueChangedFcn',proteger(@mudarReferenciais));
 faixaLegenda=uigridlayout(visual,[2 5]);faixaLegenda.Layout.Row=2;
@@ -1550,6 +1551,7 @@ function iniciarAnimacao(iniciarTimer)
     % usam essa propriedade para nao poluir a legenda, apagamos primeiro
     % todos os filhos (inclusive ocultos) antes de uma nova simulacao.
     a=A{1};limparEixoAnimacao(a);hold(a,'on');grid(a,'on');axis(a,'equal');view(a,[-42 25]);xlabel(a,'x_w [m]');ylabel(a,'y_w [m]');zlabel(a,'z_w [m]');
+    if strcmp(out.cfg.tipo,'SCARA RRP'),view(a,[-42 52]);end
     desenharCaixaSala(a,out.cfg.mundo.min,out.cfg.mundo.max);
     if startsWith(char(out.cfg.caminho),'superficie_')
         [~,~,~,~,malha]=caminho_superficie(out.cfg.caminho,out.cfg.superficie,0);
@@ -1564,7 +1566,9 @@ function iniciarAnimacao(iniciarTimer)
     hReal=plot3(a,nan,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
-    hRobSombra=gobjects(0);
+    hGuias=plot3(a,nan,nan,nan,'-','Color',[.58 .64 .72],'LineWidth',2,'HandleVisibility','off');
+    hSuporte=plot3(a,nan,nan,nan,'-','Color',[.42 .49 .60],'LineWidth',5,'HandleVisibility','off');
+    hDistal=plot3(a,nan,nan,nan,'-','Color',[.16 .70 .82],'LineWidth',3.6,'HandleVisibility','off');
     hRob=plot3(a,nan,nan,nan,'-','Color',[.08 .42 .92],'LineWidth',3.8,'DisplayName','Braco cinematica');
     hBase=plot3(a,nan,nan,nan,'s','Color',[.68 .75 .88],'MarkerFaceColor',[.16 .22 .34],...
         'MarkerSize',10,'LineStyle','none','DisplayName','Base');
@@ -1574,14 +1578,13 @@ function iniciarAnimacao(iniciarTimer)
     hPris=plot3(a,nan,nan,nan,'s','Color',[.12 .82 .90],'MarkerFaceColor',[.12 .82 .90],...
         'MarkerSize',6,'LineStyle','none','DisplayName','Junta prismatica (P)');
     hTcp=plot3(a,nan,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
-    temGeometriaPulso=isfield(out,'modoPulso') && out.modoPulso && out.cfg.lPulso+out.cfg.lEfetuador>eps;
+    temGeometriaPulso=isfield(out,'modoPulso') && out.modoPulso;
     if temGeometriaPulso
-        hPulsoSombra=gobjects(0);
         hPulso=plot3(a,nan,nan,nan,'-','Color',[.98 .55 .08],'LineWidth',3.0,'MarkerFaceColor',[1 .72 .20],'DisplayName','Pulso e extensao final');
         hFlange=plot3(a,nan,nan,nan,'d','Color',[1 .80 .15],'MarkerFaceColor',[1 .80 .15],...
             'MarkerSize',5,'LineStyle','none','DisplayName','Flange do pulso');
     else
-        hPulso=gobjects(0);hPulsoSombra=gobjects(0);hFlange=gobjects(0);
+        hPulso=gobjects(0);hFlange=gobjects(0);
     end
     % Mundo/base e plano ficam compactos: as cores da legenda identificam
     % x/y/z, sem despejar muitos textos no centro da animacao.
@@ -1589,7 +1592,20 @@ function iniciarAnimacao(iniciarTimer)
     % usado nos calculos e nos rotulos dos eixos, sem uma triade duplicada.
 
     % A visibilidade dos referenciais e escolhida no seletor acima dos graficos.
-    refsJuntas=criarReferenciaisJuntas3D(a);
+    numJuntas=size(out.q,1);
+    nomesJuntas=rotulosJuntas(out.cfg.tipo);
+    if temGeometriaPulso
+        seq=regexprep(out.cfg.sequenciaPulso,'[^XYZ]','');
+        for j=4:numJuntas,nomesJuntas{j}=sprintf('q%d R_%s (pulso)',j,seq(j-3));end
+    end
+    nomesJuntas=strrep(nomesJuntas,'P_r','P_x (radial)');
+    itens=cellfun(@(n)['Junta: ' n],nomesJuntas,'UniformOutput',false);
+    ids=arrayfun(@(j)sprintf('fisica%d',j),1:numJuntas,'UniformOutput',false);
+    valor=selReferenciais.Value;
+    selReferenciais.ItemsData={};selReferenciais.Items=[opcoesRef itens];
+    selReferenciais.ItemsData=[valoresRef ids];
+    if ismember(valor,selReferenciais.ItemsData),selReferenciais.Value=valor;else,selReferenciais.Value='tcp';end
+    refsJuntas=criarReferenciaisJuntas3D(a,numJuntas+3);
     visibilidadeReferenciais(refsJuntas,selReferenciais.Value,isfield(out,'R_desejada'));
     % Proxies da legenda preservam a explicacao tambem ao exportar o eixo.
     lx=plot3(a,nan,nan,nan,'->','Color',[1 .30 .30],'LineWidth',1.4);
@@ -1600,12 +1616,16 @@ function iniciarAnimacao(iniciarTimer)
         'Location','southoutside','NumColumns',4);legCena.AutoUpdate='off';legCena.FontSize=10;
     % A camera considera TCP, reta E TODAS as juntas em cada amostra. Isso
     % impede que um elo saia da tela mesmo quando a ponta estiver no plano.
-    PJ=nan(3,3*numel(out.t));
+    curso=[min([out.q(1:3,:) zeros(3,1)],[],2)-.02,max([out.q(1:3,:) zeros(3,1)],[],2)+.02];
+    extremos=zeros(3,2*numel(out.t));
     for kk=1:numel(out.t)
-        T1k=out.TW0*out.T01(:,:,kk);T02k=out.T01(:,:,kk)*out.T12(:,:,kk);T2k=out.TW0*T02k;T3k=out.TW0*out.T03(:,:,kk);i0=3*(kk-1);
-        PJ(:,i0+(1:3))=[T1k(1:3,4),T2k(1:3,4),T3k(1:3,4)];
+        T1k=out.TW0*out.T01(:,:,kk);T2k=T1k*out.T12(:,:,kk);T3k=out.TW0*out.T03(:,:,kk);
+        c=PaineisRobotica.geometria_braco(out.cfg.tipo,out.cfg.l,out.TW0,T1k,T2k,T3k,curso);
+        pontos=[c.braco c.distal c.suporte c.guias c.juntas T2k(1:3,4)];
+        pontos=pontos(:,all(isfinite(pontos),1));
+        extremos(:,2*kk-1:2*kk)=[min(pontos,[],2) max(pontos,[],2)];
     end
-    vis=[out.P_desejada_W,out.P_TCP_W,out.TW0(1:3,4),PJ];
+    vis=[out.P_desejada_W,out.P_TCP_W,out.TW0(1:3,4),extremos];
     if isfield(out,'P_flange_W'),vis=[vis out.P_flange_W];end
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
@@ -1617,7 +1637,11 @@ function iniciarAnimacao(iniciarTimer)
     hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
 
     % {F} tambem e omitido na projecao 2D para nao sobrepor {1}.
-    refsJuntas2D=criarReferenciaisJuntas2D(b);
+    hGuias2=plot(b,nan,nan,'-','Color',hGuias.Color,'LineWidth',2,'HandleVisibility','off');
+    hSuporte2=plot(b,nan,nan,'-','Color',hSuporte.Color,'LineWidth',5,'HandleVisibility','off');
+    hDistal2=plot(b,nan,nan,'-','Color',hDistal.Color,'LineWidth',3.6,'HandleVisibility','off');
+    hFinal2=plot(b,nan,nan,'-','Color',[.98 .55 .08],'LineWidth',3,'HandleVisibility','off');
+    refsJuntas2D=criarReferenciaisJuntas2D(b,numJuntas+3);
     visibilidadeReferenciais(refsJuntas2D,selReferenciais.Value,isfield(out,'R_desejada'));
     % Itens somente para a legenda: na projecao xW-zW, y e perpendicular
     % a tela, mas sua cor continua identificada para manter a convencao.
@@ -1627,14 +1651,21 @@ function iniciarAnimacao(iniciarTimer)
     legend(b,'Location','southoutside','NumColumns',3);
     % Todos os objetos que se movem existem uma unica vez e sao atualizados
     % no TimerFcn. Isto evita rastros apos PARAR ou REINICIAR.
-    estado=struct('k',1,'hReal',hReal,'hRob',hRob,'hRobSombra',hRobSombra,'hBase',hBase,...
+    estado=struct('k',1,'hReal',hReal,'hRob',hRob,'hSuporte',hSuporte,'hDistal',hDistal,'hGuias',hGuias,'hBase',hBase,...
         'hRot',hRot,'hPris',hPris,'tiposJuntas',{tiposJuntas},'hTcp',hTcp,'hPulso',hPulso,...
-        'hPulsoSombra',hPulsoSombra,'hFlange',hFlange,'temGeometriaPulso',temGeometriaPulso,...
+        'hFlange',hFlange,'temGeometriaPulso',temGeometriaPulso,...
         'hReal2',hReal2,'hRob2',hRob2,'hTcp2',hTcp2,'refsJuntas',refsJuntas,...
         'hPlano',hPlano,'hPlano2',hPlano2,'refsJuntas2D',refsJuntas2D,'tr',nan(3,numel(out.t)),'lim',lim);
     % Desenha a primeira pose antes de iniciar o timer: a tela nunca fica vazia,
     % mesmo se o computador estiver lento para disparar o primeiro callback.
     % Trilha completa calculada uma vez; NaN impede ligar trechos reprovados.
+    estado.hSuporte2=hSuporte2;estado.hDistal2=hDistal2;estado.hGuias2=hGuias2;estado.hFinal2=hFinal2;
+    if ~temGeometriaPulso
+        estado.hExtensao=plot3(a,nan,nan,nan,'-','Color',hFinal2.Color,'LineWidth',3,'HandleVisibility','off');
+    end
+    estado.nomesJuntas=nomesJuntas;estado.quadro=1;
+    % Margem apenas grafica em metros para identificar trilhos em repouso.
+    estado.curso=curso;
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
@@ -1717,38 +1748,51 @@ function atualizarQuadro(k,token)
     if ~isfield(out,'R_desejada'),set([estado.refsJuntas2D(5).hx estado.refsJuntas2D(5).hy estado.refsJuntas2D(5).hz estado.refsJuntas2D(5).rotulo],'Visible','off');end
     % O ultimo ponto do braco e o centro do pulso. Flange e TCP sao
     % apresentados separadamente em laranja para nao parecerem elos R/P.
-    ptsBraco=[out.TW0(1:3,4),TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];
-    if strcmp(out.cfg.tipo,'SCARA RRP')
-        pedestal=out.TW0*[0;0;out.cfg.l(1);1];
-        ptsBraco=[ptsBraco(:,1),pedestal(1:3),ptsBraco(:,2:end)];
-    end
-    if estado.temGeometriaPulso
-        pts=[ptsBraco,out.P_flange_W(:,k),TWtcp(1:3,4)];
-        ptsModelo=ptsBraco;
-    else
-        pts=[ptsBraco,TWtcp(1:3,4)];
-        % Sem pulso, o deslocamento eTCP ainda pertence ao modelo do
-        % manipulador e por isso aparece como a extensao final azul.
-        ptsModelo=pts;
-    end
-    % A trilha magenta mostra apenas segmentos realmente validos. A pose
-    % limitada continua em out.P_TCP_W para que Erro/pose e Comparacao
-    % possam informar com honestidade o que foi alcancado.
-    if ~isempty(estado.hRobSombra) && isgraphics(estado.hRobSombra),set(estado.hRobSombra,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));end
-    set(estado.hRob,'XData',ptsModelo(1,:),'YData',ptsModelo(2,:),'ZData',ptsModelo(3,:));
-    set(estado.hBase,'XData',ptsBraco(1,1),'YData',ptsBraco(2,1),'ZData',ptsBraco(3,1));
-    pJuntas=pontosJuntasFisicas(out.cfg,out.TW0,TW01,TW02,TW03);ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
+    cena=PaineisRobotica.geometria_braco(out.cfg.tipo,out.cfg.l,out.TW0,TW01,TW02,TW03,estado.curso);
+    desenharSegmento(estado.hRob,estado.hRob2,cena.braco);
+    desenharSegmento(estado.hSuporte,estado.hSuporte2,cena.suporte);
+    desenharSegmento(estado.hDistal,estado.hDistal2,cena.distal);
+    desenharSegmento(estado.hGuias,estado.hGuias2,cena.guias);
+    base=out.TW0(1:3,4);
+    set(estado.hBase,'XData',base(1),'YData',base(2),'ZData',base(3));
+    pJuntas=cena.juntas;ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
     set(estado.hRot,'XData',pJuntas(1,ehR),'YData',pJuntas(2,ehR),'ZData',pJuntas(3,ehR));
     set(estado.hPris,'XData',pJuntas(1,ehP),'YData',pJuntas(2,ehP),'ZData',pJuntas(3,ehP));
     set(estado.hTcp,'XData',TWtcp(1,4),'YData',TWtcp(2,4),'ZData',TWtcp(3,4));
     set(estado.hReal,'XData',estado.tr(1,1:k),'YData',estado.tr(2,1:k),'ZData',estado.tr(3,1:k));
     if estado.temGeometriaPulso
         pPulso=[TW03(1:3,4),out.P_flange_W(:,k),TWtcp(1:3,4)];
-        if ~isempty(estado.hPulsoSombra) && isgraphics(estado.hPulsoSombra),set(estado.hPulsoSombra,'XData',pPulso(1,:),'YData',pPulso(2,:),'ZData',pPulso(3,:));end
-        set(estado.hPulso,'XData',pPulso(1,:),'YData',pPulso(2,:),'ZData',pPulso(3,:));
+        desenharSegmento(estado.hPulso,estado.hFinal2,pPulso);
         set(estado.hFlange,'XData',pPulso(1,2),'YData',pPulso(2,2),'ZData',pPulso(3,2));
     end
-    atualizarReferencialJunta3D(estado.refsJuntas(1),TW01,escalaRef,'{1}');atualizarReferencialJunta3D(estado.refsJuntas(2),TW02,escalaRef,'{2}');atualizarReferencialJunta3D(estado.refsJuntas(3),TW03,escalaRef,'{3}');
+    if ~estado.temGeometriaPulso
+        final=[TW03(1:3,4) TWtcp(1:3,4)];
+        desenharSegmento(estado.hExtensao,estado.hFinal2,final);
+    end
+    estado.quadro=k;
+    matrizes=cat(3,TW01,TW02,TW03);
+    fisicas=startsWith(selReferenciais.Value,'fisica');
+    for j=1:3
+        T=matrizes(:,:,j);nome=sprintf('{%d}',j);
+        if fisicas,T(1:3,4)=pJuntas(:,j);nome=estado.nomesJuntas{j};end
+        if strcmp(estado.refsJuntas(j).hx.Visible,'on')
+            atualizarReferencialJunta3D(estado.refsJuntas(j),T,escalaRef,nome);
+            atualizarReferencialJunta2D(estado.refsJuntas2D(j),T,.75*escalaRef,nome);
+        end
+    end
+    if fisicas && estado.temGeometriaPulso
+        % Os eixos do pulso concorrem em {3}. Aplicar as rotacoes em
+        % sequencia conserva a origem e orienta o triedro de cada junta.
+        T=TW03;seq=regexprep(out.cfg.sequenciaPulso,'[^XYZ]','');
+        for j=4:size(out.q,1)
+            T(1:3,1:3)=T(1:3,1:3)*rotacaoPulsoEspaco(out.q(j,k),seq(j-3));
+            pos=j+3;
+            if strcmp(estado.refsJuntas(pos).hx.Visible,'on')
+                atualizarReferencialJunta3D(estado.refsJuntas(pos),T,escalaRef,estado.nomesJuntas{j});
+                atualizarReferencialJunta2D(estado.refsJuntas2D(pos),T,.75*escalaRef,estado.nomesJuntas{j});
+            end
+        end
+    end
     atualizarTexto=(k==1 || k==numel(out.t) || any(out.indices_invalidos==k) || out.t(k)-estado.ultimoTexto>=.2);
     if atualizarTexto
         if isfield(out,'modoPulso') && out.modoPulso
@@ -1782,7 +1826,9 @@ function atualizarQuadro(k,token)
         manterAviso();
         estado.ultimoTexto=out.t(k);
     end
-    set(estado.hRob2,'XData',pts(1,:),'YData',pts(3,:));set(estado.hTcp2,'XData',pts(1,end),'YData',pts(3,end));set(estado.hReal2,'XData',estado.tr(1,1:k),'YData',estado.tr(3,1:k));atualizarReferencialJunta2D(estado.refsJuntas2D(1),TW01,.042,'{1}');atualizarReferencialJunta2D(estado.refsJuntas2D(2),TW02,.042,'{2}');atualizarReferencialJunta2D(estado.refsJuntas2D(3),TW03,.042,'{3}');if atualizarTexto,title(A{14},sprintf('Animacao 2D x_w-z_w - t = %.2f s',out.t(k)));end
+    set(estado.hTcp2,'XData',TWtcp(1,4),'YData',TWtcp(3,4));
+    set(estado.hReal2,'XData',estado.tr(1,1:k),'YData',estado.tr(3,1:k));
+    if atualizarTexto,title(A{14},sprintf('Animacao 2D x_w-z_w - t = %.2f s',out.t(k)));end
     drawnow limitrate nocallbacks;
 end
 function parar(~,~)
@@ -1923,20 +1969,34 @@ function ajustarLayout(~,~)
     colunas={largura,'1x'};
     if ~isequal(g.ColumnWidth,colunas),g.ColumnWidth=colunas;end
 end
-function mudarReferenciais(~,~)
+function mudarReferenciais(src,~)
     descricoes=struct('tcp','TCP: origem na ponta e eixos locais da ferramenta.',...
         'base','Base {0}: referencial fixo do robo; W identifica os eixos da sala.',...
         'junta1','{1}: referencial ao fim do elo 1.',...
         'junta2','{2}: referencial ao fim do elo 2.',...
         'junta3','{3}: fim do braco / centro do pulso.',...
         'comparar','TCP continuo; desejado tracejado. Coincidencia indica poses alinhadas.',...
-        'todos','Base, juntas e TCP. Para ler um frame, selecione-o individualmente.',...
+        'fisicas','Eixos nas juntas. Selecione uma junta para identificar o eixo ativo, inclusive no pulso.',...
+        'todos','Base, elos e TCP. Para ler um frame, selecione-o individualmente.',...
         'nenhum','Referenciais ocultos. Selecione um frame para inspecionar seus eixos.');
-    lblReferencial.Text=[descricoes.(selReferenciais.Value) '  R: circulo; P: quadrado.'];
+    modo=selReferenciais.Value;
+    individual=startsWith(modo,'fisica') && ~strcmp(modo,'fisicas');
+    if individual
+        if isempty(estado),return,end
+        j=sscanf(modo,'fisica%d');
+        lblReferencial.Text=[estado.nomesJuntas{j} ' | R gira, P desliza. A letra X/Y/Z indica o eixo local ativo.'];
+    else
+        lblReferencial.Text=[descricoes.(modo) '  R: circulo; P: quadrado.'];
+    end
     if isempty(estado),return,end
     temDesejada=isfield(out,'R_desejada');
     visibilidadeReferenciais(estado.refsJuntas,selReferenciais.Value,temDesejada);
     visibilidadeReferenciais(estado.refsJuntas2D,selReferenciais.Value,temDesejada);
+    if individual
+        eixo=lower(regexp(estado.nomesJuntas{j},'(?<=_)[xXyYzZ]','match','once'));
+        pos=j;if j>3,pos=j+3;end
+        set([estado.refsJuntas(pos).(['h' eixo]) estado.refsJuntas2D(pos).(['h' eixo])],'LineWidth',2.8);
+    end
     if strcmp(selReferenciais.Value,'comparar') && ~temDesejada
         lblReferencial.Text='Este modelo controla posicao; nao ha orientacao desejada independente. Mostrando TCP real.';
     end
@@ -1944,6 +2004,7 @@ function mudarReferenciais(~,~)
     hs=[estado.hRot estado.hPris estado.hFlange];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
     vis='off';if verPlano.Value,vis='on';end
     hs=[estado.hPlano(:);estado.hPlano2(:)];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    if isequal(src,selReferenciais),atualizarQuadro(estado.quadro,animacaoId);end
 end
 function mudarVisualizacao(src,~)
     modoFoco=strcmp(src.Value,'Foco nos graficos');
@@ -2262,27 +2323,17 @@ mn=mn(:);mx=mx(:);V=[mn(1) mn(2) mn(3);mx(1) mn(2) mn(3);mx(1) mx(2) mn(3);mn(1)
 for ii=1:size(E,1),p=V(E(ii,:),:);plot3(a,p(:,1),p(:,2),p(:,3),'Color',[.45 .45 .45],'LineStyle',':','HandleVisibility','off');end
 end
 
-function pontos=pontosJuntasFisicas(cfg,TW0,TW01,TW02,TW03)
-% Pontos de desenho, sem modificar a FK. Uma origem de frame de elo nao
-% precisa coincidir com o eixo da junta que o move. P marca o carro movel.
-pontos=[TW01(1:3,4),TW02(1:3,4),TW03(1:3,4)];
-switch cfg.tipo
-    case 'Antropomorfico RRR'
-        pontos=[TW0(1:3,4),TW01(1:3,4),TW02(1:3,4)];
-    case 'SCARA RRP'
-        coluna=TW0*[0;0;cfg.l(1);1];
-        pontos=[coluna(1:3),TW01(1:3,4),TW03(1:3,4)];
-    case 'Esferico RRP'
-        pontos=[TW01(1:3,4),TW01(1:3,4),TW03(1:3,4)];
-end
+function desenharSegmento(h3,h2,p)
+set(h3,'XData',p(1,:),'YData',p(2,:),'ZData',p(3,:));
+set(h2,'XData',p(1,:),'YData',p(3,:));
 end
 
-function refs=criarReferenciaisJuntas3D(a)
+function refs=criarReferenciaisJuntas3D(a,n)
 % Cria uma unica triade para cada junta. Os handles sao reaproveitados em
 % todos os quadros, em vez de gerar/deletar objetos no TimerFcn.
 modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));
-refs=repmat(modelo,1,6);
-for i=1:6
+refs=repmat(modelo,1,n);
+for i=1:n
     refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
     refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
     refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
@@ -2312,6 +2363,12 @@ switch modo
     case 'junta3',ativos(3)=true;
     case 'comparar',ativos(4)=true;ativos(5)=temDesejada;
     case 'todos',ativos([1 2 3 4 6])=true;
+    case 'fisicas',ativos([1:3 7:numel(refs)])=true;
+    otherwise
+        if startsWith(modo,'fisica')
+            j=sscanf(modo,'fisica%d');if j>3,j=j+3;end
+            ativos(j)=true;
+        end
 end
 for j=1:numel(refs)
     vis='off';if ativos(j),vis='on';end
@@ -2320,10 +2377,10 @@ for j=1:numel(refs)
         h=refs(j).(nomes{k});
         if isgraphics(h),set(h,'Visible',vis);end
     end
-    if strcmp(modo,'todos'),set(refs(j).rotulo,'Visible','off');end
+    if ismember(modo,{'todos','fisicas'}),set(refs(j).rotulo,'Visible','off');end
     estilo='-';if j==5,estilo='--';end
     hs=[refs(j).hx refs(j).hz];if isfield(refs(j),'hy'),hs=[hs refs(j).hy];end
-    set(hs,'LineStyle',estilo);
+    set(hs,'LineStyle',estilo,'LineWidth',1.2);
 end
 end
 
@@ -2338,10 +2395,10 @@ h(1)=patch(a,PW(1,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','H
 P=[PW PW(:,1)];h(2)=plot(a,P(1,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 
-function refs=criarReferenciaisJuntas2D(a)
+function refs=criarReferenciaisJuntas2D(a,n)
 % Versao x_W-z_W dos referenciais das juntas, tambem atualizada por handle.
-modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,6);
-for i=1:6
+modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));refs=repmat(modelo,1,n);
+for i=1:n
     refs(i).hx=quiver(a,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
     refs(i).hy=quiver(a,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
     refs(i).hz=quiver(a,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',1.2,'MaxHeadSize',.5,'HandleVisibility','off');
@@ -2437,8 +2494,12 @@ if comPulso,d.subtitulo=sprintf('Pulso %s fixo em %s rad; variam as tres juntas 
 d.legendas={'Boa margem posicional','Margem posicional baixa','Abaixo do limiar'};
 d.nota='Cores do Jacobiano posicional; nao certificam a pose completa, colisoes ou celula W.';
 d.marcadores=true;
-d.linhas=struct('P',R(:,1:4),'cor',[.10 .55 .95]);
-d.linhas(2)=struct('P',R(:,4:end),'cor',[.98 .55 .08]);
+% A pose de referencia do workspace usa o mesmo desenho da animacao.
+[~,~,A1,A2,~,A3]=fk_cadeia_aberta(cfg.tipo,qBase,cfg.l,zeros(3,1),cfg);
+T0=[RW0 cfg.mundo.origemBase(:);0 0 0 1];curso=[min(qBase,0)-.02 max(qBase,0)+.02];
+c=PaineisRobotica.geometria_braco(cfg.tipo,cfg.l,T0,T0*A1,T0*A1*A2,T0*A3,curso);
+d.linhas=struct('P',{c.suporte,c.guias,c.braco,c.distal,R(:,4:end)},...
+    'cor',{[.42 .49 .60],[.58 .64 .72],[.08 .42 .92],[.16 .70 .82],[.98 .55 .08]});
 if ~d.malha.valida,d.malha.centro=mean(d.P,2);end
 janela=visualizar_workspace(d);
 end

@@ -191,11 +191,19 @@ semente=ikModelo(tipo,p,l,anterior);sementes=semente;
 if norm(e)>1e-14,sementes=[sementes anterior];end
 if strcmp(tipo,'SCARA RRP')
     q2=-semente(2);q1=atan2(p(2),p(1))-atan2(l(3)*sin(q2),l(2)+l(3)*cos(q2));
+    if hypot(p(1),p(2))<1e-10 && abs(l(2)-l(3))<1e-10,q1=anterior(1);end
     sementes(:,end+1)=[q1;q2;semente(3)];
 elseif strcmp(tipo,'Cilindrico RPP')
     sementes(:,end+1)=[semente(1)+pi;semente(2);-semente(3)];
 elseif strcmp(tipo,'Esferico RRP')
-    sementes(:,end+1)=[semente(1)+pi;atan2(l(1)-p(3),-hypot(p(1),p(2)));semente(3)];
+    % Dois azimutes para o mesmo meridiano; cursos editaveis podem
+    % permitir extensao total negativa (l(2)+q3).
+    alternativa=[semente(1)+pi;pi-semente(2);semente(3)];
+    positivos=[semente alternativa];
+    negativos=positivos;
+    negativos(2,:)=negativos(2,:)+pi;
+    negativos(3,:)=-2*l(2)-positivos(3,:);
+    sementes=[sementes alternativa negativos];
 end
 q=anterior;ok=false;melhor=inf;
 for i=1:size(sementes,2)
@@ -232,6 +240,9 @@ switch tipo
     otherwise,q=qAnterior;
 end
 if r<1e-10 && ismember(tipo,{'Cilindrico RPP','Esferico RRP'}),q(1)=qAnterior(1);end
+if strcmp(tipo,'Esferico RRP') && hypot(r,l(1)-z)<1e-10,q(2)=qAnterior(2);end
+% Com dois elos iguais dobrados sobre a base, a posicao nao determina q1.
+if strcmp(tipo,'SCARA RRP') && r<1e-10 && abs(l(2)-l(3))<1e-10,q(1)=qAnterior(1);end
 end
 function [q,ok]=refinarTCP(tipo,q,l,e,p)
 % TEORIA - cinematica diferencial (Cap. 3) aplicada a IK numerica:

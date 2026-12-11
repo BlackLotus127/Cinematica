@@ -77,7 +77,7 @@ for k=1:N
     % centro do pulso, recuando essa extensao fisica.
     dTerminal=deslocamentoTerminal(cfg);
     pCentro=PD(:,k)-RD(:,:,k)*dTerminal;
-    [qB,ok]=ikBase(cfg.tipo,pCentro,cfg.l,qBAnterior,cfg.qmin,cfg.qmax,cfg);
+    [qB,ok,ramosBase]=ikBase(cfg.tipo,pCentro,cfg.l,qBAnterior,cfg.qmin,cfg.qmax,cfg);
     if ~ok
         status(k)="posicao fora do alcance";
         if strcmp(cfg.tipo,'Antropomorfico RRR') && ramoImposto(cfg)
@@ -97,12 +97,12 @@ for k=1:N
     if ~okPulso && status(k)=="ok",status(k)="orientacao fora dos limites";end
     q=[qB;qP];
     precisaRecuperar=~ok || ~okPulso;
-    if k>1,precisaRecuperar=precisaRecuperar || max(abs(q-Q(:,k-1)))>cfg.maxPassoAngular;end
-    if strcmp(cfg.tipo,'Antropomorfico RRR') && precisaRecuperar && ...
+    if k>1,precisaRecuperar=precisaRecuperar || max(abs(q(rotativas)-Q(rotativas,k-1)))>cfg.maxPassoAngular;end
+    if precisaRecuperar && ...
             ~(alcance.aplicavel && ismember(k,alcance.indices_fora))
         % A solucao mais proxima do BRACO pode bloquear o pulso.
         % Avalia a pose completa sem relaxar limites ou continuidade.
-        [alternativa,conseguiu]=recuperarPoseRRR(pCentro,RD(:,:,k),[qBAnterior;qPAnterior],cfg,k>1);
+        [alternativa,conseguiu]=recuperarPose(pCentro,RD(:,:,k),[qBAnterior;qPAnterior],cfg,k>1,ramosBase);
         if conseguiu
             q=alternativa;ok=true;okPulso=true;status(k)="ok";recuperado(k)=true;
         end
@@ -269,7 +269,7 @@ switch lower(char(nome))
 end
 end
 
-function [q,ok]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
+function [q,ok,candidatos]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
 % TEORIA - inversa de posicao (Cap. 2): projecao radial/altura no
 % esferico e triangulo 2R por lei dos cossenos no SCARA/RRR nominal.
 % Para os casos restantes ou com offsets, usa-se resolverBaseNumerica:
@@ -280,6 +280,7 @@ function [q,ok]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)
 % Para o esferico RRP, a solucao analitica evita o mesmo problema quando
 % o pulso recua a ponta desejada e a coordenada prismatica fica curta.
 %% Deslocamento inverso pela ultima coluna de T03 (aulas de 12 e 17/08)
+candidatos=zeros(3,0);
 if strcmp(tipo,'Cartesiano PPP')
     q=p(:);
     ok=all(q>=qmin(:) & q<=qmax(:));
@@ -300,14 +301,23 @@ if strcmp(tipo,'Cilindrico RPP')
 end
 if strcmp(char(tipo),'Esferico RRP')
     x=p(1);y=p(2);z=p(3);rho=hypot(x,y);
-    raio=hypot(rho,l(1)-z);q3=raio-l(2);
-    if rho<1e-10
-        q1=q0(1);
+    v=l(1)-z;
+    raio=hypot(rho,v);
+    q1=atan2(y,x);
+    if rho<1e-10,q1=q0(1);end
+    if raio<1e-10
+        candidatos=[q0(1);q0(2);-l(2)];
     else
-        q1=normalizarAngulo(atan2(y,x));
+        % A projecao horizontal muda de sinal ao ultrapassar o polo.
+        % Inverter o raio total equivale a somar pi a elevacao.
+        q2=atan2(v,rho);
+        candidatos=[q1, q1+pi; q2, pi-q2; raio-l(2), raio-l(2)];
+        opostos=candidatos;
+        opostos(2,:)=opostos(2,:)+pi;
+        opostos(3,:)=-raio-l(2);
+        candidatos=[candidatos opostos];
     end
-    q2=atan2(l(1)-z,rho);
-    [candidato,ok]=selecionarContinua([q1;q2;q3],q0,qmin,qmax,[true;true;false]);
+    [candidato,ok]=selecionarContinua(candidatos,q0,qmin,qmax,[true;true;false]);
     if ~ok,q=candidato;return,end
     Tteste=fkBase(tipo,candidato,l,cfg);
     q=candidato;ok=norm(Tteste(1:3,4)-p(:))<2e-6;
@@ -369,6 +379,8 @@ if strcmp(char(tipo),'SCARA RRP')
     for i=1:2
         if i==1,q2=q2a;else,q2=-q2a;end
         q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2));
+        % Elos iguais dobrados sobre a base deixam q1 livre para a posicao.
+        if hypot(x,y)<1e-10 && abs(a-b)<1e-10,q1=q0(1);end
         candidatos(:,i)=[normalizarAngulo(q1);normalizarAngulo(q2);q3];
     end
     [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,[true;true;false]);
@@ -435,25 +447,31 @@ for it=1:140
 end
 end
 
-function [melhor,ok]=recuperarPoseRRR(p,Rd,anterior,cfg,limitarPasso)
-S=[anterior(1:3) sementesRamoNominal(p,cfg.l,cfg)];
-nominal=norm(campoOu(cfg,'e1',zeros(3,1)))+norm(campoOu(cfg,'e2',zeros(3,1)))+...
-    norm(campoOu(cfg,'e3',zeros(3,1)))<1e-12;
+function [melhor,ok]=recuperarPose(p,Rd,anterior,cfg,limitarPasso,S)
+rrr=strcmp(cfg.tipo,'Antropomorfico RRR');
+refinar=false;
+if rrr
+    S=[anterior(1:3) sementesRamoNominal(p,cfg.l,cfg)];
+    refinar=norm(campoOu(cfg,'e1',zeros(3,1)))+norm(campoOu(cfg,'e2',zeros(3,1)))+...
+        norm(campoOu(cfg,'e3',zeros(3,1)))>=1e-12;
+end
+rotBase=juntasRotativasBase(cfg.tipo);
+rotativas=[rotBase;true(numel(anterior)-3,1)];
 melhor=anterior;ok=false;custoMin=inf;
 for j=1:size(S,2)
-    if nominal
-        [base,valida]=selecionarContinua(S(:,j),anterior(1:3),cfg.qmin,cfg.qmax,true(3,1));
-    else
+    if refinar
         [base,valida]=resolverBaseNumerica(cfg.tipo,p,cfg.l,S(:,j),cfg.qmin,cfg.qmax,cfg);
+    else
+        [base,valida]=selecionarContinua(S(:,j),anterior(1:3),cfg.qmin,cfg.qmax,rotBase);
     end
-    if ~valida || ~ramoCompativel(base,p,cfg),continue,end
+    if ~valida || (rrr && ~ramoCompativel(base,p,cfg)),continue,end
     Tbase=fkBase(cfg.tipo,base,cfg.l,cfg);
     if norm(Tbase(1:3,4)-p)>2e-6,continue,end
-    [pulso,viavel]=ikPulso(cfg.tipo,Tbase(1:3,1:3)'*Rd,anterior(4:6),...
+    [pulso,viavel]=ikPulso(cfg.tipo,Tbase(1:3,1:3)'*Rd,anterior(4:end),...
         cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);
     if ~viavel,continue,end
     candidato=[base;pulso];passo=candidato-anterior;
-    if limitarPasso && max(abs(passo))>cfg.maxPassoAngular,continue,end
+    if limitarPasso && max(abs(passo(rotativas)))>cfg.maxPassoAngular,continue,end
     custo=sum(passo.^2);
     if custo<custoMin,custoMin=custo;melhor=candidato;ok=true;end
 end

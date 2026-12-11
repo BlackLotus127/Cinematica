@@ -16,6 +16,18 @@ Abra a pasta do projeto no MATLAB e execute `app_robotica_cinematica`. Para apre
 
 Se uma amostra for rejeitada, consulte **Resumo da simulacao**. Estar dentro do volume desenhado é uma primeira indicação de alcance. A orientação pedida, os limites das juntas e a continuidade entre dois instantes ainda podem impedir a execução daquele movimento.
 
+### Ensaios que o plano V2 pede para o relatório
+
+São seis execuções. Faça cada linha da tabela duas vezes, uma com o antropomórfico de seis graus de liberdade e outra com a Stewart. Em cada robô, mostre o espaço de trabalho antes de escolher a trajetória e selecione a orientação da ferramenta pela superfície.
+
+| Trajetória | O que conferir durante o movimento |
+|---|---|
+| Plano inclinado | A normal permanece constante. Em um trecho reto, a tangente também permanece constante. Confira se a ponta percorre o plano com a inclinação pedida. |
+| Elipsoide | A normal muda de direção ao longo do percurso. Compare o eixo de ataque da ferramenta com a normal local também no meio da curva. |
+| Superfície livre | Registre a parametrização e o trecho escolhido. Confira a tangente ao caminho, a normal local e a orientação da ponta em mais de uma pose. |
+
+Para cada execução, anote a geometria e os limites usados. Guarde a comparação entre o movimento desejado e o obtido pela direta, os erros de posição e orientação e as amostras rejeitadas. No antropomórfico, acompanhe também os ângulos do pulso. Na Stewart, acompanhe os seis comprimentos das pernas e a pose recuperada a partir deles. Esses registros fornecem as figuras e os valores da simulação para o relatório.
+
 ## Do quadro ao programa
 
 Na aula de 12/08, o professor desenhou um referencial em cada elo do antropomórfico. Imagine um ponto descrito nos eixos do elo 3. A matriz `T23` escreve esse ponto nos eixos do elo 2. Depois, `T12` leva o resultado ao elo 1 e `T01` à base. Com vetores coluna, o produto fica `T03 = T01*T12*T23`. As três primeiras colunas do bloco superior dão as direções dos eixos do elo 3 vistas da base. A quarta coluna dá a posição de sua origem. Com uma ferramenta deslocada dessa origem, o cálculo continua até o TCP. [Direta dos cinco braços](../codigo/fk_cadeia_aberta.m)
@@ -252,8 +264,13 @@ Aplicar primeiro o recuo da ferramenta no modo com pulso.
 - Cilíndrico: q1=atan2(y,x), q2=z-l0, q3=hypot(x,y), no ramo radial positivo.
 - Esférico: h=hypot(x,y), v=l0-z; q1=atan2(y,x),
   q2=atan2(v,h), q3=hypot(h,v)-a, no ramo radial positivo.
+  A mesma posição admite o par (q1+π, π−q2), importante quando a articulação
+  passa de 90°. Se o curso permitir extensão total negativa, somar π à
+  elevação e inverter o sinal de a+q3 também preserva a posição.
 - SCARA: c2=(x²+y²-a²-b²)/(2ab); q2=±acos(c2),
   q1=atan2(y,x)-atan2(b sin(q2),a+b cos(q2)); q3=z-l0.
+  Com elos iguais totalmente dobrados sobre a base, a posição deixa q1 livre.
+  O programa conserva o azimute anterior para acompanhar um deslocamento vertical.
 - RRR: para cada ramo de ombro, escolher rho=±hypot(x,y) e q1 coerente;
   v=l0-z; c3=(rho²+v²-a²-b²)/(2ab); q3=±acos(c3),
   q2=atan2(v,rho)-atan2(b sin(q3),a+b cos(q3)).

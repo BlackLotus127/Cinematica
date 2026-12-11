@@ -243,6 +243,10 @@ cfg.tipo='Esferico RRP';cfg.l=[.3;.35;0];cfg.qmin=[-pi;-pi;-.3];cfg.qmax=[pi;pi;
 M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);r=vecnorm(M.V.'-[0;0;.3]);
 assert(M.valida && abs(min(r)-.05)<1e-10 && abs(max(r)-.95)<1e-10,...
     'Esferico nao respeitou os limites radiais.');
+cfg.qmin(2)=-pi/2;cfg.qmax(2)=pi/2;
+M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
+assert(M.valida && abs(min(vecnorm(M.V.'-M.centro))-.05)<1e-10,...
+    'Elevacao entre os polos deve preservar o vazio central.');
 cfg.qmax(2)=0;M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
 assert(~M.valida,'Limite parcial nao deve forcar uma esfera completa.');
 fprintf('[OK] Cascas: caixa PPP, cilindro RPP, anel SCARA, esfera RRP e cortes 2D.\n');
@@ -1073,6 +1077,30 @@ end
 function verificar_simulador_6gl
 % VERIFICAR_SIMULADOR_6GL - auditoria numérica do pacote 4/6 GL.
 conferirDHnominalEJacobiano();
+% Centro do pulso atras da base. Somente a elevacao acima de pi/2 cabe.
+c=configuracaoTestePulso('Esferico RRP');c.lPulso=0;c.lEfetuador=0;
+c.plano.origem=[0;0;0];c.plano.normal=[0;0;1];c.plano.x=[1;0;0];
+c.piF=[-.35;0;0];c.pfF=[-.32;0;0];c.qInicial=[0;2.4;.1];
+c.qmin=[-.1;pi/2;0];c.qmax=[.1;pi;.3];
+esferico=planejar_manipuladores_6gl(c);
+assert(isempty(esferico.indices_invalidos) && max(esferico.erro_posicao)<1e-8,...
+    'Inversa esferica perdeu o ramo de elevacao permitido.');
+
+% SCARA dobrado sobre a base: movimento vertical a azimute constante.
+c=configuracaoTestePulso('SCARA RRP');c.l=[.3;.25;.25];c.lPulso=0;c.lEfetuador=0;
+c.piF=[0;0;0];c.pfF=[0;-.04;0];c.qInicial=[.75;pi;0];
+c.qmin(1)=.7;c.qmax(1)=.8;
+scara=planejar_manipuladores_6gl(c);
+assert(isempty(scara.indices_invalidos) && max(abs(scara.q(1,:)-.75))<1e-8,...
+    'SCARA dobrado perdeu o azimute livre durante a translacao.');
+% Dois cotovelos posicionam a ponta, mas so um respeita o curso do pulso.
+c.plano.origem=[.25;.25;.30];c.qInicial=[0;pi/2;0];
+c.qmin(1)=-pi;c.qmax(1)=pi;c.qPulsoMin=-.1;c.qPulsoMax=.1;
+scara=planejar_manipuladores_6gl(c);
+assert(isempty(scara.indices_invalidos) && max(scara.erro_posicao)<1e-8 && ...
+    max(scara.erro_orientacao_rad)<1e-7 && all(scara.q(2,:)<0),...
+    'SCARA rejeitou o cotovelo que permite executar a pose completa.');
+
 conferirExemploRRRDimensionado();
 conferirContinuidadeRRR();
 conferirOrientacaoNaFronteiraEuler();

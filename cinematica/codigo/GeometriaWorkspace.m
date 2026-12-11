@@ -136,7 +136,15 @@ methods (Static)
             z=l(1)+[mn(3) mx(3)]+d(3);cilindro(ri,ro,z,theta);
             descricao='Cilindro anular SCARA (geometria analitica)';centro=[0;0;mean(z)];
         case 'Esferico RRP'
-            if any(mx(1:2)-mn(1:2)<2*pi-1e-8) || abs(d(2))>1e-10,return,end
+            % Uma volta de azimute e um intervalo continuo entre os dois
+            % polos bastam para cobrir as direcoes de uma ferramenta radial.
+            primeiroPolo=pi/2+pi*ceil((mn(2)-pi/2-1e-8)/pi);
+            cobrePolos=primeiroPolo+pi<=mx(2)+1e-8;
+            elevacaoCompleta=mx(2)-mn(2)>=2*pi-1e-8;
+            if mx(1)-mn(1)<2*pi-1e-8 || abs(d(2))>1e-10 || ...
+                    ~(elevacaoCompleta || (cobrePolos && abs(d(3))<1e-10))
+                return
+            end
             r=l(2)+[mn(3) mx(3)]+d(1);ri=min(abs(r));
             if r(1)<=0 && r(2)>=0,ri=0;end
             ri=hypot(ri,d(3));ro=max(hypot(r,d(3)));

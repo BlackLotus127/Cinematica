@@ -40,7 +40,7 @@ entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={30,'
 cabTarefa=uigridlayout(entradas,[1 2]);cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
 uilabel(cabTarefa,'Text','Tipo de tarefa');
 DominioTarefa=uidropdown(cabTarefa,'Items',{'No plano','Sobre superficie'},'ItemsData',{'plano','superficie'},...
-    'Value','plano','Tag','TipoTarefa','ValueChangedFcn',@mudarDominioTarefa);
+    'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 catalogo=catalogo_trajetorias();
 tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
 tabG=uitab(tgIn,'Title','Geometria'); tabP=uitab(tgIn,'Title','Plano e trajetoria');
@@ -63,15 +63,15 @@ end
 % Cinco linhas compactas deixam o botao de espaco de trabalho visivel
 % mesmo quando a janela tem pouca altura ou DPI alto.
 ga=uigridlayout(actions,[7 2]); ga.RowHeight={32,32,32,32,32,32,'1x'};ga.RowSpacing=4;ga.Padding=[6 6 6 6]; ga.ColumnWidth={'1x','1x'};
-ui.btSim=uibutton(ga,'Tag','SimularStewart','Text','SIMULAR','ButtonPushedFcn',@simular); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
-b=uibutton(ga,'Text','Usar geometria padrão','ButtonPushedFcn',@valoresPadrao); b.Layout.Row=1; b.Layout.Column=2;
-ui.btParar=uibutton(ga,'Tag','PausarStewart','Text','PARAR','ButtonPushedFcn',@pararAnimacao); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
-b=uibutton(ga,'Text','REINICIAR','ButtonPushedFcn',@reiniciar); b.Layout.Row=2; b.Layout.Column=2;
-b=uibutton(ga,'Text','Zoom +','ButtonPushedFcn',@(~,~)zoomCamera(0.8)); b.Layout.Row=3; b.Layout.Column=1;
-b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',@(~,~)zoomCamera(1.25)); b.Layout.Row=3; b.Layout.Column=2;
-b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',@(~,~)desenharAtual(true)); b.Layout.Row=4; b.Layout.Column=1;
-b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',@exportarMAT); b.Layout.Row=4; b.Layout.Column=2;
-ui.btEspaco=uibutton(ga,'Tag','WorkspaceStewart','Text','Espaco de trabalho','ButtonPushedFcn',@mostrarEspacoTrabalho);ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
+ui.btSim=uibutton(ga,'Tag','SimularStewart','Text','SIMULAR','ButtonPushedFcn',proteger(@simular)); ui.btSim.Layout.Row=1; ui.btSim.Layout.Column=1;
+b=uibutton(ga,'Text','Usar geometria padrão','ButtonPushedFcn',proteger(@valoresPadrao)); b.Layout.Row=1; b.Layout.Column=2;
+ui.btParar=uibutton(ga,'Tag','PausarStewart','Text','PARAR','ButtonPushedFcn',proteger(@pararAnimacao)); ui.btParar.Layout.Row=2; ui.btParar.Layout.Column=1;
+b=uibutton(ga,'Text','REINICIAR','ButtonPushedFcn',proteger(@reiniciar)); b.Layout.Row=2; b.Layout.Column=2;
+b=uibutton(ga,'Text','Zoom +','ButtonPushedFcn',proteger(@(~,~)zoomCamera(0.8))); b.Layout.Row=3; b.Layout.Column=1;
+b=uibutton(ga,'Text','Zoom -','ButtonPushedFcn',proteger(@(~,~)zoomCamera(1.25))); b.Layout.Row=3; b.Layout.Column=2;
+b=uibutton(ga,'Text','Enquadrar','ButtonPushedFcn',proteger(@(~,~)desenharAtual(true))); b.Layout.Row=4; b.Layout.Column=1;
+b=uibutton(ga,'Text','Exportar .mat','ButtonPushedFcn',proteger(@exportarMAT)); b.Layout.Row=4; b.Layout.Column=2;
+ui.btEspaco=uibutton(ga,'Tag','WorkspaceStewart','Text','Espaco de trabalho','ButtonPushedFcn',proteger(@mostrarEspacoTrabalho));ui.btEspaco.Layout.Row=5;ui.btEspaco.Layout.Column=[1 2];
 ui.status=uitextarea(ga,'Value','Configure os dados e clique em SIMULAR.','Editable','off','FontName','Arial','FontSize',11);
 ui.status.Layout.Row=7; ui.status.Layout.Column=[1 2];
 % Cores funcionais moderadas: calculo, interrupcao e exploracao visual
@@ -90,10 +90,10 @@ visual.RowHeight={34,0,'1x'};visual.Padding=[0 0 0 0];
 barraVisual=uigridlayout(visual,[1 4]);barraVisual.Padding=[0 0 0 0];
 barraVisual.ColumnWidth={190,'1x',0,0};
 uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
-    'Value','Configuracao e graficos','ValueChangedFcn',@mudarVisualizacao);
+    'Value','Configuracao e graficos','ValueChangedFcn',proteger(@mudarVisualizacao));
 uilabel(barraVisual,'Text','Graficos por assunto nas abas abaixo','FontSize',11);
-bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',@simular);
-bPausaFoco=uibutton(barraVisual,'Text','Pausar / continuar','Visible','off','ButtonPushedFcn',@pararAnimacao);
+bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',proteger(@simular));
+bPausaFoco=uibutton(barraVisual,'Text','Pausar / continuar','Visible','off','ButtonPushedFcn',proteger(@pararAnimacao));
 tg=uitabgroup(visual);tg.Layout.Row=3;
 tab3=uitab(tg,'Title','Animacao 3D');
 tabAtuadores=uitab(tg,'Title','Atuadores'); subAtuadores=criarGrupoSubabas(tabAtuadores);
@@ -129,12 +129,12 @@ axPose=uiaxes(gPose);axEuler=uiaxes(gPose);axS=criarEixo(tabS);
 gPontos=uigridlayout(tabPontos,[2 1]);gPontos.RowHeight={34,'1x'};gPontos.Padding=[8 8 8 8];
 topPontos=uigridlayout(gPontos,[1 2]);topPontos.Padding=[0 0 0 0];topPontos.RowHeight={'1x'};topPontos.ColumnWidth={150,'1x'};
 uilabel(topPontos,'Text','Ponto para exibir');
-ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',@desenharPontoEstrutura);
+ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
 axPontos=uiaxes(gPontos);
 gCM=uigridlayout(tabCM,[2 1]);gCM.RowHeight={34,'1x'};gCM.Padding=[8 8 8 8];
 topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={150,'1x'};
 uilabel(topCM,'Text','Centro para exibir');
-ui.selCM=uidropdown(topCM,'Items',{'CM base fixa','CM plataforma movel','CM total base + plataforma'},'ItemsData',1:3,'Value',3,'ValueChangedFcn',@desenharCentroMassa);
+ui.selCM=uidropdown(topCM,'Items',{'CM base fixa','CM plataforma movel','CM total base + plataforma'},'ItemsData',1:3,'Value',3,'ValueChangedFcn',proteger(@desenharCentroMassa));
 axCM=uiaxes(gCM);
 gComp=uigridlayout(tabC,[2 1]);gComp.RowHeight={'2x','1x'};gComp.Padding=[10 10 10 10];
 axC=uiaxes(gComp);axErro=uiaxes(gComp);
@@ -146,11 +146,11 @@ axPerfilSDD=criarEixo(uitab(subPerfil,'Title','Aceleracao'));
 axPerfilJ=criarEixo(uitab(subPerfil,'Title','Arranque / jerk'));
 gm=uigridlayout(tabM,[2 1]); gm.RowHeight={38,'1x'};
 top=uigridlayout(gm,[1 3]);top.Padding=[0 0 0 0];top.RowHeight={'1x'}; top.ColumnWidth={85,105,'1x'};
-uilabel(top,'Text','Amostra'); ui.indice=uispinner(top,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',@mostrarMatrizes);
+uilabel(top,'Text','Amostra'); ui.indice=uispinner(top,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',proteger(@mostrarMatrizes));
 ui.infoMat=uilabel(top,'Text','Simule para calcular as matrizes.');
 ui.textoMat=uitextarea(gm,'Editable','off','FontName','Consolas','FontSize',12);
 gj=uigridlayout(tabJ,[2 1]);gj.RowHeight={38,'1x'};topJ=uigridlayout(gj,[1 3]);topJ.Padding=[0 0 0 0];topJ.RowHeight={'1x'};topJ.ColumnWidth={85,105,'1x'};
-uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',@mostrarJacobiano);
+uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',proteger(@mostrarJacobiano));
 ui.infoJ=uilabel(topJ,'Text','Simule para calcular o Jacobiano.');ui.textoJ=uitextarea(gj,'Editable','off','FontName','Consolas','FontSize',12);
 ui.textoE=PaineisRobotica.painel_documentacao(tabE,'Equacoes da Stewart');
 ui.textoR=PaineisRobotica.painel_documentacao(tabR,'Resumo da simulacao');
@@ -158,21 +158,6 @@ ui.textoH=PaineisRobotica.painel_documentacao(tabH,'Ajuda por assunto');
 
 dados=[];workspaceFig=[];workspaceCfg=[]; timerAnim=[]; indiceAnim=1; pausado=false;
 cena=[];cena2=[];relogioAnim=[];tempoRetomada=0;velocidadeAnim=1;ultimoTexto=-inf;
-controles=findall(fig);
-for iControle=1:numel(controles)
-    controle=controles(iControle);
-    if isprop(controle,'ButtonPushedFcn')
-        propriedade='ButtonPushedFcn';
-    elseif isprop(controle,'ValueChangedFcn')
-        propriedade='ValueChangedFcn';
-    else
-        continue
-    end
-    callback=controle.(propriedade);
-    if isa(callback,'function_handle')
-        controle.(propriedade)=@(src,evt)executarBotao(callback,src,evt);
-    end
-end
 valoresPadrao();mudarDominioTarefa([],[]);
 fig.CloseRequestFcn=@fechar;fig.DeleteFcn=@quandoExcluir;
 JanelasRobotica.aplicar_tema_escuro(fig);
@@ -232,7 +217,7 @@ end
         % antes do painel de acoes, mesmo com escala/DPI alto.
         g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={175,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
         uilabel(g,'Text','Origem O_F em {0} [m]');ui.of=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Orientacao do plano');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',@atualizarModoPlano);
+        uilabel(g,'Text','Orientacao do plano');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',proteger(@atualizarModoPlano));
         uilabel(g,'Text','Euler do plano ZYX [rad]');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Normal z_F em {0}');ui.nf=uieditfield(g,'text','Value','[0 0 1]');
         uilabel(g,'Text','Direcao x_F em {0}');ui.xfPlano=uieditfield(g,'text','Value','[1 0 0]');
@@ -255,8 +240,8 @@ end
         uilabel(g,'Text','Velocidade animação'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
         uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.144 0]');
         uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.08 -0.064 0;0 0 0;0.096 0.08 0]');
-        uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',@importarPontosPlano);
-        uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',@marcarPontosPlano);
+        uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
+        uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosPlano));
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
     end
 
@@ -1259,7 +1244,11 @@ end
         grupo=uitabgroup(gSub);
     end
 
-    function executarBotao(callback,src,evt)
+    function protegido=proteger(callback)
+    % Registra a protecao na criacao, sem consultar objetos internos dos eixos.
+    protegido=@(src,evt)executarBotao(callback,src,evt);
+end
+function executarBotao(callback,src,evt)
         if ~janelaDisponivel() || ~isgraphics(src),return,end
         try
             callback(src,evt);

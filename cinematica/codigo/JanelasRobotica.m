@@ -8,23 +8,9 @@ methods (Static)
     % resultados.
     % APLICAR_TEMA_ESCURO Explicita o tema sem depender do tema do MATLAB/SO.
     % Preserva cores funcionais dos botoes e cores explicitas dos graficos.
-    objetos=findall(fig);
-    for k=1:numel(objetos)
-        o=objetos(k);nome=class(o);
-        if startsWith(nome,'matlab.ui.container.')
-            if isprop(o,'BackgroundColor'),o.BackgroundColor=[.12 .13 .16];end
-        elseif startsWith(nome,'matlab.ui.control.')
-            if isprop(o,'FontColor'),o.FontColor=[.90 .92 .95];end
-            if isprop(o,'BackgroundColor')
-                if isa(o,'matlab.ui.control.Button')
-                    cor=o.BackgroundColor;
-                    if max(cor)-min(cor)<.02,o.BackgroundColor=[.20 .24 .30];end
-                else
-                    o.BackgroundColor=[.16 .18 .22];
-                end
-            end
-        end
-    end
+    % Percorre apenas os filhos publicos dos conteineres. Entrar nos eixos
+    % consulta primitivas internas do cliente grafico sem mudar o tema da UI.
+    aplicarTemaFilhos(fig);
     end
 
     %% area_rolavel_responsiva
@@ -161,5 +147,26 @@ function liberarAtualizacao(src)
 % Funcao local sem workspace partilhado com o callback de redimensionar.
 if JanelasRobotica.objeto_grafico_ativo(src)
     setappdata(src,'LayoutEmAtualizacao',false);
+end
+end
+
+function aplicarTemaFilhos(pai)
+objetos=pai.Children;
+for k=1:numel(objetos)
+    o=objetos(k);nome=class(o);
+    if startsWith(nome,'matlab.ui.container.')
+        if isprop(o,'BackgroundColor'),o.BackgroundColor=[.12 .13 .16];end
+        aplicarTemaFilhos(o);
+    elseif startsWith(nome,'matlab.ui.control.')
+        if isprop(o,'FontColor'),o.FontColor=[.90 .92 .95];end
+        if isprop(o,'BackgroundColor')
+            if isa(o,'matlab.ui.control.Button')
+                cor=o.BackgroundColor;
+                if max(cor)-min(cor)<.02,o.BackgroundColor=[.20 .24 .30];end
+            else
+                o.BackgroundColor=[.16 .18 .22];
+            end
+        end
+    end
 end
 end

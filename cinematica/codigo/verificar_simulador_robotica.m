@@ -1108,6 +1108,24 @@ c.l=ref.comprimentos;c.qInicial=ref.semente;c.ombro='automatico';c.cotovelo='aut
 Rbase=[1 0 0;0 0 1;0 -1 0];
 for pitch=[pi/4 45]
     R=rotacaoEulerZYX([0;pitch;0])*Rbase;c.plano.normal=R(:,3);c.plano.x=R(:,1);
+    % A reta original cruza x=y=0 dentro da coluna. O TCP de 3 GL
+    % coincide com a extremidade distal neste ensaio (offsets nulos).
+    c.plano.origem(3)=.30;
+    baixo=planejar_antropomorfico_plano(c);
+    k=baixo.indices_cruzamento_eixo;
+    assert(isscalar(k),'A reta deveria cruzar o eixo uma unica vez.');
+    A=baixo.P_desejada(:,k-1);B=baixo.P_desejada(:,k);
+    zCorte=A(3)-A(1)*(B(3)-A(3))/(B(1)-A(1));
+    assert(zCorte>0 && zCorte<c.l(1) && ismember(k,baixo.indices_invalidos) && ...
+        contains(baixo.status(k),'coluna'),'Travessia da coluna sem diagnostico fisico.');
+    i=baixo.indices_invalidos;
+    assert(all(i>1) && all(vecnorm(baixo.q(:,i)-baixo.q(:,i-1))<1e-12) && ...
+        all(vecnorm(baixo.dq(:,i))==0) && all(vecnorm(baixo.ddq(:,i))==0),...
+        'O RRR deveria manter a ultima pose nas amostras bloqueadas.');
+
+    % Mesmo percurso local e inclinacao, agora cruzando o eixo livre
+    % acima do ombro. Mantemos as exigencias de precisao e continuidade.
+    c.plano.origem(3)=.65;
     o=planejar_antropomorfico_plano(c);
     assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6,'RRR 3 GL perdeu o seguimento no plano Euler inclinado.');
     assert(max(max(abs(diff(o.q,1,2))))<5*pi/180,'RRR 3 GL mudou de ramo fisico abruptamente.');
@@ -1135,6 +1153,7 @@ end
 function conferirOffsetsNoPlanoInclinado()
 c=configuracaoTesteBracos('Antropomorfico RRR');r=referencias_bancada('Antropomorfico RRR');c.l=r.comprimentos;c.qInicial=r.semente;
 c.ombro='automatico';c.cotovelo='automatico';c.intervalos=100;
+c.plano.origem(3)=.65; % Travessia livre tambem com as excentricidades abaixo.
 RF=rotacaoEulerZYX([0;pi/4;0])*[1 0 0;0 0 1;0 -1 0];c.plano.normal=RF(:,3);c.plano.x=RF(:,1);
 c.e1=[0;0;.01];c.e2=[.005;0;0];c.e3=[.003;0;0];c.eTCP=[.002;0;0];o=planejar_antropomorfico_plano(c);
 assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6,'Offsets coplanares perderam seguimento no plano inclinado.');

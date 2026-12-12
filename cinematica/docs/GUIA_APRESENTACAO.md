@@ -51,6 +51,8 @@ A animação abre com **J1, J2, J3 e TCP**. X é vermelho, Y é verde e Z é azu
 
 No antropomórfico, um cruzamento na imagem pode ser efeito da vista. A inversa verifica em 3D se a linha central do elo entre cotovelo e pulso atravessa o interior da coluna nas poses amostradas. Se o ramo for imposto e a pose for rejeitada, consulte o resumo. A espessura desenhada é ilustrativa.
 
+**Exemplo para a apresentação.** No ensaio do RRR de 3 GL com o plano inclinado a 45°, a coluna vai da base até 16,25 cm. Com a origem do plano a 30 cm, a reta cruza o eixo a 5,64 cm do chão, dentro da coluna. O resumo indica o bloqueio e a simulação conserva a última pose aceita nas amostras rejeitadas. Com a origem a 65 cm, a mesma reta cruza o eixo a 40,64 cm, acima do ombro. Nesse caso, a base pode manter seu ângulo enquanto o TCP atravessa o eixo.
+
 Na projeção 2D, os três eixos locais são projetados no plano XW–ZW;
   um eixo perpendicular à vista pode aparecer como um ponto.
 

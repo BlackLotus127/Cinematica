@@ -113,7 +113,7 @@ for k = 1:N
         passosPropostos(k)=max(abs(q-qAnterior));
         if passosPropostos(k)>cfg.maxPassoAngular
             descontinuos(k)=true;
-            status(k)=sprintf('passo articular excessivo: %.2f graus; ramo/limites sem continuacao nesta amostra',passosPropostos(k)*180/pi);
+            status(k)=sprintf('passo articular excessivo: %.2f graus; %s',passosPropostos(k)*180/pi,info);
             q=qAnterior;
         end
     end
@@ -409,7 +409,7 @@ if isempty(Sramo)
 else
     sementes=Sramo;
 end
-cruzamento=false;melhor=inf;melhorCusto=inf;melhorContinua=false;q=nan(3,1);motivo='sem convergencia';
+cruzamento=false;colisaoNoPasso=false;melhor=inf;melhorCusto=inf;melhorContinua=false;q=nan(3,1);motivo='sem convergencia';
 for m=1:size(sementes,2)
     qc=sementes(:,m);
     for it=1:180
@@ -424,11 +424,13 @@ for m=1:size(sementes,2)
     if ~dentroDosLimites,continue,end
     [p,pontos]=fk_cadeia_aberta('Antropomorfico RRR',qc,c.l,c.eTCP,c);
     res=norm(pd-p);
+    continua=primeiro || max(abs(qc-qAnterior))<=c.maxPassoAngular;
     if res<1e-6 && GeometriaWorkspace.cruza_coluna_rrr(pontos)
-        cruzamento=true;continue
+        cruzamento=true;
+        colisaoNoPasso=colisaoNoPasso || continua;
+        continue
     end
     custo=norm(qc-qAnterior);
-    continua=primeiro || max(abs(qc-qAnterior))<=c.maxPassoAngular;
     % Entre solucoes com residuo aceito, prioriza deslocamento FISICO.
     % O indice do ramo de atan2 nao e uma identidade fisica persistente
     % ao atravessar x=y=0; escolher sempre a primeira semente girava q1 em pi.
@@ -439,8 +441,17 @@ for m=1:size(sementes,2)
     end
 end
 ok=melhor<1e-6;
-if ~ok && cruzamento,motivo='elo distal cruza a coluna';
-elseif ~ok,motivo=sprintf('residuo %.3g m',melhor);end
+if ok && ~melhorContinua
+    if colisaoNoPasso
+        motivo='elo distal cruza a coluna no ramo continuo';
+    else
+        motivo='ramo/limites sem continuacao nesta amostra';
+    end
+elseif ~ok && cruzamento
+    motivo='elo distal cruza a coluna';
+elseif ~ok
+    motivo=sprintf('residuo %.3g m',melhor);
+end
 end
 
 function S=sementesAnaliticas(p,c,qAnterior)

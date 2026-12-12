@@ -183,21 +183,37 @@ import csv
 l=np.array([.1625,.425,.3922]);wrap=lambda q:(q+np.pi)%(2*np.pi)-np.pi
 seed_r=.35;seed_h=l[0]-.35;seed_q3=np.arccos((seed_r**2+seed_h**2-l[1]**2-l[2]**2)/(2*l[1]*l[2]))
 seed=np.array([0,np.arctan2(seed_h,seed_r)-np.arctan2(l[2]*np.sin(seed_q3),l[1]+l[2]*np.cos(seed_q3)),seed_q3])
-def repro_rrr3(pitch,continuo,imposto=False):
+def repro_rrr3(pitch,continuo,imposto=False,altura=.65):
     R=rot('y',pitch)@np.array([[1,0,0],[0,0,1],[0,-1,0]])
     anteriores=seed.copy();poses=[];alvos=[];falhas=[]
     for k,u in enumerate(np.linspace(0,1,101)):
-        s=10*u**3-15*u**4+6*u**5;p=np.array([0,0,.3])+R@((1-s)*np.array([.35,-.05,0])+s*np.array([.15,.2,0]));alvos.append(p)
+        s=10*u**3-15*u**4+6*u**5;p=np.array([0,0,altura])+R@((1-s)*np.array([.35,-.05,0])+s*np.array([.15,.2,0]));alvos.append(p)
         r=np.hypot(p[0],p[1]);h=l[0]-p[2];co=(r*r+h*h-l[1]**2-l[2]**2)/(2*l[1]*l[2]);assert abs(co)<=1
         candidatos=[]
         for lado in ([1] if imposto else [1,-1]):
             for sinal in ([1] if imposto else [1,-1]):
                 q1=np.arctan2(p[1],p[0])+(np.pi if lado==-1 else 0)
                 q3=sinal*np.arccos(co);q2=np.arctan2(h,lado*r)-np.arctan2(l[2]*np.sin(q3),l[1]+l[2]*np.cos(q3))
+                # No plano radial do ombro, o elo distal vai do cotovelo
+                # (re,ze) ao alvo (lado*r,z). Intersecta a coluna em raio zero.
+                re = l[1]*np.cos(q2)
+                ze = l[0]-l[1]*np.sin(q2)
+                dr = lado*r-re
+                if continuo and abs(dr)>1e-12:
+                    t = -re/dr
+                    if 0<t<1 and 0<ze+t*(p[2]-ze)<l[0]:
+                        continue
                 candidatos.append(wrap(np.array([q1,q2,q3])))
-        q=min(candidatos,key=lambda v:np.linalg.norm(v-anteriores)) if continuo else candidatos[0]
-        if continuo and k and np.max(abs(q-anteriores))>np.pi/4:
-            falhas.append(k);q=anteriores.copy()
+        if not continuo:
+            q = candidatos[0]
+        elif not candidatos:
+            falhas.append(k)
+            q = anteriores.copy()
+        else:
+            q = min(candidatos,key=lambda v:np.linalg.norm(v-anteriores))
+            if k and np.max(abs(q-anteriores))>np.pi/4:
+                falhas.append(k)
+                q = anteriores.copy()
         poses.append(q);anteriores=q
     Q=np.array(poses).T;PD=np.array(alvos).T
     P=np.column_stack([np.array([0,0,l[0]])+rot('z',q[0])@(rot('y',q[1])@np.array([l[1],0,0])+rot('y',q[1]+q[2])@np.array([l[2],0,0]))for q in Q.T])
@@ -210,6 +226,12 @@ for caso,pitch in [('45_graus',np.pi/4),('45_radianos',45.)]:
     fixo,_,_,falhasFixas=repro_rrr3(pitch,True,True);assert falhasFixas
     assert np.max(abs(np.diff(fixo)))<=np.pi/4+1e-12
     rrr3[caso]={'passo_maximo_antes_graus':float(np.rad2deg(np.max(abs(np.diff(velho))))),'passo_maximo_depois_graus':float(np.rad2deg(np.max(abs(np.diff(novo))))),'erro_tcp_referencia_m':float(np.max(np.linalg.norm(P-PD,axis=0))),'primeira_reprovacao_ramo_imposto_indice_1based':falhasFixas[0]+1}
+    baixo,alvos,_,rejeitados=repro_rrr3(pitch,True,altura=.30)
+    k, = np.flatnonzero(np.diff(np.sign(alvos[0])))+1
+    zCorte=np.interp(0,alvos[0,k-1:k+1][::-1],alvos[2,k-1:k+1][::-1])
+    assert 0<zCorte<l[0] and k in rejeitados
+    assert np.array_equal(baixo[:,rejeitados],baixo[:,np.asarray(rejeitados)-1])
+    rrr3[caso].update(origem_livre_m=.65,origem_bloqueada_m=.30,altura_cruzamento_bloqueado_m=float(zCorte))
     for k,t in enumerate(np.linspace(0,10,101)):
         linhasCSV.append([caso,float(t),*np.rad2deg(velho[:,k]),*np.rad2deg(novo[:,k]),*PD[:,k]])
 with (SAIDA/'rrr3_euler_referencia.csv').open('w',newline='',encoding='utf-8') as fcsv:

@@ -12,7 +12,7 @@ function fig=app_stewart(mostrarJanela)
 % possui seis atuadores prismáticos e uma cadeia cinemática fechada.
 % Os campos geométricos são editáveis para receber os dados do professor.
 
-if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior; execute diagnosticar_compatibilidade.');end
+if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior; execute verificar_simulador_robotica(''ambiente'').');end
 if nargin<1,mostrarJanela=true;end
 validateattributes(mostrarJanela,{'logical'},{'scalar'});
 inicioPreparacao=tic;
@@ -36,8 +36,8 @@ root=uigridlayout(canvas,[1 2]); root.ColumnWidth={350,'1x'}; root.Padding=[6 6 
 % Abas de configuracao no alto e acoes fixas no rodape lateral: evita
 % esconder SIMULAR, PARAR e ENQUADRAR ao navegar entre as configuracoes.
 left=uigridlayout(root,[2 1]); left.RowHeight={'1x',317};left.Padding=[0 0 0 0];left.RowSpacing=6;
-entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={30,'1x'};entradas.Padding=[0 0 0 0];
-cabTarefa=uigridlayout(entradas,[1 2]);cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
+entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={66,'1x'};entradas.Padding=[0 0 0 0];
+cabTarefa=uigridlayout(entradas,[2 2]);cabTarefa.RowHeight={30,30};cabTarefa.RowSpacing=4;cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
 uilabel(cabTarefa,'Text','Tipo de tarefa');
 DominioTarefa=uidropdown(cabTarefa,'Items',{'No plano','Sobre superficie'},'ItemsData',{'plano','superficie'},...
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
@@ -48,6 +48,10 @@ tabW=uitab(tgIn,'Title','Celula de producao {W}');tabL=uitab(tgIn,'Title','Limit
 
 tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie);
 tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
+abasEntrada=[tabG tabP tabW tabL tabSup tabAssistencia];
+uilabel(cabTarefa,'Text','Configuracao');
+atalhoAba=uidropdown(cabTarefa,'Items',[{'Ir para uma aba...'} {abasEntrada.Title}],...
+    'ItemsData',0:numel(abasEntrada),'Value',0,'Tag','IrParaAbaStewart','ValueChangedFcn',proteger(@irParaAba));
 ui=struct; ui.fig=fig;
 ui=criarAbaGeometria(tabG,ui);
 ui=criarAbaPlanejamento(tabP,ui);
@@ -185,6 +189,13 @@ catch ME
     rethrow(ME);
 end
 
+    function irParaAba(~,~)
+        i=atalhoAba.Value;if i==0,return,end
+        tgIn.SelectedTab=abasEntrada(i);
+        if i==5,camposSuperficie.mostrar();elseif i==6,assistencia.mostrar();end
+        atalhoAba.Value=0;
+    end
+
     function ui=criarAbaGeometria(parent,ui)
         p=criarConteudoRolavel(parent,285);
         % Linhas compactas mais rolagem na propria guia: mantem todos os
@@ -226,7 +237,7 @@ end
         uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
         uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.08 -0.064 0]');
         uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.096 0.08 0]');
-        uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','manual');
+        uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
         ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
         uilabel(g,'Text','Euler inicial / corte [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.08 -0.06 0.10]');
@@ -267,21 +278,11 @@ end
     end
 
     function conteudo=criarConteudoRolavel(parent,altura)
-        % O painel externo exibe a barra de rolagem; o interno conserva
-        % uma altura maior que a guia. Assim o MATLAB nao encolhe os
-        % campos e a rolagem funciona de fato em telas pequenas.
-        wrap=uigridlayout(parent,[1 1]);wrap.Padding=[0 0 0 0];
-        painel=uipanel(wrap,'BorderType','none');
-        try
-            painel.Scrollable='on';painel.AutoResizeChildren='off';
-        catch
-        end
-        conteudo=uipanel(painel,'BorderType','none','Units','pixels',...
-            'Position',[1 1 330 altura]);
+        conteudo=JanelasRobotica.area_rolavel_responsiva(parent,[365 altura]);
     end
 
     function valoresPadrao(varargin)
-        ui.orientacao.Value='manual';
+        ui.orientacao.Value='superficie';
         ui.rb.Value='0.40'; ui.rp.Value='0.24'; ui.ab.Value='20'; ui.ap.Value='10'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
         ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
         ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
@@ -415,6 +416,7 @@ end
         out=calcularTudo(c);
     end
     function aplicarProposta(c)
+        if isfield(c,'orientacaoFerramenta'),ui.orientacao.Value=c.orientacaoFerramenta;end
         if isfield(c,'interpolacaoOrientacao'),assistencia.aplicar(struct('interpolacaoOrientacao',c.interpolacaoOrientacao));end
         ui.pif.Value=mat2str(c.PiF.');ui.pff.Value=mat2str(c.PfF.');ui.ctrl.Value=mat2str(c.CF.');
         ui.eulerI.Value=mat2str(c.eulerI.');ui.eulerF.Value=mat2str(c.eulerF.');
@@ -462,7 +464,7 @@ end
             if plano
                 tgIn.SelectedTab=tabP;
             else
-                tgIn.SelectedTab=tabSup;camposSuperficie.mostrar();
+                ui.orientacao.Value='superficie';tgIn.SelectedTab=tabSup;camposSuperficie.mostrar();
             end
             if janelaDisponivel(),ui.status.Value='Tipo de tarefa selecionado; referencial, perfil e tempo sao compartilhados. Clique em SIMULAR.';end
         end
@@ -937,7 +939,7 @@ end
             plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
         end
         grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
-        enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
+        PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
         cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
         cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
         cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
@@ -1046,7 +1048,6 @@ end
             Q=GeometriaWorkspace.amostrar_juntas_workspace(mn,mx,8192);
             capacidade=size(Q,2);pontosSeguros=zeros(3,capacidade);nSeguro=0;
             pontosAlerta=zeros(3,capacidade);nAlerta=0;pontosRejeitados=zeros(3,capacidade);nRejeitado=0;
-            Rfixo=rotZYX(orient(1),orient(2),orient(3));
             ui.status.Value='Calculando workspace pela geometria e cursos...';drawnow;
             for k=1:capacidade
                 X=[Q(:,k);orient];Xplat=X;Xplat(1:3)=X(1:3)-Rfixo*d.e;
@@ -1070,13 +1071,17 @@ end
             pontosSeguroW=bsxfun(@plus,d.RW0*pontosSeguros,d.OW0);
             pontosAlertaW=bsxfun(@plus,d.RW0*pontosAlerta,d.OW0);
             pontosRejeitadosW=bsxfun(@plus,d.RW0*pontosRejeitados,d.OW0);
-            aceitos=[pontosSeguros pontosAlerta];p0=aceitos(:,1);
-            p0W=d.RW0*p0+d.OW0;
+            aceitos=[pontosSeguros pontosAlerta];
+            w.cascaP=[pontosSeguroW pontosAlertaW];
+            % O nivel central e o meio dos limites em W. A pose ilustrada
+            % deve ser viavel, mesmo se o centro estiver num vazio interno.
+            centroW=(min(w.cascaP,[],2)+max(w.cascaP,[],2))/2;
+            [~,iPose]=min(sum((w.cascaP-centroW).^2,1));
+            p0=aceitos(:,iPose);p0W=w.cascaP(:,iPose);
             w.P=[pontosSeguroW pontosAlertaW pontosRejeitadosW];
             w.classes=[ones(1,nSeguro),2*ones(1,nAlerta),3*ones(1,nRejeitado)];
-            w.cascaP=[pontosSeguroW pontosAlertaW];
             w.malha=struct('valida',false,'V',zeros(0,3),'F',zeros(0,3),...
-                'centro',p0W,'descricao','Corte superior por geometria e cursos; envoltoria aproximada, nao fronteira exata');
+                'centro',centroW,'descricao','Corte superior por geometria e cursos; envoltoria aproximada, nao fronteira exata');
             w.titulo='Espaco de trabalho — Stewart 6-UPS';
             w.subtitulo=sprintf('TCP com orientacao fixa %s rad | dominio calculado por geometria e cursos',mat2str(orient.',3));
             w.legendas={'Condicionamento favoravel','Alerta de condicionamento','Condicao acima do limite'};
@@ -1192,7 +1197,7 @@ end
         if modoFoco
             root.ColumnWidth={0,'1x'};
         else
-            root.ColumnWidth={max(270,min(360,round(.25*max(900,p(3)-20)))),'1x'};
+            root.ColumnWidth={max(395,min(465,round(.32*max(900,p(3)-20)))),'1x'};
         end
     end
 

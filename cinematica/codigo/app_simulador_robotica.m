@@ -10,7 +10,7 @@ function fig=app_simulador_robotica(mostrarJanela)
 % plataforma de Stewart 6-UPS. Cada familia abre sua interface propria porque possuem
 % cinematica, variaveis de junta e graficos fisicamente diferentes.
 
-if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior; execute diagnosticar_compatibilidade.');end
+if verLessThan('matlab','9.7'),error('robotica:VersaoNaoSuportada','Requer MATLAB R2019b ou posterior; execute verificar_simulador_robotica(''ambiente'').');end
 if nargin<1,mostrarJanela=true;end
 validateattributes(mostrarJanela,{'logical'},{'scalar'});
 inicioPreparacao=tic;
@@ -73,9 +73,11 @@ uilabel(gs,'Text','Inclui espaço de trabalho, animações 2D/3D, comparação, 
 bAbrirStewart=uibutton(gs,'Text','Abrir plataforma de Stewart','FontWeight','bold', ...
     'ButtonPushedFcn',@abrirStewart);
 
-rodape=uigridlayout(g,[1 3]);
-rodape.ColumnWidth={'1x','1x','1x'};
+rodape=uigridlayout(g,[1 4]);
+rodape.ColumnWidth={'1x','1x','1x','1x'};
 rodape.Padding=[0 0 0 0];
+uibutton(rodape,'Text','Guia de apresentacao','ButtonPushedFcn',@(~,~)web(...
+    'https://github.com/BlackLotus127/Cinematica/blob/main/cinematica/docs/GUIA_APRESENTACAO.md','-browser'));
 bVerificar=uibutton(rodape,'Text','Verificar todos os calculos', ...
     'ButtonPushedFcn',@verificarTodos);
 bDiagnosticar=uibutton(rodape,'Text','Diagnosticar ambiente', ...
@@ -173,7 +175,7 @@ end
     function diagnosticarAmbiente(~,~)
         if ~isgraphics(fig),return,end
         try
-            diagnosticar_compatibilidade;
+            verificar_simulador_robotica('ambiente');
             uialert(fig,'Diagnostico exibido na Command Window. Se houver alerta, leia-o antes de apresentar.','Diagnostico do ambiente');
         catch ME
             JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');

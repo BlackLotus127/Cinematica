@@ -35,6 +35,6 @@ addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica
 ```
 
-A análise de sintaxe foi executada; a suíte completa e as interfaces desta versão
-ainda precisam de validação nativa no MATLAB. Dinâmica e integração foram
-retiradas desta entrega e permanecem recuperáveis no histórico Git.
+No mesmo verificador, o modo `'geometria'` confere o desenho dos elos, os cortes e a ferramenta. O modo `'ensaios'` percorre o plano inclinado, o elipsoide e a superfície livre com o antropomórfico e a Stewart. O modo `'interface'` acrescenta as verificações das janelas no MATLAB.
+
+Para consultar o roteiro durante a demonstração, use **Guia de apresentação** na central. A conferência visual em MATLAB Online está pendente.

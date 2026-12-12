@@ -8,6 +8,18 @@ function arquivos=verificar_simulador_robotica(modo)
 if nargin==0, modo='numerico'; end
 arquivos={};
 switch modo
+    case 'ensaios'
+        conferirEnsaiosV2();return
+    case 'geometria'
+        conferirGeometriaDesenho();conferirCascasArquiteturas();conferirPlanoRecortado();
+        [B,P]=geometriaPadrao(.40,.24,pi/9,pi/18);
+        par=struct('B',B,'P',P,'L0',zeros(6,1));
+        conferirCenaRigida(par);conferirTarefaSuperficie(par);
+        fprintf('[OK] Elos, interseccoes 3D, cortes do workspace e orientacao da ferramenta.\n');
+        return
+    case 'ambiente'
+        diagnosticar_compatibilidade;
+        return
     case 'listar'
         arquivos=verificar_codigo_simulador('listar');
         return
@@ -17,13 +29,14 @@ switch modo
     case {'numerico','interface'}
         incluirInterface=strcmp(modo,'interface');
     otherwise
-        error('Use numerico, interface, codigo ou listar.');
+        error('Use numerico, ensaios, geometria, interface, codigo, ambiente ou listar.');
 end
 verificar_referencial_ferramenta;
 verificar_layout_responsivo(incluirInterface);
 verificar_superficies;
 verificar_simulador_cadeias_abertas;
 verificar_simulador_6gl;
+conferirEnsaiosV2();
 verificar_planejamento_rrr_robusto;
 verificar_stewart(incluirInterface);
 fprintf('Verificacao global concluida.\n');
@@ -230,6 +243,16 @@ assert(M.valida && size(M.V,1)==8,'Cartesiano deve usar caixa, nao esfera.');
 C=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,3,0);C=C(:,all(isfinite(C),1));
 assert(~isempty(C) && max(abs(C(3,:)))<1e-12 && ...
     max(max(abs(C(1:2,:))))<=1+1e-12,'Corte 2D da caixa incorreto.');
+% Cada face da caixa deve gerar quatro lados e nenhuma diagonal.
+for eixo=1:3
+    for nivel=[-1 0 1]
+        C=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,eixo,nivel);
+        a=C(:,1:3:end);b=C(:,2:3:end);
+        assert(all(abs(a(eixo,:)-nivel)<1e-10) && abs(sum(vecnorm(a-b))-8)<1e-9);
+        assert(all(sum(abs(a-b)>1e-10,1)==1),'Diagonal interna no corte da caixa.');
+    end
+    assert(isempty(GeometriaWorkspace.corte_malha_workspace(M.V,M.F,eixo,1.1)));
+end
 cfg.tipo='Cilindrico RPP';cfg.qmin=[-pi;-.2;.1];cfg.qmax=[pi;.8;.6];
 M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);
 r=sqrt(sum(M.V(:,1:2).^2,2));
@@ -239,6 +262,10 @@ cfg.tipo='SCARA RRP';cfg.qmin=[-pi;-pi;-.2];cfg.qmax=[pi;pi;.8];
 M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);r=sqrt(sum(M.V(:,1:2).^2,2));
 assert(M.valida && abs(min(r)-.1)<1e-10 && abs(max(r)-.8)<1e-10,...
     'SCARA deve preservar o vazio interno anular.');
+% Na tampa coplanar do anel restam os circulos interno e externo.
+C=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,3,cfg.l(1)+cfg.qmax(3));
+ra=vecnorm(C(1:2,1:3:end));rb=vecnorm(C(1:2,2:3:end));
+assert(~isempty(ra) && max(abs(ra-rb))<1e-10 && abs(min(ra)-.1)<1e-10 && abs(max(ra)-.8)<1e-10);
 cfg.tipo='Esferico RRP';cfg.l=[.3;.35;0];cfg.qmin=[-pi;-pi;-.3];cfg.qmax=[pi;pi;.6];
 M=GeometriaWorkspace.superficies_workspace(cfg,eye(3),false);r=vecnorm(M.V.'-[0;0;.3]);
 assert(M.valida && abs(min(r)-.05)<1e-10 && abs(max(r)-.95)<1e-10,...
@@ -255,17 +282,17 @@ end
 function conferirDiagnosticoAlcanceRRR()
 cfg=struct('tipo','Antropomorfico RRR','l',[.2;.4;.3]);
 for N=[0 1 5 101]
-    centros=repmat([.3;0;.2],1,N);d=diagnosticar_alcance_rrr(cfg,centros);
+    centros=repmat([.3;0;.2],1,N);d=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,centros);
     assert(isscalar(d) && d.aplicavel,'Diagnostico deve ser uma estrutura escalar para qualquer numero de alvos.');
     assert(isequal(size(d.mensagens),[1 N]) && numel(d.margem)==N,...
         'Diagnostico perdeu a correspondencia entre alvos e mensagens.');
     assert(isempty(d.indices_fora),'Alvos dentro da casca foram rejeitados.');
 end
-centros=[0 .3 .8;0 0 0;.2 .2 .2];d=diagnosticar_alcance_rrr(cfg,centros);
+centros=[0 .3 .8;0 0 0;.2 .2 .2];d=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,centros);
 assert(isequal(d.indices_fora,[1 3]) && contains(d.mensagens{1},'vazio interno') && ...
     contains(d.mensagens{3},'alcance externo') && isempty(d.mensagens{2}),...
     'Mensagens de alcance nao correspondem aos alvos internos/externos.');
-cfg.e2=[0;.01;0];d=diagnosticar_alcance_rrr(cfg,centros);
+cfg.e2=[0;.01;0];d=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,centros);
 assert(isscalar(d) && ~d.aplicavel && numel(d.mensagens)==3,...
     'Diagnostico com offsets deve permanecer escalar e nao afirmar casca nominal.');
 fprintf('[OK] Diagnostico RRR: estrutura escalar, 0/1/5/101 alvos e mensagens de alcance.\n');
@@ -472,17 +499,61 @@ assert(falhou,'Entrada invalida aceita.');
 end
 
 %% Bracos
+function conferirEnsaiosV2()
+% Tres tarefas suaves em duas arquiteturas. Confere a orientacao REAL do
+% TCP pela direta, inclusive com velocidade temporal nula nos extremos.
+c=configuracaoTestePulso('Antropomorfico RRR');c.intervalos=40;
+c.orientacaoFerramenta='superficie';c.plano.origem=[.38;0;.29];
+ang=.12;c.plano.normal=[sin(ang);0;cos(ang)];c.plano.x=[cos(ang);0;-sin(ang)];
+c.piF=[0;0;0];c.pfF=[.035;0;0];c.cF=[0;0;0];c.pontosF=[];
+[B,P]=geometriaPadrao(.40,.24,pi/9,pi/18);par=struct('B',B,'P',P,'L0',zeros(6,1));
+d=par;d.OF=[0;0;.416];d.R0F=[c.plano.x [0;1;0] c.plano.normal];
+d.PiF=c.piF;d.PfF=c.pfF;d.CF=c.cF;d.pontosF=[];d.orientacaoFerramenta='superficie';
+for caminho={'reta','superficie_elipsoide','superficie_livre'}
+    c.caminho=caminho{1};d.caminho=c.caminho;
+    c.superficie=struct('centro',[0;0;0],'raios',[.05;.04;.03],...
+        'uvInicial',[0;.1],'uvFinal',[0;.2]);
+    if strcmp(c.caminho,'superficie_livre')
+        c.superficie.expressoes={'u','v','u^2+v^2'};
+        c.superficie.dominio=[-.1 .1;-.1 .1];c.superficie.uvInicial=[0;0];c.superficie.uvFinal=[.035;0];
+    end
+    d.superficie=c.superficie;o=planejar_manipuladores_6gl(c);
+    assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6 && max(o.erro_orientacao_rad)<1e-6);
+    semente=[d.OF;0;0;0];
+    for k=1:numel(o.s)
+        [~,t,~,n]=caminho_plano(d.caminho,d.PiF,d.PfF,d.CF,o.s(k),[],d.superficie);
+        n=d.R0F*n;t=d.R0F*t;t=t/norm(t);
+        assert(norm(o.R_TCP(:,1,k)+n)<1e-6 && norm(o.R_TCP(:,3,k)-t)<1e-6);
+        X=funcoes_stewart('pose_caminho',o.s(k),d);
+        [ok,q,J]=funcoes_stewart('valido',X,par,.28*ones(6,1),.72*ones(6,1));
+        assert(ok && cond(J)<1e4);
+        [real,info]=funcoes_stewart('resolver_pose',q,semente,par);
+        R=funcoes_stewart('rotacao',real(4),real(5),real(6));
+        assert(info.convergiu && norm(real(1:3)-X(1:3))<1e-6 && norm(R(:,3)-n)<1e-6 && norm(R(:,1)-t)<1e-6);
+        semente=real;
+    end
+    fprintf('[OK] RRR e Stewart: %s, %d amostras cada.\n',c.caminho,numel(o.s));
+end
+end
+
 function conferirGeometriaDesenho()
 % Confere a geometria da cena antes da projecao na tela. Inclui base girada.
 T0=[0 0 1 .1;1 0 0 -.2;0 1 0 .3;0 0 0 1];
 l=[.30;.24;.21];curso=[-.06 .08;-.12 .05;-.10 .12];
 tipos={'Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP','Antropomorfico RRR'};
+% Mesma projecao no plano XZ com e sem cruzamento fisico.
+P=[0 0 -1 1;0 0 0 0;0 .4 .2 .2];
+assert(GeometriaWorkspace.cruza_coluna_rrr(P));P(2,3:4)=.08;
+assert(~GeometriaWorkspace.cruza_coluna_rrr(P));
 for i=1:numel(tipos)
     q=[.23;-.1;-.07];
     if i==1,q=zeros(3,1);end
     [~,~,A,B,~,T]=fk_cadeia_aberta(tipos{i},q,l,zeros(3,1));
     T1=T0*A;T2=T1*B;T3=T0*T;
     c=PaineisRobotica.geometria_braco(tipos{i},l,T0,T1,T2,T3,curso);
+    [V,F]=PaineisRobotica.malha_elos(c.braco,.01);
+    assert(all(isfinite(V(:))) && all(F(:)>=1 & F(:)<=size(V,1)));
+    if i==1,assert(isempty(F),'Deslocamento zero gerou elo ficticio.');end
     switch i
         case 1
             trilhos=c.guias(:,all(isfinite(c.guias),1));
@@ -1032,7 +1103,7 @@ end
 end
 
 function conferirContinuidadeRRR3GL()
-ref=referencia_dimensional_rrr();c=configuracaoTesteBracos('Antropomorfico RRR');
+ref=referencias_bancada('Antropomorfico RRR');c=configuracaoTesteBracos('Antropomorfico RRR');
 c.l=ref.comprimentos;c.qInicial=ref.semente;c.ombro='automatico';c.cotovelo='automatico';c.intervalos=100;c.tempo=10;
 Rbase=[1 0 0;0 0 1;0 -1 0];
 for pitch=[pi/4 45]
@@ -1062,7 +1133,7 @@ fprintf('[OK] RRR 3 GL: Euler 45 graus/45 rad, cruzamento do eixo, continuidade,
 end
 
 function conferirOffsetsNoPlanoInclinado()
-c=configuracaoTesteBracos('Antropomorfico RRR');r=referencia_dimensional_rrr();c.l=r.comprimentos;c.qInicial=r.semente;
+c=configuracaoTesteBracos('Antropomorfico RRR');r=referencias_bancada('Antropomorfico RRR');c.l=r.comprimentos;c.qInicial=r.semente;
 c.ombro='automatico';c.cotovelo='automatico';c.intervalos=100;
 RF=rotacaoEulerZYX([0;pi/4;0])*[1 0 0;0 0 1;0 -1 0];c.plano.normal=RF(:,3);c.plano.x=RF(:,1);
 c.e1=[0;0;.01];c.e2=[.005;0;0];c.e3=[.003;0;0];c.eTCP=[.002;0;0];o=planejar_antropomorfico_plano(c);
@@ -1411,7 +1482,7 @@ end
 
 function conferirCascaEsfericaWorkspace()
 cfg=configuracaoTestePulso('Antropomorfico RRR');
-casca=envoltoria_esferica_rrr(cfg,eye(3));
+casca=GeometriaWorkspace.envoltoria_esferica_rrr(cfg,eye(3));
 assert(casca.valida && abs(casca.raioExterno-.94)<1e-12 && ...
     abs(casca.raioInterno-.04)<1e-12,'Casca nominal nao inclui a extensao do TCP.');
 assert(norm(casca.centro-[0;0;.30])<1e-12,'Centro da casca incorreto.');
@@ -1426,25 +1497,25 @@ for k=1:size(Q,2)
         'Casca nao contem um ponto FK do corte nominal.');
 end
 parcial=cfg;parcial.qmax(2)=0;
-cascaParcial=envoltoria_esferica_rrr(parcial,eye(3));
+cascaParcial=GeometriaWorkspace.envoltoria_esferica_rrr(parcial,eye(3));
 assert(~cascaParcial.valida,...
     'Limites parciais nao permitem afirmar uma casca completa.');
 comOffset=cfg;comOffset.e2=[0;.01;0];
-cascaOffset=envoltoria_esferica_rrr(comOffset,eye(3));
+cascaOffset=GeometriaWorkspace.envoltoria_esferica_rrr(comOffset,eye(3));
 assert(~cascaOffset.valida,...
     'Offset local nao nominal deveria impedir casca exata.');
 comOffset=cfg;comOffset.eTCP=[0;.01;0];
-cascaOffset=envoltoria_esferica_rrr(comOffset,eye(3));
+cascaOffset=GeometriaWorkspace.envoltoria_esferica_rrr(comOffset,eye(3));
 assert(~cascaOffset.valida,...
     'Componente lateral nao deve ser escondida por uma esfera.');
 cfg.mundo.origemBase=[.2;-.3;.1];cfg.mundo.eulerBaseZYX=[0;pi/2;0];
-movida=envoltoria_esferica_rrr(cfg,eye(3));
+movida=GeometriaWorkspace.envoltoria_esferica_rrr(cfg,eye(3));
 assert(norm(movida.centro-[.5;-.3;.1])<1e-12,'Casca nao respeitou a celula W.');
 fprintf('[OK] Workspace RRR: casca analitica, vazio interno, FK e rejeicao de casos nao esfericos.\n');
 end
 
 function conferirReferenciaERamosRRR()
-ref=referencia_dimensional_rrr();cfg=configuracaoTestePulso('Antropomorfico RRR');
+ref=referencias_bancada('Antropomorfico RRR');cfg=configuracaoTestePulso('Antropomorfico RRR');
 cfg.l=ref.comprimentos;cfg.qInicial=ref.semente;cfg.eulerFinal=[.05;-.04;.08];cfg.tempo=10;
 base=planejar_manipuladores_6gl(cfg);
 assert(isempty(base.indices_invalidos) && max(base.erro_posicao)<3e-4,...
@@ -1501,7 +1572,7 @@ fprintf('[OK] PPP final: deslocamentos XYZ + pulso Z + ferramenta + eTCP, com ba
 end
 
 function conferirComprimentosRRR()
-ref=referencia_dimensional_rrr();cfg=configuracaoTestePulso('Antropomorfico RRR');
+ref=referencias_bancada('Antropomorfico RRR');cfg=configuracaoTestePulso('Antropomorfico RRR');
 cfg.l=ref.comprimentos;cfg.qInicial=ref.semente;cfg.eulerFinal=[.05;-.04;.08];
 cfg.intervalos=200;cfg.ombro='automatico';cfg.cotovelo='automatico';
 % Segundo elo alterado: nao se deve exigir os comprimentos do padrao.
@@ -1538,7 +1609,7 @@ fronteira=planejar_manipuladores_6gl(cfg);
 assert(isempty(fronteira.diagnostico_alcance.indices_fora) && ...
     ~isempty(fronteira.indices_singulares),'Fronteira singular confundida com ponto inalcancavel.');
 % Offsets invalidam a afirmacao de uma casca nominal: usar FK/IK completa.
-cfg.e2=[0;.01;0];d=diagnosticar_alcance_rrr(cfg,[.4;0;.3]);
+cfg.e2=[0;.01;0];d=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,[.4;0;.3]);
 assert(~d.aplicavel,'Casca nominal nao pode certificar geometria excentrica.');
 fprintf('[OK] RRR: seis variacoes do segundo elo, alcance vs singularidade e offsets.\n');
 end
@@ -1566,7 +1637,7 @@ end
 
 function conferirEloCurtoCaminhoAfastado()
 % Caso real: l2=20 cm, caminho do atalho e orientacao padrao nao nula.
-cfg=configuracaoTestePulso('Antropomorfico RRR');ref=referencia_dimensional_rrr();
+cfg=configuracaoTestePulso('Antropomorfico RRR');ref=referencias_bancada('Antropomorfico RRR');
 cfg.l=[.1625;.20;.3922];cfg.qInicial=ref.semente;
 cfg.piF=[.45;-.05;0];cfg.pfF=[.35;.20;0];cfg.eulerFinal=[.05;-.04;.08];
 cfg.ombro='automatico';cfg.cotovelo='automatico';cfg.tempo=10;cfg.intervalos=100;
@@ -2010,6 +2081,16 @@ end
 
 function conferirRedesenhoSemRastro()
 fig=app_stewart(false);limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(fig));
+atalho=findall(fig,'Tag','IrParaAbaStewart');cb=atalho.ValueChangedFcn;
+for i=1:6
+    atalho.Value=i;cb(atalho,[]);drawnow;
+    entrada=ancestor(findall(fig,'Tag','CursoMinStewart'),'uitabgroup');
+    aba=entrada.SelectedTab;canvas=findall(aba,'Tag','CanvasResponsivo');
+    assert(isscalar(canvas) && strcmp(canvas.Parent.Scrollable,'on'));
+    grade=canvas.Children(1);h=grade.RowHeight;
+    fixa=sum([h{cellfun(@isnumeric,h)}])+(numel(h)-1)*grade.RowSpacing+sum(grade.Padding([2 4]));
+    assert(canvas.Position(4)>=fixa,'O fim da aba Stewart ultrapassa a area rolavel.');
+end
 sim=findall(fig,'Tag','SimularStewart');pausa=findall(fig,'Tag','PausarStewart');
 ax=findall(fig,'Tag','EixoStewart3D');
 % Primeiro clique: apenas workspace, sem disco de trajetoria calculado.
@@ -2104,10 +2185,10 @@ app=app_cadeias_abertas_com_pulso('Com pulso (4/6 GL)',false);
 limparApp=onCleanup(@()JanelasRobotica.fechar_janela_segura(app));
 sel=findall(app,'Tag','SeletorReferencial');faixa=findall(app,'Tag','LegendaReferenciais');
 assert(isscalar(sel) && isscalar(faixa),'Legenda ou seletor de referenciais ausente.');
-assert(strcmp(sel.Value,'tcp'),'Modo inicial deve destacar somente a ferramenta.');
+assert(strcmp(sel.Value,'apresentar'),'A cena inicial deve mostrar as juntas e o TCP.');
 juntas=findall(app,'Tag','MostrarJuntas');plano=findall(app,'Tag','MostrarPlano');
-assert(~juntas.Value && ~plano.Value,...
-    'Cena inicial deve deixar plano e marcadores opcionais ocultos.');
+assert(juntas.Value && ~plano.Value,...
+    'Cena inicial deve identificar as juntas e deixar o plano opcional.');
 for k=1:size(tamanhos,1)
     app.Position=JanelasRobotica.posicao_janela_segura(tamanhos(k,:));drawnow;
     conteudo=findall(app,'Tag','CanvasResponsivo');conteudo=conteudo(1);
@@ -2143,6 +2224,81 @@ catch ME
 end
 end
 
+%% Ambiente MATLAB
+function diagnosticar_compatibilidade
+% PAPEL DESTE ARQUIVO: Confere versao MATLAB, recursos e arquivos necessarios.
+% SE O PROFESSOR PERGUNTAR: Um ambiente compativel nao comprova que a cinematica esta correta;
+% execute tambem as verificacoes numericas.
+% LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+% GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+% demonstracao.
+% DIAGNOSTICAR_COMPATIBILIDADE - confere requisitos do simulador neste PC.
+% Execute antes da apresentacao em outro computador ou use o botao da
+% central. Nao altera configuracoes nem abre janelas.
+
+raiz=fileparts(mfilename('fullpath'));
+fprintf('--- Diagnostico do simulador de robotica ---\n');
+fprintf('MATLAB: %s (release %s)\n',version,version('-release'));
+
+% uigridlayout e o recurso mais novo indispensavel a este projeto.
+if verLessThan('matlab','9.7')
+    error(['Este simulador requer MATLAB R2019b ou mais novo. ', ...
+        'A versao instalada nao possui todos os recursos de layout usados pelo app.']);
+end
+fprintf('[OK] Versao atende ao minimo base R2019b; conferindo recursos da interface.\n');
+
+recursos={'uifigure','uigridlayout','uiaxes','tiledlayout','timer','uiconfirm','readmatrix','uispinner','vecnorm'};
+for k=1:numel(recursos)
+    % Em MATLAB Online, algumas funcoes de graficos podem ser entregues
+    % como P-code, class method ou recurso interno; seus codigos de EXIST
+    % nao sao necessariamente 2 (arquivo M) nem 5 (builtin). Qualquer
+    % valor diferente de zero significa que o recurso foi localizado.
+    if exist(recursos{k},'file')==0 && exist(recursos{k},'builtin')==0
+        error('Recurso MATLAB ausente: %s.',recursos{k});
+    end
+end
+% Metadados publicos: nao cria figuras nem inicia renderer/timers.
+conferirPropriedades('matlab.ui.container.Panel',{'Scrollable','AutoResizeChildren','SizeChangedFcn'});
+conferirPropriedades('matlab.ui.control.Label',{'WordWrap'});
+conferirPropriedades('matlab.ui.container.GridLayout',{'RowHeight','ColumnWidth','Padding'});
+fprintf('[OK] Componentes e propriedades essenciais disponiveis (sem abrir janelas).\n');
+
+% Reusa o inventario unico, sem duplicar listas que podem divergir.
+arquivos=verificar_simulador_robotica('listar');
+for k=1:numel(arquivos)
+    if exist(fullfile(raiz,arquivos{k}),'file')~=2
+        error('Arquivo obrigatorio ausente: %s.',arquivos{k});
+    end
+end
+fprintf('[OK] Todos os arquivos essenciais estao na mesma pasta.\n');
+
+try
+    tela=get(groot,'ScreenSize');
+    fprintf('Area grafica informada pelo MATLAB: %.0f x %.0f pixels.\n',tela(3),tela(4));
+catch
+    fprintf('Area grafica: nao informada por este ambiente remoto.\n');
+end
+
+if exist('exportgraphics','file')==0 && exist('exportgraphics','builtin')==0
+    fprintf('[AVISO] Exportar imagem PNG pode nao estar disponivel nesta versao; a simulacao continua funcionando.\n');
+end
+fprintf('[INFO] Tamanhos usam pixels reportados pelo MATLAB; polegadas nao definem a area util.\n');
+fprintf('[INFO] Janelas iniciam limitadas e sem maximizacao automatica. Zoom/DPI e navegador requerem conferencia visual.\n');
+fprintf(['[INFO] Layout com grids e areas rolaveis disponivel. Execute ', ...
+    'verificar_simulador_robotica(''interface'') e confira a interface no seu MATLAB.\n']);
+fprintf('Diagnostico concluido. Pode executar app_simulador_robotica.\n');
+end
+
+function conferirPropriedades(nome,requeridas)
+c=meta.class.fromName(nome);
+if isempty(c),error('robotica:RecursoAusente','Classe de interface ausente: %s.',nome);end
+p=c.PropertyList;if iscell(p),p=[p{:}];end
+nomes={p.Name};ausentes=setdiff(requeridas,nomes);
+if ~isempty(ausentes)
+    error('robotica:RecursoAusente','Esta instalacao nao oferece %s em %s. Atualize o MATLAB; versao minima nao substitui recursos.',strjoin(ausentes,', '),nome);
+end
+end
+
 %% Codigo
 function arquivos=verificar_codigo_simulador(acao)
 % VERIFICAR_CODIGO_SIMULADOR
@@ -2160,10 +2316,6 @@ arquivos={...
     'caminho_plano.m',...
     'caminho_superficie.m',...
     'catalogo_trajetorias.m',...
-    'diagnosticar_alcance_rrr.m',...
-    'diagnosticar_compatibilidade.m',...
-    'enquadrar_comparacao.m',...
-    'envoltoria_esferica_rrr.m',...
     'fk_cadeia_aberta.m',...
     'funcoes_stewart.m',...
     'interpolar_orientacao.m',...
@@ -2173,7 +2325,6 @@ arquivos={...
     'planejar_manipuladores_6gl.m',...
     'planejar_rrr_robusto.m',...
     'propor_trajetoria.m',...
-    'referencia_dimensional_rrr.m',...
     'referencial_ferramenta.m',...
     'referencias_bancada.m',...
     'resumo_validacao.m',...

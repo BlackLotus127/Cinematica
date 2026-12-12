@@ -33,10 +33,12 @@ canvas=JanelasRobotica.area_rolavel_responsiva(fig,[1040 740]);
 g=uigridlayout(canvas,[4 1]);g.RowHeight={54,86,'1x',96};g.Padding=[12 8 12 8];
 uilabel(g,'Text',{d.titulo;d.subtitulo},'FontSize',14,'FontWeight','bold','WordWrap','on');
 barra=uigridlayout(g,[2 1]);barra.RowHeight={36,38};barra.RowSpacing=6;barra.Padding=[0 0 0 0];
-nav=uigridlayout(barra,[1 3]);nav.Padding=[0 0 0 0];nav.RowHeight={'1x'};nav.ColumnWidth={75,175,'1x'};
+nav=uigridlayout(barra,[1 6]);nav.Padding=[0 0 0 0];nav.RowHeight={'1x'};nav.ColumnWidth={65,155,'1x',120,100,75};
 uilabel(nav,'Text','Plano 2D');
 plano=uidropdown(nav,'Items',{'XY — superior','XZ — frontal','YZ — lateral'},'ItemsData',1:3,'Value',1);
-modo=uidropdown(nav,'Items',{'Corte central 2D','Projecao 2D'},'ItemsData',{'corte','projecao'},'Value','corte');
+modo=uidropdown(nav,'Items',{'Corte por plano','Projecao 2D'},'ItemsData',{'corte','projecao'},'Value','corte');
+uilabel(nav,'Text','Nivel do corte [m]');nivel=uieditfield(nav,'numeric','Value',centro(3));
+bCentro=uibutton(nav,'Text','Centro','ButtonPushedFcn',@centralizarCorte);
 ctrl=uigridlayout(barra,[1 4]);ctrl.Padding=[0 0 0 0];ctrl.RowHeight={'1x'};ctrl.ColumnWidth={'1x','1x','1x',100};
 casca=uicheckbox(ctrl,'Text','Mostrar casca','Value',M.valida);
 amostras=uicheckbox(ctrl,'Text','Mostrar amostras','Value',~M.valida);
@@ -51,6 +53,7 @@ if M.valida
     hProjecao=patch(a2,'Faces',M.F,'Vertices',M.V(:,1:2),'FaceColor',[.12 .55 .95],'FaceAlpha',.04,'EdgeColor','none');
 end
 hCorte=plot(a2,NaN,NaN,'Color',[.15 .65 1],'LineWidth',1.6);
+hCorte3=plot3(a3,NaN,NaN,NaN,'Color',[.95 .67 .15],'LineWidth',2);
 cores=[.10 .70 .72;1 .55 .05;.90 .15 .15];h3=gobjects(3,1);h2=h3;
 for j=1:3
     idx=d.classes==j;
@@ -77,11 +80,8 @@ for a=[a3 a2]
     axis(a,'equal');grid(a,'on');
 end
 xlabel(a3,'x_W [m]');ylabel(a3,'y_W [m]');zlabel(a3,'z_W [m]');title(a3,'Casca / envoltoria 3D');
-pares=[1 2;1 3;2 3];cortes=cell(3,1);
-for j=1:3
-    omitido=6-sum(pares(j,:));cortes{j}=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,omitido,centro(omitido));
-end
-plano.ValueChangedFcn=@atualizar;modo.ValueChangedFcn=@atualizar;
+pares=[1 2;1 3;2 3];ultimoPlano=0;ultimoNivel=NaN;C=zeros(3,0);
+plano.ValueChangedFcn=@centralizarCorte;nivel.ValueChangedFcn=@atualizar;modo.ValueChangedFcn=@atualizar;
 casca.ValueChangedFcn=@atualizar;amostras.ValueChangedFcn=@atualizar;robo.ValueChangedFcn=@atualizar;
 enquadrar.ButtonPushedFcn=@enquadrarVista;
 % Duas vistas lado a lado; o canvas rolavel preserva o tamanho em telas pequenas.
@@ -97,16 +97,28 @@ catch ME
     rethrow(ME);
 end
 
+    function centralizarCorte(~,~)
+        omitido=6-sum(pares(plano.Value,:));nivel.Value=centro(omitido);atualizar([],[]);
+    end
     function atualizar(~,~)
         if ~isgraphics(fig),return,end
         ij=pares(plano.Value,:);omitido=6-sum(ij);corte=strcmp(modo.Value,'corte');
         faixa=true(1,size(P,2));esp=max(1e-4,.015*(hi(omitido)-lo(omitido)));
-        if corte,faixa=abs(P(omitido,:)-centro(omitido))<=esp;end
+        nivel.Enable='off';bCentro.Enable='off';
+        if corte
+            nivel.Enable='on';bCentro.Enable='on';
+            faixa=abs(P(omitido,:)-nivel.Value)<=esp;
+        end
         for k=1:3
             idx=d.classes==k & faixa;set(h2(k),'XData',P(ij(1),idx),'YData',P(ij(2),idx));
         end
         if M.valida
-            set(hProjecao,'Vertices',M.V(:,ij));C=cortes{plano.Value};
+            set(hProjecao,'Vertices',M.V(:,ij));
+            if corte && (ultimoPlano~=plano.Value || ultimoNivel~=nivel.Value)
+                C=GeometriaWorkspace.corte_malha_workspace(M.V,M.F,omitido,nivel.Value);
+                ultimoPlano=plano.Value;ultimoNivel=nivel.Value;
+                set(hCorte3,'XData',C(1,:),'YData',C(2,:),'ZData',C(3,:));
+            end
             set(hCorte,'XData',C(ij(1),:),'YData',C(ij(2),:));
         end
         for k=1:numel(d.linhas)
@@ -118,16 +130,17 @@ end
         if robo.Value,modelo='on';if ~corte,modelo2='on';end,end
         set(h3,'Visible',nuvem);set(h2,'Visible',nuvem);set(r3,'Visible',modelo);set(r2,'Visible',modelo2);
         if M.valida
-            set(hCasca,'Visible',cascaVis);set(hProjecao,'Visible','off');set(hCorte,'Visible','off');
+            set(hCasca,'Visible',cascaVis);set(hProjecao,'Visible','off');set([hCorte hCorte3],'Visible','off');
             if casca.Value
-                if corte,set(hCorte,'Visible','on');else,set(hProjecao,'Visible','on');end
+                if corte,set([hCorte hCorte3],'Visible','on');else,set(hProjecao,'Visible','on');end
             end
         end
         eixos={'x_W [m]','y_W [m]','z_W [m]'};nomes={'XY','XZ','YZ'};
         xlabel(a2,eixos{ij(1)});ylabel(a2,eixos{ij(2)});view(a2,2);
         if corte
-            title(a2,sprintf('Corte %s em %s = %.3f',nomes{plano.Value},eixos{omitido},centro(omitido)));
+            title(a2,sprintf('Corte %s em %s = %.3f',nomes{plano.Value},eixos{omitido},nivel.Value));
             nota.Text=sprintf('%s. Corte da malha discretizada; pontos opcionais numa faixa +/-%.3f m. %s',M.descricao,esp,d.nota);
+            if M.valida && isempty(C),nota.Text=['Sem interseccao de comprimento positivo neste nivel. ' nota.Text];end
         else
             title(a2,['Projecao ' nomes{plano.Value}]);nota.Text=[M.descricao '. Projecao da superficie, sem inventar envoltoria convexa. ' d.nota];
         end

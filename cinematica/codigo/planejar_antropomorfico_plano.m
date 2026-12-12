@@ -86,7 +86,7 @@ for k = 1:N
     A0(:,k) = R0F*(pssF*sd^2 + psF*sdd);
 
     cfgAlcance=cfg;cfgAlcance.e3=cfg.e3+cfg.eTCP;
-    alcancePonto=diagnosticar_alcance_rrr(cfgAlcance,P0(:,k));
+    alcancePonto=GeometriaWorkspace.diagnosticar_alcance_rrr(cfgAlcance,P0(:,k));
     if alcancePonto.aplicavel && ~isempty(alcancePonto.indices_fora)
         q=qAnterior;ok=false;info=alcancePonto.mensagens{1};
     else
@@ -250,7 +250,7 @@ out.erro_orientacao_rad=erroOrientacao;
 out.T01=T01Hist; out.T12=T12Hist; out.T23=T23Hist;
 out.T03=T03Hist; out.TTCP=TTCPHist;
 cfgAlcance=cfg;cfgAlcance.e3=cfg.e3+cfg.eTCP;
-out.diagnostico_alcance=diagnosticar_alcance_rrr(cfgAlcance,P0);
+out.diagnostico_alcance=GeometriaWorkspace.diagnosticar_alcance_rrr(cfgAlcance,P0);
 out.status = status;
 out.indices_singulares = find(sigmaMin < cfg.limiarSingular);
 out.dentro_sala=all(PWd>=cfg.mundo.min & PWd<=cfg.mundo.max,1);
@@ -409,7 +409,7 @@ if isempty(Sramo)
 else
     sementes=Sramo;
 end
-melhor=inf;melhorCusto=inf;melhorContinua=false;q=nan(3,1);motivo='sem convergencia';
+cruzamento=false;melhor=inf;melhorCusto=inf;melhorContinua=false;q=nan(3,1);motivo='sem convergencia';
 for m=1:size(sementes,2)
     qc=sementes(:,m);
     for it=1:180
@@ -422,7 +422,12 @@ for m=1:size(sementes,2)
     end
     [qc,dentroDosLimites]=angulosNosLimites(qc,c.qmin,c.qmax,qAnterior);
     if ~dentroDosLimites,continue,end
-    [p,~]=direta(qc,c);res=norm(pd-p);custo=norm(qc-qAnterior);
+    [p,pontos]=fk_cadeia_aberta('Antropomorfico RRR',qc,c.l,c.eTCP,c);
+    res=norm(pd-p);
+    if res<1e-6 && GeometriaWorkspace.cruza_coluna_rrr(pontos)
+        cruzamento=true;continue
+    end
+    custo=norm(qc-qAnterior);
     continua=primeiro || max(abs(qc-qAnterior))<=c.maxPassoAngular;
     % Entre solucoes com residuo aceito, prioriza deslocamento FISICO.
     % O indice do ramo de atan2 nao e uma identidade fisica persistente
@@ -434,7 +439,8 @@ for m=1:size(sementes,2)
     end
 end
 ok=melhor<1e-6;
-if ~ok,motivo=sprintf('residuo %.3g m',melhor);end
+if ~ok && cruzamento,motivo='elo distal cruza a coluna';
+elseif ~ok,motivo=sprintf('residuo %.3g m',melhor);end
 end
 
 function S=sementesAnaliticas(p,c,qAnterior)

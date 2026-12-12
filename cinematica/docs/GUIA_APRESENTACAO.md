@@ -1,32 +1,24 @@
-# Guia de apresentação da cinemática dos manipuladores
+# Apresentação de cinemática robótica
 
-Abra a pasta do projeto no MATLAB e execute `app_robotica_cinematica`. Para apresentar, comece pelo antropomórfico de três juntas usado pelo professor. Ele permite mostrar, na mesma simulação, como as juntas determinam a posição da ponta e como calcular as juntas necessárias para chegar a um alvo.
+Na pasta principal do projeto, execute **app_robotica_cinematica**. Comece pelo antropomórfico sem pulso para explicar a posição. Passe ao modelo com pulso para mostrar a orientação. Use a Stewart para demonstrar como a inversa muda em uma cadeia fechada.
 
-**Consulta rápida:** [roteiro na tela](#roteiro-na-tela) · [exemplo calculado](#do-quadro-ao-programa) · [fórmulas dos cinco braços](#cadeias-nominais-sem-excentricidades) · [Stewart](#plataforma-de-stewart) · [mapa dos arquivos](#onde-encontrar-cada-assunto).
+| Durante a apresentação | Onde ir |
+|---|---|
+| Mostrar uma simulação do início ao fim | [Roteiro na tela](#roteiro-na-tela) |
+| Explicar a conta que o professor fez no quadro | [Direta, inversa e conferência](#do-quadro-ao-programa) |
+| Identificar um eixo, um elo ou o TCP | [Leitura da animação](#leitura-da-animação) |
+| Explicar por que a ferramenta acompanha a superfície | [Orientação na ponta](#orientação-na-ponta) |
+| Explicar uma perna e as seis restrições | [Plataforma de Stewart](#plataforma-de-stewart) |
+| Mostrar a fórmula de um manipulador | [Modelos dos cinco braços](#modelos-dos-cinco-braços) |
+| Preparar as evidências da entrega | [Ensaios e relatório](#ensaios-e-relatório) |
 
 ## Roteiro na tela
 
-| Passo | O que mostrar no MATLAB | Como explicar ao professor |
-|---|---|---|
-| 1. Identificar o mecanismo | Selecione o antropomórfico e **Sem pulso (3 GL)**. Aponte a base, o ombro e o cotovelo. | “Cada junta R gira em torno de um eixo. As três coordenadas que o programa procura são ângulos. Em uma junta P, a coordenada seria um deslocamento.” |
-| 2. Mostrar o espaço de trabalho | Com as medidas e os limites escolhidos, clique em **Espaço de trabalho**. O primeiro **SIMULAR** também exibe essa janela e encerra essa etapa. | “Antes de pedir um movimento, verifico onde a ponta pode chegar com esta geometria. A fronteira desenhada por amostragem é aproximada.” |
-| 3. Pedir o movimento | Depois de examinar o espaço, defina o caminho e o tempo. Clique em **SIMULAR**. | “Cada instante fornece um alvo. A inversa calcula uma configuração que tenta atingi-lo, respeitando os limites e a continuidade.” |
-| 4. Conferir a solução | Abra **Matrizes**, **Comparacao** e **q - juntas**. Compare a posição desejada com a obtida e observe se há avisos ou saltos entre amostras. | “Aplico a direta às juntas encontradas. A diferença entre a ponta calculada e o alvo é o erro de posição. Quando a tarefa também pede orientação, comparo a rotação.” |
-| 5. Explicar a ferramenta | Passe para **Com pulso (4/6 GL)**. Após conferir o espaço de trabalho da nova configuração, escolha a orientação pela superfície e **Comparar TCP e desejado**. | “TCP é o ponto de trabalho da ferramenta. Posso alcançar o ponto e ainda chegar com a ferramenta virada para o lado. Por isso comparo também os eixos das duas tríades.” |
-
-Se uma amostra for rejeitada, consulte **Resumo da simulacao**. Estar dentro do volume desenhado é uma primeira indicação de alcance. A orientação pedida, os limites das juntas e a continuidade entre dois instantes ainda podem impedir a execução daquele movimento.
-
-### Ensaios que o plano V2 pede para o relatório
-
-São seis execuções. Faça cada linha da tabela duas vezes, uma com o antropomórfico de seis graus de liberdade e outra com a Stewart. Em cada robô, mostre o espaço de trabalho antes de escolher a trajetória e selecione a orientação da ferramenta pela superfície.
-
-| Trajetória | O que conferir durante o movimento |
-|---|---|
-| Plano inclinado | A normal permanece constante. Em um trecho reto, a tangente também permanece constante. Confira se a ponta percorre o plano com a inclinação pedida. |
-| Elipsoide | A normal muda de direção ao longo do percurso. Compare o eixo de ataque da ferramenta com a normal local também no meio da curva. |
-| Superfície livre | Registre a parametrização e o trecho escolhido. Confira a tangente ao caminho, a normal local e a orientação da ponta em mais de uma pose. |
-
-Para cada execução, anote a geometria e os limites usados. Guarde a comparação entre o movimento desejado e o obtido pela direta, os erros de posição e orientação e as amostras rejeitadas. No antropomórfico, acompanhe também os ângulos do pulso. Na Stewart, acompanhe os seis comprimentos das pernas e a pose recuperada a partir deles. Esses registros fornecem as figuras e os valores da simulação para o relatório.
+1. **Geometria.** Selecione **Antropomórfico RRR** e **Sem pulso (3 GL)**. Identifique a base, o ombro e o cotovelo. Aponte as três juntas na animação quando a simulação começar.
+2. **Espaço de trabalho.** Confira medidas e limites e clique em **Espaço de trabalho**. O primeiro **SIMULAR** também abre essa etapa. Em **Corte por plano**, escolha XY, XZ ou YZ e leia a coordenada fixa em metros. O contorno destacado em 3D é a linha mostrada em 2D. Em uma casca amostrada, esse contorno é aproximado. Em **Projeção 2D**, todos os níveis se sobrepõem.
+3. **Movimento.** Escolha a trajetória e clique em **SIMULAR**. Mostre um alvo, as juntas encontradas pela inversa e a ponta reconstruída pela direta. Compare pedido, realizado e erro na mesma amostra. O resumo identifica amostras rejeitadas.
+4. **Orientação.** Abra o modelo com pulso. Escolha **Superficie: normal + tangente** e depois **Comparar TCP e desejado**. Pause no meio do percurso e mostre o eixo longitudinal da ferramenta e a tangente.
+5. **Stewart.** Abra a plataforma, mostre o espaço para uma orientação fixa e depois uma trajetória. Aponte as duas ancoragens de uma perna e acompanhe seu comprimento. Compare o TCP pedido com o recuperado pela direta.
 
 ## Do quadro ao programa
 
@@ -40,37 +32,11 @@ Na aula de 12/08, o professor desenhou um referencial em cada elo do antropomór
 
 Os ângulos acima estão em graus para facilitar o desenho. As equações do código usam radianos. As medidas e posturas deste exemplo servem para a conta manual. As dimensões efetivas da simulação são as que aparecem na interface.
 
+## Leitura da animação
 
-## Como se localizar quando o professor perguntar
+A animação abre com **J1, J2, J3 e TCP**. X é vermelho, Y é verde e Z é azul. Os elos têm espessura ilustrativa e as juntas ficam nas posições calculadas pela direta.
 
-No MATLAB, abra o arquivo indicado na tabela abaixo e use **Ctrl+F** para
-`SE O PROFESSOR PERGUNTAR` ou `TEORIA`. Todos os arquivos `.m` possuem
-um cabeçalho que explica seu papel; os blocos matemáticos principais também
-explicam as equações junto às contas. Nos arquivos de cores, janelas e leitura,
-o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
-
-| Pergunta | Arquivo/função a mostrar |
-|---|---|
-| “Onde está a direta deste robô?” | `fk_cadeia_aberta`, selecione o nome do braço no `switch`. Para a pose com pulso, mostre também `fkTotal`. |
-| “Como encontrou os ângulos?” | `ikModelo`/`resolverModelo`; RRR: `sementesAnaliticas`/`ikNumerica`. |
-| “Como tratou os vários ramos?” | `selecionarContinua` e `ikBase` em `planejar_manipuladores_6gl`; `ikNumerica` no RRR 3 GL. |
-| “Como a ferramenta segue a superfície?” | `referencial_ferramenta`; na Stewart, `rotacao_superficie` em `funcoes_stewart`. |
-| “De onde vêm as velocidades?” | Jacobianos nos planejadores; `jacobiano_stewart` para as pernas; `pose_caminho` para a orientação desejada. |
-| “Como calcula o espaço de trabalho?” | `superficies_workspace`/amostragem; Stewart: `dominio_workspace` em `funcoes_stewart`. |
-| “Como sabe se a inversa acertou?” | Comparar a pose da direta com a pedida, conferir os erros e `resumo_validacao`. |
-| “Isso é dinâmica ou controle?” | Não nesta entrega. Perfil temporal e Jacobiano descrevem movimento; não calculam forças ou torques. |
-
-Para consultar no Command Window, por exemplo: `help funcoes_stewart`.
-Os comentários são uma orientação de leitura, não substituem estudar a dedução.
-O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com offsets.
-
-## Visualização dos referenciais e tamanho da tela
-
-A cena das cadeias abertas inicia com **somente o referencial TCP**. A legenda
-fixa mostra **X vermelho, Y verde e Z azul**, com setas; essas cores também
-ficam na legenda da animação, abaixo da cena, para exportação.
-
-- Para ver **onde cada junta atua**, abra o seletor que inicialmente diz **Referencial: ferramenta TCP**. Escolha **Juntas: mostrar todos os eixos** ou, depois de simular, escolha uma **Junta: q…**. A letra indica o eixo local. Por exemplo, no esférico, q2 gira em Y e q3 desliza em X radial. Os eixos do pulso ideal têm a mesma origem. Selecione q4, q5 ou q6 individualmente para explicar sua orientação.
+- Para ver **onde cada junta atua**, abra o seletor que inicialmente diz **Juntas do braco e TCP**. Escolha **Juntas: mostrar todos os eixos** ou, depois de simular, escolha uma **Junta: q…**. A letra indica o eixo local. Por exemplo, no esférico, q2 gira em Y e q3 desliza em X radial. Os eixos do pulso ideal têm a mesma origem. Selecione q4, q5 ou q6 individualmente para explicar sua orientação.
 - Para ler as matrizes do relatório, selecione o **elo** correspondente. A origem no fim do elo pode ficar longe do pivô que o gira. **Marcar juntas R/P** identifica as três juntas do braço. O círculo indica o pivô de uma junta rotativa (R). O quadrado indica a posição da extremidade móvel de uma junta prismática (P).
 - **Comparar TCP e desejado** sobrepõe as duas tríades. A desejada aparece tracejada quando há uma orientação de referência. **Plano / superfície** mostra o suporte da trajetória.
 
@@ -83,8 +49,13 @@ ficam na legenda da animação, abaixo da cena, para exportação.
 | Esférico | A distância radial assinada do pivô ao centro do pulso é `l(2)+q3`. O braço termina nesse centro. A extensão laranja segue a orientação do pulso até o TCP. |
 | SCARA | Na base do robô, os dois elos azul e ciano ficam à mesma altura e giram no plano XY. A haste final desliza em Z. Isso vale para as duas versões. A de quatro juntas acrescenta a rotação do pulso em Z. A vista inicial mais alta facilita distinguir os dois elos quando o cotovelo dobra. |
 
-- Na projeção 2D, os três eixos locais são projetados no plano XW–ZW;
+No antropomórfico, um cruzamento na imagem pode ser efeito da vista. A inversa verifica em 3D se a linha central do elo entre cotovelo e pulso atravessa o interior da coluna nas poses amostradas. Se o ramo for imposto e a pose for rejeitada, consulte o resumo. A espessura desenhada é ilustrativa.
+
+Na projeção 2D, os três eixos locais são projetados no plano XW–ZW;
   um eixo perpendicular à vista pode aparecer como um ponto.
+
+<details>
+<summary>Tela pequena e verificação da interface</summary>
 
 A janela usa a área disponível do monitor. Quando a tela for menor que a área
 útil dos controles, aparece rolagem horizontal/vertical em vez de comprimir ou
@@ -97,17 +68,51 @@ addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica('interface')
 ```
 
+</details>
+
+## Orientação na ponta
+
+Nas cadeias abertas, a extensão da ferramenta aponta ao longo de X local. Para abordar a superfície, a seta vermelha aponta contra a normal e a azul segue a tangente. Na Stewart a montagem é axial em Z. A seta azul segue a normal e a vermelha segue a tangente. Em ambos os casos, o produto vetorial fornece o terceiro eixo.
+
+Em **Comparar TCP e desejado**, as setas contínuas mostram a orientação obtida pela direta e as tracejadas mostram a pedida. No PPP e no SCARA com pulso Z, só há uma rotação disponível no pulso. Um alvo pode estar dentro do espaço de trabalho e ainda exigir uma inclinação impossível.
+
+<details>
+<summary>Equações da tríade e tratamento de paradas</summary>
+
+No modo Superficie, a derivada geométrica dp/ds fornece a tangente, inclusive
+quando ds/dt=0 no início/fim. Com normal unitária n, definir:
+
+```
+x_T = -n
+z_T = normalize(t - x_T*(x_T' * t))
+y_T = normalize(cross(z_T,x_T))
+z_T = cross(x_T,y_T)
+R_0Td = [x_T y_T z_T]
+```
+
+A escolha de x para aproximação respeita o eixo de extensão já usado pelo modelo.
+Assim a haste não fica tangente quando deveria aproximar-se normalmente da superfície.
+Não confundir a tríade da trajetória com a tríade física: uma montagem real em outro
+eixo exigiria transformação fixa calibrada entre flange e ferramenta.
+Normal e tangente são transformadas de F para 0 antes de formar R.
+Em paradas geométricas, consulta-se a tangente unilateral do percurso; se ela
+não existir, conserva-se a tangente anterior projetada quando possível ou rejeita-se.
+Cantos podem exigir mudança abrupta de orientação: o limite de passo articular
+continua ativo. Para movimento suave, usar caminho suave ou tratar a transição
+explicitamente; refinar amostras não torna um canto geometricamente suave.
+
+</details>
+
 ## Plataforma de Stewart
 
-1. Abra a Stewart e mantenha a geometria padrão para o primeiro teste.
+1. Abra a Stewart e mantenha a geometria padrão para o primeiro teste. Use **Configuração → Ir para uma aba...** para abrir qualquer seção da lateral. A rolagem de cada aba leva até o último campo.
 2. Use **Espaço de trabalho**, mesmo antes de preencher a trajetória. O campo
    **Euler inicial / corte** define a orientação fixa desse corte. O domínio
    vem das ancoragens e comprimentos máximos, não dos pontos Pi/Pf.
    O primeiro **SIMULAR** também calcula/exibe esse workspace e encerra a
    etapa 1. Só depois de examiná-lo, defina o percurso e clique em **SIMULAR**
    novamente para executar a trajetória.
-3. Escolha **Manual: Euler** para manter o comportamento anterior ou
-   **Superfície: normal e tangente** para orientar a ferramenta pelo caminho.
+3. Para o ensaio de contato, mantenha **Superfície: normal e tangente**. O modo **Manual: Euler** serve para uma orientação especificada por ângulos.
    Na Stewart, z_TCP segue a normal e x_TCP a tangente; isso corresponde a
    uma ferramenta axial Z (nas cadeias abertas, a extensão é axial X).
 4. Execute **SIMULAR**. Poses com atuadores fora dos cursos, ancoragens
@@ -117,7 +122,8 @@ verificar_simulador_robotica('interface')
 
 **Explique uma perna antes das seis.** Marque a ancoragem fixa B no disco inferior. A ancoragem P do disco superior está descrita em coordenadas locais. Para saber onde ela está vista da base, gire P pela orientação do disco e some a posição do centro. A distância desse ponto até B dá o comprimento da perna. A inversa repete essa conta seis vezes. Na direta, os seis comprimentos são conhecidos e procuramos a pose do disco que satisfaz todos ao mesmo tempo. O programa começa de uma estimativa e confere a pose recuperada, pois pode haver mais de uma montagem. [Direta e inversa da Stewart](../codigo/funcoes_stewart.m)
 
-## Geometria e restrições da Stewart
+<details>
+<summary>Ancoragens, geometria e equações de fechamento</summary>
 
 O modelo didático utiliza raios de 0,40/0,24 m e meios ângulos de pares
 20°/10°. As ancoragens superiores são associadas na ordem `[6 1 2 3 4 5]`
@@ -146,7 +152,58 @@ UPS estão condensadas no fechamento pelo comprimento de cada perna.
 O plano também pede Euler–Lagrange com multiplicadores para a etapa dinâmica:
 essa formulação não foi implementada nesta entrega restrita à cinemática.
 
-## Convenção comum
+</details>
+
+## Modelos dos cinco braços
+
+Nas expressões abaixo, Tx, Ty e Tz são translações nos eixos locais. Rx, Ry e Rz são rotações pela regra da mão direita. Use l0 para a altura, a/b para comprimentos horizontais e r para alcance radial.
+Os nomes correspondem aos valores de `cfg.l`, conforme a arquitetura.
+
+| Modelo | Transformação até o fim do braço | Posição |
+|---|---|---|
+| PPP | Tx(q1) Ty(q2) Tz(q3) | [q1,q2,q3] |
+| Cilíndrico | Rz(q1) Tz(l0+q2) Tx(q3) | [q3 cos(q1),q3 sin(q1),l0+q2] |
+| Esférico | Rz(q1) Tz(l0) Ry(q2) Tx(a+q3) | [r cos(q1)cos(q2),r sin(q1)cos(q2),l0-r sin(q2)] |
+| SCARA | Rz(q1) Tz(l0) Tx(a) Rz(q2) Tx(b) Tz(q3) | [a cos(q1)+b cos(q1+q2),a sin(q1)+b sin(q1+q2),l0+q3] |
+| RRR | Rz(q1) Tz(l0) Ry(q2) Tx(a) Ry(q3) Tx(b) | [cos(q1)rho,sin(q1)rho,l0-a sin(q2)-b sin(q2+q3)] |
+
+No RRR, rho=a cos(q2)+b cos(q2+q3). Os eixos móveis são X/Y/Z
+prismáticos no PPP; Z rotativo e Z/X prismáticos no cilíndrico; Z/Y rotativos
+e X prismático no esférico; Z/Z rotativos e Z prismático no SCARA; Z/Y/Y
+rotativos no RRR. Eixos locais transformados para a base mudam com as juntas
+anteriores. A tríade na extremidade do elo não implica que toda junta gire em z.
+
+<details>
+<summary>Cinemática inversa e escolha do ramo</summary>
+
+Aplicar primeiro o recuo da ferramenta no modo com pulso.
+
+- PPP: q=p.
+- Cilíndrico: q1=atan2(y,x), q2=z-l0, q3=hypot(x,y), no ramo radial positivo.
+- Esférico: h=hypot(x,y), v=l0-z; q1=atan2(y,x),
+  q2=atan2(v,h), q3=hypot(h,v)-a, no ramo radial positivo.
+  A mesma posição admite o par (q1+π, π−q2), importante quando a articulação
+  passa de 90°. Se o curso permitir extensão total negativa, somar π à
+  elevação e inverter o sinal de a+q3 também preserva a posição.
+- SCARA: c2=(x²+y²-a²-b²)/(2ab); q2=±acos(c2),
+  q1=atan2(y,x)-atan2(b sin(q2),a+b cos(q2)); q3=z-l0.
+  Com elos iguais totalmente dobrados sobre a base, a posição deixa q1 livre.
+  O programa conserva o azimute anterior para acompanhar um deslocamento vertical.
+- RRR: para cada ramo de ombro, escolher rho=±hypot(x,y) e q1 coerente;
+  v=l0-z; c3=(rho²+v²-a²-b²)/(2ab); q3=±acos(c3),
+  q2=atan2(v,rho)-atan2(b sin(q3),a+b cos(q3)).
+
+Rejeitar |c|>1 além da tolerância numérica. Nas singularidades, conservar a
+coordenada livre anterior quando possível. Não trocar de ramo para esconder
+uma falha. Para offsets não nulos, conferir a inversa contra a direta completa;
+as fórmulas acima são referências nominais, não soluções gerais com offsets.
+No pulso, resolver R_3T=R_03' R_0Td na sequência física configurada (RRR: XYX).
+PPP/SCARA possuem só um eixo adicional Z e não realizam qualquer rotação 3D.
+
+</details>
+
+<details>
+<summary>Convenção de matrizes e recuo do centro do pulso</summary>
 
 Vetores coluna; transformações homogêneas T_AB levam coordenadas de B para A.
 T_WT=T_W0*T_03*T_3pulso*T_pulsoT. A ferramenta com pulso possui deslocamento
@@ -156,7 +213,10 @@ R_y positivo inclina o eixo x para z negativo. Esse sinal é parte da convençã
 não um defeito a corrigir apenas porque o braço aparenta subir ao contrário.
 As excentricidades e1/e2/e3 pertencem aos referenciais locais dos respectivos elos.
 
-## Fundamentação conferida nos capítulos enviados
+</details>
+
+<details>
+<summary>Capítulos do livro, tabelas D-H e determinantes do Jacobiano</summary>
 
 - **Cap. 1, seção 1.8:** graus de liberdade. Controlar posição e orientação
   arbitrárias requer capacidades distintas; um pulso axial não oferece três rotações.
@@ -240,86 +300,22 @@ verticalmente. O limite da arquitetura é não controlar inclinação arbitrári
 com apenas um eixo de pulso. O programa rejeita orientações incompatíveis;
 não as substitui silenciosamente por uma aproximação.
 
-## Cadeias nominais, sem excentricidades
+</details>
 
-Nas expressões abaixo, Tx, Ty e Tz são translações nos eixos locais. Rx, Ry e Rz são rotações pela regra da mão direita. Use l0 para a altura, a/b para comprimentos horizontais e r para alcance radial.
-Os nomes correspondem aos valores de `cfg.l`, conforme a arquitetura.
+## Ensaios e relatório
 
-| Modelo | Transformação até o fim do braço | Posição |
-|---|---|---|
-| PPP | Tx(q1) Ty(q2) Tz(q3) | [q1,q2,q3] |
-| Cilíndrico | Rz(q1) Tz(l0+q2) Tx(q3) | [q3 cos(q1),q3 sin(q1),l0+q2] |
-| Esférico | Rz(q1) Tz(l0) Ry(q2) Tx(a+q3) | [r cos(q1)cos(q2),r sin(q1)cos(q2),l0-r sin(q2)] |
-| SCARA | Rz(q1) Tz(l0) Tx(a) Rz(q2) Tx(b) Tz(q3) | [a cos(q1)+b cos(q1+q2),a sin(q1)+b sin(q1+q2),l0+q3] |
-| RRR | Rz(q1) Tz(l0) Ry(q2) Tx(a) Ry(q3) Tx(b) | [cos(q1)rho,sin(q1)rho,l0-a sin(q2)-b sin(q2+q3)] |
+São seis execuções. Faça cada linha da tabela duas vezes, uma com o antropomórfico de seis graus de liberdade e outra com a Stewart. Em cada robô, mostre o espaço de trabalho antes de escolher a trajetória e selecione a orientação da ferramenta pela superfície.
 
-No RRR, rho=a cos(q2)+b cos(q2+q3). Os eixos móveis são X/Y/Z
-prismáticos no PPP; Z rotativo e Z/X prismáticos no cilíndrico; Z/Y rotativos
-e X prismático no esférico; Z/Z rotativos e Z prismático no SCARA; Z/Y/Y
-rotativos no RRR. Eixos locais transformados para a base mudam com as juntas
-anteriores. A tríade na extremidade do elo não implica que toda junta gire em z.
-
-## Inversa nominal e ramos
-
-Aplicar primeiro o recuo da ferramenta no modo com pulso.
-
-- PPP: q=p.
-- Cilíndrico: q1=atan2(y,x), q2=z-l0, q3=hypot(x,y), no ramo radial positivo.
-- Esférico: h=hypot(x,y), v=l0-z; q1=atan2(y,x),
-  q2=atan2(v,h), q3=hypot(h,v)-a, no ramo radial positivo.
-  A mesma posição admite o par (q1+π, π−q2), importante quando a articulação
-  passa de 90°. Se o curso permitir extensão total negativa, somar π à
-  elevação e inverter o sinal de a+q3 também preserva a posição.
-- SCARA: c2=(x²+y²-a²-b²)/(2ab); q2=±acos(c2),
-  q1=atan2(y,x)-atan2(b sin(q2),a+b cos(q2)); q3=z-l0.
-  Com elos iguais totalmente dobrados sobre a base, a posição deixa q1 livre.
-  O programa conserva o azimute anterior para acompanhar um deslocamento vertical.
-- RRR: para cada ramo de ombro, escolher rho=±hypot(x,y) e q1 coerente;
-  v=l0-z; c3=(rho²+v²-a²-b²)/(2ab); q3=±acos(c3),
-  q2=atan2(v,rho)-atan2(b sin(q3),a+b cos(q3)).
-
-Rejeitar |c|>1 além da tolerância numérica. Nas singularidades, conservar a
-coordenada livre anterior quando possível. Não trocar de ramo para esconder
-uma falha. Para offsets não nulos, conferir a inversa contra a direta completa;
-as fórmulas acima são referências nominais, não soluções gerais com offsets.
-No pulso, resolver R_3T=R_03' R_0Td na sequência física configurada (RRR: XYX).
-PPP/SCARA possuem só um eixo adicional Z e não realizam qualquer rotação 3D.
-
-## Referencial da tarefa e da ferramenta
-
-No modo Superficie, a derivada geométrica dp/ds fornece a tangente, inclusive
-quando ds/dt=0 no início/fim. Com normal unitária n, definir:
-
-```
-x_T = -n
-z_T = normalize(t - x_T*(x_T' * t))
-y_T = normalize(cross(z_T,x_T))
-z_T = cross(x_T,y_T)
-R_0Td = [x_T y_T z_T]
-```
-
-A escolha de x para aproximação respeita o eixo de extensão já usado pelo modelo.
-Assim a haste não fica tangente quando deveria aproximar-se normalmente da superfície.
-Não confundir a tríade da trajetória com a tríade física: uma montagem real em outro
-eixo exigiria transformação fixa calibrada entre flange e ferramenta.
-Normal e tangente são transformadas de F para 0 antes de formar R.
-Em paradas geométricas, consulta-se a tangente unilateral do percurso; se ela
-não existir, conserva-se a tangente anterior projetada quando possível ou rejeita-se.
-Cantos podem exigir mudança abrupta de orientação: o limite de passo articular
-continua ativo. Para movimento suave, usar caminho suave ou tratar a transição
-explicitamente; refinar amostras não torna um canto geometricamente suave.
-
-## Onde encontrar cada assunto
-
-| Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
+| Trajetória | O que conferir durante o movimento |
 |---|---|
-| Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
-| Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
-| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
-| Espaço de trabalho e alcance (4) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
-| Parâmetros, comparação e conferência (7) | `referencia_dimensional_rrr`, `referencias_bancada`, `enquadrar_comparacao`, `validar_entradas_cinematicas`, `resumo_validacao`, `diagnosticar_compatibilidade`, `verificar_simulador_robotica`. |
+| Plano inclinado | A normal permanece constante. Em um trecho reto, a tangente também permanece constante. Confira se a ponta percorre o plano com a inclinação pedida. |
+| Elipsoide | A normal muda de direção ao longo do percurso. Compare o eixo de ataque da ferramenta com a normal local também no meio da curva. |
+| Superfície livre | Registre a parametrização e o trecho escolhido. Confira a tangente ao caminho, a normal local e a orientação da ponta em mais de uma pose. |
 
-## O que registrar no relatório
+Para cada execução, anote a geometria e os limites usados. Guarde a comparação entre o movimento desejado e o obtido pela direta, os erros de posição e orientação e as amostras rejeitadas. No antropomórfico, acompanhe também os ângulos do pulso. Na Stewart, acompanhe os seis comprimentos das pernas e a pose recuperada a partir deles. Esses registros fornecem as figuras e os valores da simulação para o relatório.
+
+<details>
+<summary>O que registrar para cada manipulador</summary>
 
 Para cada arquitetura, incluir diagrama dos eixos, medidas e limites; deduzir as
 matrizes acima; desenvolver todos os ramos da inversa; explicar singularidades;
@@ -338,9 +334,49 @@ addpath(fullfile('cinematica','codigo'))
 verificar_simulador_robotica
 ```
 
+Para executar só os seis ensaios do plano, use `verificar_simulador_robotica('ensaios')`. O modo `geometria` confere cortes, elos e referenciais. O modo `ambiente` confere os recursos da instalação.
+
 O modo `verificar_simulador_robotica('interface')` também exercita janelas ocultas. Confira no monitor da apresentação a legenda, a rolagem, o movimento e a comparação entre alvo e ponta. A auditoria em Python verifica fórmulas de referência. Os gráficos e erros que entram no relatório devem vir de uma execução do projeto no MATLAB.
 
-## Referências reservadas para o relatório
+</details>
+
+## Onde encontrar cada assunto
+
+No MATLAB, abra o arquivo indicado na tabela abaixo e use **Ctrl+F** para
+`SE O PROFESSOR PERGUNTAR` ou `TEORIA`. Todos os arquivos `.m` possuem
+um cabeçalho que explica seu papel; os blocos matemáticos principais também
+explicam as equações junto às contas. Nos arquivos de cores, janelas e leitura,
+o comentário esclarece que se trata de suporte, não de uma teoria cinemática.
+
+| Pergunta | Arquivo/função a mostrar |
+|---|---|
+| “Onde está a direta deste robô?” | `fk_cadeia_aberta`, selecione o nome do braço no `switch`. Para a pose com pulso, mostre também `fkTotal`. |
+| “Como encontrou os ângulos?” | `ikModelo`/`resolverModelo`; RRR: `sementesAnaliticas`/`ikNumerica`. |
+| “Como tratou os vários ramos?” | `selecionarContinua` e `ikBase` em `planejar_manipuladores_6gl`; `ikNumerica` no RRR 3 GL. |
+| “Como a ferramenta segue a superfície?” | `referencial_ferramenta`; na Stewart, `rotacao_superficie` em `funcoes_stewart`. |
+| “De onde vêm as velocidades?” | Jacobianos nos planejadores; `jacobiano_stewart` para as pernas; `pose_caminho` para a orientação desejada. |
+| “Como calcula o espaço de trabalho?” | `superficies_workspace`/amostragem; Stewart: `dominio_workspace` em `funcoes_stewart`. |
+| “Como sabe se a inversa acertou?” | Comparar a pose da direta com a pedida, conferir os erros e `resumo_validacao`. |
+| “Isso é dinâmica ou controle?” | Não nesta entrega. Perfil temporal e Jacobiano descrevem movimento; não calculam forças ou torques. |
+
+Para consultar no Command Window, por exemplo: `help funcoes_stewart`.
+Os comentários são uma orientação de leitura, não substituem estudar a dedução.
+O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com offsets.
+
+<details>
+<summary>Mapa dos 26 arquivos MATLAB por função</summary>
+
+| Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
+|---|---|
+| Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
+| Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
+| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
+| Espaço de trabalho e alcance (2) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
+| Parâmetros e conferência (4) | `referencias_bancada`, `validar_entradas_cinematicas`, `resumo_validacao` e `verificar_simulador_robotica`. O modo **ambiente** do verificador confere a instalação. |
+
+</details>
+
+## Fontes para o relatório
 
 As referências ficam registradas aqui para não depender da memória do chat.
 Na redação final, conferir autor, título completo, edição e ano dos capítulos

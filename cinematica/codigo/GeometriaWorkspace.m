@@ -31,6 +31,23 @@ methods (Static)
     Q=qmin+(qmax-qmin).*U;
     end
 
+    function sim=cruza_coluna_rrr(P)
+    % Distancia entre as linhas centrais em 3D. So considera interiores
+    % da coluna base-ombro e do elo cotovelo-punho (nao ha raios CAD).
+    a=P(:,1);u=P(:,2)-a;b=P(:,3);v=P(:,4)-b;sim=false;
+    lu=norm(u);lv=norm(v);tol=1e-9*max([1 lu lv]);
+    if min(lu,lv)<=tol,return,end
+    u=u/lu;v=v/lv;w=b-a;n=cross(u,v);nn=dot(n,n);
+    if nn<1e-16
+        if norm(cross(w,u))>tol,return,end
+        proj=sort([dot(w,u) dot(P(:,4)-a,u)]);
+        sim=min(lu,proj(2))-max(0,proj(1))>tol;
+    else
+        t=dot(cross(w,v),n)/nn;s=dot(cross(w,u),n)/nn;
+        sim=t>tol && t<lu-tol && s>tol && s<lv-tol && norm(a+t*u-b-s*v)<tol;
+    end
+    end
+
     %% corte_malha_workspace
     function linhas=corte_malha_workspace(V,F,eixo,nivel)
     % PAPEL DESTE ARQUIVO: Intersecciona a malha 3D com um plano coordenado.
@@ -41,30 +58,44 @@ methods (Static)
     % nao de uma superficie analitica continua nem de uma faixa de amostras.
     linhas=zeros(3,0);
     if isempty(F),return,end
-    tol=1e-10*max(1,max(max(V)-min(V)));arestas=[1 2;2 3;3 1];
-    segmentos=nan(3,3*size(F,1));n=0;
+    tol=1e-10*max(1,max(max(V)-min(V)));
+    % Unificar vertices da costura (0 e 2*pi) antes de contar incidencias.
+    [~,ia,ic]=unique(round((V-min(V))/tol),'rows');
+    V=V(ia,:);F=reshape(ic(F),size(F));
+    area=cross(V(F(:,2),:)-V(F(:,1),:),V(F(:,3),:)-V(F(:,1),:),2);
+    F=F(vecnorm(area,2,2)>tol^2,:);
+    dz=V(:,eixo)-nivel;noPlano=abs(dz)<=tol;dz(noPlano)=0;
+    coplanar=all(reshape(noPlano(F),size(F)),2);Fc=F(coplanar,:);
+    % De uma face coplanar so interessa o contorno. A diagonal entre
+    % triangulos pertence a duas faces e desaparece na contagem.
+    arestas=sort([Fc(:,[1 2]);Fc(:,[2 3]);Fc(:,[3 1])],2);
+    segmentos=zeros(0,6);
+    if ~isempty(arestas)
+        [arestas,~,grupo]=unique(arestas,'rows');
+        borda=arestas(accumarray(grupo,1)==1,:);
+        segmentos=[V(borda(:,1),:) V(borda(:,2),:)];
+    end
+    F=F(~coplanar,:);lados=[1 2;2 3;3 1];
+    pares=zeros(size(F,1),6);n=0;
     for k=1:size(F,1)
-        T=V(F(k,:),:).';P=zeros(3,0);
+        id=F(k,:);d=dz(id);T=V(id,:);P=T(d==0,:);
         for j=1:3
-            A=T(:,arestas(j,1));B=T(:,arestas(j,2));da=A(eixo)-nivel;db=B(eixo)-nivel;
-            if abs(da)<=tol,P(:,end+1)=A;end %#ok<AGROW>
-            if da*db<0 && abs(da)>tol && abs(db)>tol
-                P(:,end+1)=A+(B-A)*da/(da-db); %#ok<AGROW>
+            a=lados(j,1);b=lados(j,2);
+            if d(a)*d(b)<0
+                P(end+1,:)=T(a,:)+(T(b,:)-T(a,:))*d(a)/(d(a)-d(b)); %#ok<AGROW>
             end
         end
-        if size(P,2)<2,continue,end
-        melhor=0;a=1;b=1;
-        for i=1:size(P,2)
-            for j=i+1:size(P,2)
-                d=sum((P(:,i)-P(:,j)).^2);
-                if d>melhor,melhor=d;a=i;b=j;end
-            end
-        end
-        if melhor>tol^2
-            segmentos(:,n+(1:3))=[P(:,a),P(:,b),nan(3,1)];n=n+3;
+        if size(P,1)==2 && norm(P(1,:)-P(2,:))>tol
+            n=n+1;pares(n,:)=[P(1,:) P(2,:)];
         end
     end
-    linhas=segmentos(:,1:n);
+    segmentos=[segmentos;pares(1:n,:)];
+    if isempty(segmentos),return,end
+    A=segmentos(:,1:3);B=segmentos(:,4:6);A(:,eixo)=nivel;B(:,eixo)=nivel;
+    % Uma aresta sobre o plano tambem pode pertencer a duas faces obliquas.
+    [~,~,ids]=unique(round(([A;B]-min(V))/tol),'rows');
+    [~,i]=unique(sort(reshape(ids,[],2),2),'rows');
+    linhas=nan(3,3*numel(i));linhas(:,1:3:end)=A(i,:).';linhas(:,2:3:end)=B(i,:).';
     end
 
     %% poligono_plano_celula
@@ -152,7 +183,7 @@ methods (Static)
             descricao='Casca esferica RRP (geometria analitica)';
         case 'Antropomorfico RRR'
             c=cfg;if ~comPulso,c.lPulso=0;c.lEfetuador=0;end
-            casca=envoltoria_esferica_rrr(c,Rpulso);if ~casca.valida,return,end
+            casca=GeometriaWorkspace.envoltoria_esferica_rrr(c,Rpulso);if ~casca.valida,return,end
             % Converte o centro de W para {0}; aplicaremos TW0 a toda a malha.
             centro=[0;0;l(1)];esfera(casca.raioInterno,casca.raioExterno,centro);
             descricao='Casca esferica RRR (geometria analitica)';
@@ -186,5 +217,77 @@ methods (Static)
             end
         end
     end
+
+    %% envoltoria_esferica_rrr
+    function casca=envoltoria_esferica_rrr(cfg,Rpulso)
+    % PAPEL DESTE ARQUIVO: Fornece casca esferica somente quando o modelo nominal permite.
+    % SE O PROFESSOR PERGUNTAR: Cap. 2: alcance interno/externo do 2R; offsets laterais e limites
+    % parciais impedem generalizar a esfera.
+    % LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+    % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+    % demonstracao.
+    % ENVOLTORIA_ESFERICA_RRR Casca exata do corte posicional nominal, se valida.
+    % Com pulso fixo, a extensao terminal integra o vetor distal. Uma componente
+    % lateral y ou limites parciais impedem afirmar que o volume e esferico.
+    casca=struct('valida',false,'centro',zeros(3,1),'raioInterno',NaN,'raioExterno',NaN);
+    if ~strcmp(cfg.tipo,'Antropomorfico RRR'),return,end
+    if any(cfg.qmax(:)-cfg.qmin(:)<2*pi-1e-8) || ...
+            norm([cfg.e1(:);cfg.e2(:);cfg.e3(:)])>1e-10 || any(cfg.l(2:3)<=0)
+        return
+    end
+    if ~isequal(size(Rpulso),[3 3]) || any(~isfinite(Rpulso(:))) || ...
+            norm(Rpulso'*Rpulso-eye(3),'fro')>1e-8 || det(Rpulso)<0
+        return
+    end
+    d=Rpulso*([cfg.lPulso+cfg.lEfetuador;0;0]+cfg.eTCP(:));
+    v=[cfg.l(3);0;0]+d;
+    if abs(v(2))>1e-10,return,end
+    lDistal=norm(v([1 3]));
+    e=cfg.mundo.eulerBaseZYX(:);
+    Rx=[1 0 0;0 cos(e(1)) -sin(e(1));0 sin(e(1)) cos(e(1))];
+    Ry=[cos(e(2)) 0 sin(e(2));0 1 0;-sin(e(2)) 0 cos(e(2))];
+    Rz=[cos(e(3)) -sin(e(3)) 0;sin(e(3)) cos(e(3)) 0;0 0 1];
+    casca.centro=cfg.mundo.origemBase(:)+Rz*Ry*Rx*[0;0;cfg.l(1)];
+    casca.raioInterno=abs(cfg.l(2)-lDistal);casca.raioExterno=cfg.l(2)+lDistal;
+    casca.valida=true;
+    end
+
+
+    %% diagnosticar_alcance_rrr
+    function d=diagnosticar_alcance_rrr(cfg,centros)
+    % PAPEL DESTE ARQUIVO: Verifica o alcance radial nominal do RRR antes da busca de IK.
+    % SE O PROFESSOR PERGUNTAR: Cap. 2: lei triangular |a-b|<=distancia<=a+b. Estar nessa casca nao
+    % garante limites articulares nem orientacao viavel.
+    % LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+    % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+    % demonstracao.
+    % DIAGNOSTICAR_ALCANCE_RRR Casca posicional nominal do braco Rz-Ry-Ry.
+    % centros sao alvos da junta 3, apos recuar pulso/ferramenta em 6 GL.
+    % Estar na casca e necessario, mas nao garante limites, orientacao ou
+    % continuidade. Com offsets nos elos nao se afirma uma casca nominal.
+    N=size(centros,2);
+    d=struct('aplicavel',false,'raioInterno',NaN,'raioExterno',NaN,...
+        'distancia',nan(1,N),'margem',nan(1,N),'indices_fora',[],...
+        'indices_fronteira',[]);
+    % Atribui a cell depois: usa-la no construtor expandiria d para 1xN.
+    d.mensagens=repmat({''},1,N);
+    if isfield(cfg,'tipo') && ~strcmp(char(cfg.tipo),'Antropomorfico RRR'),return,end
+    for nome={'e1','e2','e3'}
+        if isfield(cfg,nome{1}) && norm(cfg.(nome{1}))>1e-12,return,end
+    end
+    l=cfg.l(:);if numel(l)~=3 || any(~isfinite(l)) || any(l<=0),return,end
+    d.aplicavel=true;d.raioInterno=abs(l(2)-l(3));d.raioExterno=l(2)+l(3);
+    d.distancia=sqrt(sum((centros-[0;0;l(1)]).^2,1));
+    d.margem=min(d.distancia-d.raioInterno,d.raioExterno-d.distancia);
+    tol=1e-10*max(1,d.raioExterno);
+    d.indices_fora=find(d.margem < -tol);
+    d.indices_fronteira=find(abs(d.margem)<=tol);
+    for k=d.indices_fora
+        if d.distancia(k)<d.raioInterno,zona='vazio interno';else,zona='alem do alcance externo';end
+        d.mensagens{k}=sprintf('centro do braco no %s: raio %.5g m; permitido [%.5g, %.5g] m. Ajuste caminho, geometria ou orientacao; DLS nao cria alcance',...
+            zona,d.distancia(k),d.raioInterno,d.raioExterno);
+    end
+    end
+
 end
 end

@@ -50,7 +50,7 @@ end
 
 centrosDesejados=PD;
 for k=1:N,centrosDesejados(:,k)=PD(:,k)-RD(:,:,k)*deslocamentoTerminal(cfg);end
-alcance=diagnosticar_alcance_rrr(cfg,centrosDesejados);
+alcance=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,centrosDesejados);
 
 Q=zeros(n,N);P=zeros(3,N);R=zeros(3,3,N);T=zeros(4,4,N);Pontos=zeros(3,7,N);
 status=repmat("ok",1,N);
@@ -92,7 +92,10 @@ for k=1:N
         end
         qB=qBAnterior;
     end
-    [Tb,~]=fkBase(cfg.tipo,qB,cfg.l,cfg);
+    [Tb,pontosBase]=fkBase(cfg.tipo,qB,cfg.l,cfg);
+    if ok && strcmp(cfg.tipo,'Antropomorfico RRR') && GeometriaWorkspace.cruza_coluna_rrr(pontosBase)
+        ok=false;status(k)="elo distal cruza a coluna";
+    end
     [qP,okPulso]=ikPulso(cfg.tipo,Tb(1:3,1:3)'*RD(:,:,k),qPAnterior,cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);
     if ~okPulso && status(k)=="ok",status(k)="orientacao fora dos limites";end
     q=[qB;qP];
@@ -465,7 +468,8 @@ for j=1:size(S,2)
         [base,valida]=selecionarContinua(S(:,j),anterior(1:3),cfg.qmin,cfg.qmax,rotBase);
     end
     if ~valida || (rrr && ~ramoCompativel(base,p,cfg)),continue,end
-    Tbase=fkBase(cfg.tipo,base,cfg.l,cfg);
+    [Tbase,pontosBase]=fkBase(cfg.tipo,base,cfg.l,cfg);
+    if rrr && GeometriaWorkspace.cruza_coluna_rrr(pontosBase),continue,end
     if norm(Tbase(1:3,4)-p)>2e-6,continue,end
     [pulso,viavel]=ikPulso(cfg.tipo,Tbase(1:3,1:3)'*Rd,anterior(4:end),...
         cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);

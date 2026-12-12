@@ -1,6 +1,23 @@
 classdef PaineisRobotica
 % PAPEL DESTE ARQUIVO: Controles de superficie, assistencia ao planejamento e consulta ao guia.
 methods (Static)
+    function [V,F]=malha_elos(P,raio)
+    % Prisma fechado entre origens da FK. A espessura serve apenas ao desenho.
+    % Separadores NaN separam elos. Comprimento nulo nao gera faces espurias.
+    n=8;k=(1:n).';prox=mod(k,n)+1;
+    lado=[k prox prox+n;k prox+n k+n];
+    faces=[lado;ones(n-2,1) (3:n).' (2:n-1).';(n+1)*ones(n-2,1) (n+2:2*n-1).' (n+3:2*n).'];
+    ang=(0:n-1)'*(2*pi/n);V=zeros(0,3);F=zeros(0,3);
+    for j=2:size(P,2)
+        a=P(:,j-1);b=P(:,j);delta=b-a;L=norm(delta);
+        if ~isfinite(L) || L<1e-10,continue,end
+        u=delta/L;[~,i]=min(abs(u));e=zeros(3,1);e(i)=1;
+        y=cross(u,e);y=y/norm(y);z=cross(u,y);
+        anel=raio*(cos(ang)*y.'+sin(ang)*z.');
+        F=[F;faces+size(V,1)];V=[V;anel+a.';anel+b.']; %#ok<AGROW>
+    end
+    end
+
     function cena=geometria_braco(tipo,l,T0,T1,T2,T3,curso)
     % No desenho, a origem de um elo pode ficar longe do eixo que o move.
     % Todos os pontos abaixo estao em W e derivam da mesma FK da simulacao.
@@ -59,9 +76,9 @@ methods (Static)
             if ~JanelasRobotica.objeto_grafico_ativo(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
             try
                 host=uigridlayout(pai,[1 1]);host.Padding=[0 0 0 0];
-                canvas=JanelasRobotica.area_rolavel_responsiva(host,[300 550]);
+                canvas=JanelasRobotica.area_rolavel_responsiva(host,[365 615]);
                 g=uigridlayout(canvas,[11 2]);g.ColumnWidth={125,'1x'};
-                g.RowHeight={40,52,32,32,32,32,32,32,32,96,'1x'};g.Padding=[8 8 8 8];
+                g.RowSpacing=5;g.RowHeight={40,52,32,32,32,32,32,32,32,96,'1x'};g.Padding=[8 8 8 8];
                 nota=uilabel(g,'Text','Ajuste de tempo preserva o percurso. Alternativas so sao aplicadas depois da sua escolha.','WordWrap','on');nota.Layout.Column=[1 2];
                 auto=uicheckbox(g,'Text','Ajustar duracao automaticamente','Value',opcoes.ativo);auto.Layout.Column=[1 2];
                 uilabel(g,'Text','Velocidade maxima');v=uieditfield(g,'text','Value',mat2str(opcoes.velocidadeMax),'Tag','LimiteVelocidadeAssistencia');
@@ -195,8 +212,8 @@ methods (Static)
             host=[];
             try
             host=uigridlayout(pai,[1 1]);host.Padding=[0 0 0 0];
-            canvas=JanelasRobotica.area_rolavel_responsiva(host,[300 540]);
-            g=uigridlayout(canvas,[14 2]);g.ColumnWidth={135,'1x'};g.RowHeight=[{32,64} repmat({30},1,9) {96,32} {'1x'}];g.Padding=[6 6 6 6];
+            canvas=JanelasRobotica.area_rolavel_responsiva(host,[365 620]);
+            g=uigridlayout(canvas,[14 2]);g.ColumnWidth={135,'1x'};g.RowSpacing=5;g.RowHeight=[{32,64} repmat({30},1,9) {96,32} {'1x'}];g.Padding=[6 6 6 6];
             uilabel(g,'Text','Tipo de superficie');
             seletorTipo=uidropdown(g,'Items',catalogo.superficie.rotulos,'ItemsData',catalogo.superficie.valores,'Value',tipoSelecionado,'Tag','TipoSuperficie','ValueChangedFcn',@ativar);
             nota=uilabel(g,'Text','Escolher o tipo ativa Sobre superficie. Clique em SIMULAR para recalcular. UV define a curva 3D; Pi/Pf/C do plano sao ignorados.','WordWrap','on');nota.Layout.Column=[1 2];
@@ -204,7 +221,7 @@ methods (Static)
                 uilabel(g,'Text',rotulos{k},'WordWrap','on');controles.(campos{k})=uieditfield(g,'text','Value',valores{k});
             end
             controles.dominio.Tooltip='[umin umax vmin vmax]';
-            texto=uilabel(g,'Text','* UV livre usa unidades do parametro. Esfera/calota: raio 1; elipsoide: 3 semieixos; toroide: R>r. Orientacao do TCP permanece nos campos Euler.','WordWrap','on');texto.Layout.Column=[1 2];
+            texto=uilabel(g,'Text','* UV livre usa unidades do parametro. Esfera/calota: raio 1; elipsoide: 3 semieixos; toroide: R>r. A normal e a tangente definem a orientacao no modo Superficie.','WordWrap','on');texto.Layout.Column=[1 2];
             usar=uibutton(g,'Text','Usar esta superficie','Tag','AtivarSuperficie','ButtonPushedFcn',@ativar);usar.Layout.Column=[1 2];
             JanelasRobotica.aplicar_tema_escuro(canvas);pronto=true;
             catch ME
@@ -260,6 +277,31 @@ methods (Static)
         end
 
     end
+
+    %% enquadrar_comparacao
+    function enquadrar_comparacao(ax,desejada,realizada)
+    % PAPEL DESTE ARQUIVO: Escolhe limites de camera para comparar trajetorias.
+    % SE O PROFESSOR PERGUNTAR: O enquadramento nao desloca os pontos nem altera os erros
+    % calculados.
+    % LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
+    % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
+    % demonstracao.
+    % ENQUADRAR_COMPARACAO Escala metrica comum, inclusive em retas e pontos.
+    % Limites cubicos evitam um eixo quase nulo esmagar a vista 3D.
+    P=[desejada realizada];P=P(:,all(isfinite(P),1));
+    if isempty(P),P=zeros(3,1);end
+    lo=min(P,[],2);hi=max(P,[],2);centro=(lo+hi)/2;
+    amplitude=max(.15,max(hi-lo));
+    ax.CameraPositionMode='auto';ax.CameraTargetMode='auto';
+    ax.CameraUpVectorMode='auto';ax.CameraViewAngleMode='auto';
+    ax.PlotBoxAspectRatioMode='auto';
+    axis(ax,'equal');
+    xlim(ax,centro(1)+[-.7 .7]*amplitude);
+    ylim(ax,centro(2)+[-.7 .7]*amplitude);
+    zlim(ax,centro(3)+[-.7 .7]*amplitude);
+    view(ax,[-38 22]);ax.Projection='orthographic';
+    end
+
 end
 end
 function a=numeros(s)

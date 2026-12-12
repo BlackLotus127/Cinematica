@@ -36,7 +36,7 @@ gc.RowHeight={34,24,22};
 gc.Padding=[0 0 0 0];
 uilabel(gc,'Text','Central do simulador de robotica', ...
     'FontSize',22,'FontWeight','bold','FontColor',[.92 .92 .92]);
-uilabel(gc,'Text','Escolha a arquitetura do robo que deseja estudar.', ...
+estado=uilabel(gc,'Text','Escolha a arquitetura do robo que deseja estudar.', ...
     'FontSize',13,'FontColor',[.75 .75 .75]);
 uilabel(gc,'Text','Plano, trajetoria, espaco de trabalho, graficos, matrizes, Jacobianos e verificacoes permanecem no mesmo pacote.', ...
     'FontSize',11,'FontColor',[.55 .70 .82]);
@@ -136,17 +136,13 @@ end
         set(botoes,'Enable','off');
         liberar=onCleanup(@()liberarAbertura(botoes));
         try
-            progresso=uiprogressdlg(fig,'Title','Abrindo simulador',...
-                'Message','Preparando os paineis e graficos...','Indeterminate','on');
-            limpar=onCleanup(@()delete(progresso));
+            estado.Text='Abrindo a janela do simulador...';
             drawnow nocallbacks;
             aberta=construir();
-            clear limpar
             if isgraphics(fig),setappdata(fig,chave,aberta);end
             figure(aberta);
             drawnow nocallbacks;
         catch ME
-            if exist('limpar','var'),clear limpar,end
             JanelasRobotica.registrar_erro_simulador(ME,'Central do simulador');
             if isgraphics(fig),uialert(fig,ME.message,'Erro ao abrir simulador');end
         end
@@ -154,6 +150,7 @@ end
 
     function liberarAbertura(botoes)
         if isgraphics(fig)
+            estado.Text='Escolha a arquitetura do robo que deseja estudar.';
             setappdata(fig,'AbrindoModulo',false);
             set(botoes(isgraphics(botoes)),'Enable','on');
         end

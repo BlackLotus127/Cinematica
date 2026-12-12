@@ -30,6 +30,13 @@ catch
 end
 fechando=false;setappdata(fig,'CalculoEmAndamento',false);
 canvas=JanelasRobotica.area_rolavel_responsiva(fig,[900 600]);
+if mostrarJanela
+    canvas.Visible='off';
+    avisoInicial=uilabel(fig,'Text','Abrindo a plataforma de Stewart...', ...
+        'Position',[20 20 320 32],'FontColor',[.92 .92 .92]);
+    fig.Visible='on';
+    drawnow nocallbacks;
+end
 modoFoco=false;
 root=uigridlayout(canvas,[1 2]); root.ColumnWidth={350,'1x'}; root.Padding=[6 6 6 6];
 
@@ -122,39 +129,36 @@ tabJ=uitab(subDados,'Title','Jacobianos');
 tabE=uitab(subDados,'Title','Equacoes');
 tabR=uitab(subDados,'Title','Resumo');
 tabH=uitab(subDados,'Title','Ajuda');
-ax3=criarEixo(tab3);ax3.Tag='EixoStewart3D'; ui.ax3=ax3;
-axQ=criarEixo(tabQ); axDQ=criarEixo(tabDQ); axDDQ=criarEixo(tabDDQ);
-axV=criarEixo(tabV); axA=criarEixo(tabA);
-% Posicao e orientacao nao compartilham mais a mesma escala: metros e
-% graus em um unico eixo escondiam as variacoes de Euler.
-gPose=uigridlayout(tabPose,[2 1]);
-gPose.RowHeight={'1x','1x'};gPose.Padding=[8 8 8 8];gPose.RowSpacing=8;
-axPose=uiaxes(gPose);axEuler=uiaxes(gPose);axS=criarEixo(tabS);
+ax3=criarEixo(tab3);estilizarEixoDoApp(ax3);ax3.Tag='EixoStewart3D'; ui.ax3=ax3;
 gPontos=uigridlayout(tabPontos,[2 1]);gPontos.RowHeight={34,'1x'};gPontos.Padding=[8 8 8 8];
 topPontos=uigridlayout(gPontos,[1 2]);topPontos.Padding=[0 0 0 0];topPontos.RowHeight={'1x'};topPontos.ColumnWidth={150,'1x'};
 uilabel(topPontos,'Text','Ponto para exibir');
 ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
-axPontos=uiaxes(gPontos);
+
 gCM=uigridlayout(tabCM,[2 1]);gCM.RowHeight={34,'1x'};gCM.Padding=[8 8 8 8];
 topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={150,'1x'};
 uilabel(topCM,'Text','Centro para exibir');
 ui.selCM=uidropdown(topCM,'Items',{'CM base fixa','CM plataforma movel','CM total base + plataforma'},'ItemsData',1:3,'Value',3,'ValueChangedFcn',proteger(@desenharCentroMassa));
-axCM=uiaxes(gCM);
-gComp=uigridlayout(tabC,[2 1]);gComp.RowHeight={'2x','1x'};gComp.Padding=[10 10 10 10];
-axC=uiaxes(gComp);axErro=uiaxes(gComp);
-ui.ax2=criarEixo(tab2);
+
 subPerfil=criarGrupoSubabas(tabPerfil);
-axPerfilS=criarEixo(uitab(subPerfil,'Title','Avanco s'));
-axPerfilSD=criarEixo(uitab(subPerfil,'Title','Velocidade'));
-axPerfilSDD=criarEixo(uitab(subPerfil,'Title','Aceleracao'));
-axPerfilJ=criarEixo(uitab(subPerfil,'Title','Arranque / jerk'));
+tabPerfilS=uitab(subPerfil,'Title','Avanco s');
+tabPerfilSD=uitab(subPerfil,'Title','Velocidade');
+tabPerfilSDD=uitab(subPerfil,'Title','Aceleracao');
+tabPerfilJ=uitab(subPerfil,'Title','Arranque / jerk');
+% Cada grupo informa a folha selecionada. Eixos secundarios so sao
+% materializados ao consultar resultados, inclusive na primeira simulacao.
+tg.SelectionChangedFcn=proteger(@desenharGraficos);
+for grupo=[subAtuadores subPonto subEstrutura subAnalise subPerfil]
+    grupo.SelectionChangedFcn=proteger(@desenharGraficos);
+end
+versaoResultados=0;
 gm=uigridlayout(tabM,[2 1]); gm.RowHeight={38,'1x'};
 top=uigridlayout(gm,[1 3]);top.Padding=[0 0 0 0];top.RowHeight={'1x'}; top.ColumnWidth={85,105,'1x'};
-uilabel(top,'Text','Amostra'); ui.indice=uispinner(top,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',proteger(@mostrarMatrizes));
+uilabel(top,'Text','Amostra'); ui.indice=uispinner(top,'Limits',[1 Inf],'Value',1,'Enable','off','Step',1,'ValueChangedFcn',proteger(@mostrarMatrizes));
 ui.infoMat=uilabel(top,'Text','Simule para calcular as matrizes.');
 ui.textoMat=uitextarea(gm,'Editable','off','FontName','Consolas','FontSize',12);
 gj=uigridlayout(tabJ,[2 1]);gj.RowHeight={38,'1x'};topJ=uigridlayout(gj,[1 3]);topJ.Padding=[0 0 0 0];topJ.RowHeight={'1x'};topJ.ColumnWidth={85,105,'1x'};
-uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 1],'Value',1,'Step',1,'ValueChangedFcn',proteger(@mostrarJacobiano));
+uilabel(topJ,'Text','Amostra');ui.indiceJ=uispinner(topJ,'Limits',[1 Inf],'Value',1,'Enable','off','Step',1,'ValueChangedFcn',proteger(@mostrarJacobiano));
 ui.infoJ=uilabel(topJ,'Text','Simule para calcular o Jacobiano.');ui.textoJ=uitextarea(gj,'Editable','off','FontName','Consolas','FontSize',12);
 ui.textoE=PaineisRobotica.painel_documentacao(tabE,'Equacoes da Stewart');
 ui.textoR=PaineisRobotica.painel_documentacao(tabR,'Resumo da simulacao');
@@ -167,17 +171,10 @@ fig.CloseRequestFcn=@fechar;fig.DeleteFcn=@quandoExcluir;
 JanelasRobotica.aplicar_tema_escuro(fig);
 fig.SizeChangedFcn=@ajustarLayout;
 ajustarLayout();
-% Aguarda a primeira distribuicao dos grids antes de medir o conteudo.
-drawnow;
-ajustarLayout();
-
 if mostrarJanela
-    % Prepara o estado final antes de expor a janela ao usuario.
-    % Tamanho inicial limitado; maximizar e uma escolha manual do usuario.
+    delete(avisoInicial);
+    canvas.Visible='on';
     drawnow nocallbacks;
-    ajustarLayout();
-    drawnow nocallbacks;
-    fig.Visible='on';
 end
 setappdata(fig,'TempoPreparacaoSegundos',toc(inicioPreparacao));
 if mostrarJanela
@@ -371,9 +368,10 @@ end
             if isappdata(fig,'TarefaOriginal'),dados.tarefaOriginal=getappdata(fig,'TarefaOriginal');end
             if ~janelaDisponivel(),return,end
             indiceAnim=1; pausado=false; ui.btParar.Text='PAUSAR';
-            desenharGraficos(); desenharAtual(true); mostrarMatrizes();
-            ui.indice.Limits=[1 numel(dados.t)]; ui.indice.Value=1;
-            ui.indiceJ.Limits=[1 numel(dados.t)]; ui.indiceJ.Value=1; mostrarJacobiano(); atualizarTextos();
+            versaoResultados=versaoResultados+1;
+            desenharAtual(true); desenharGraficos(); mostrarMatrizes();
+            ui.indice.Limits=[1 numel(dados.t)]; ui.indice.Value=1;ui.indice.Enable='on';
+            ui.indiceJ.Limits=[1 numel(dados.t)]; ui.indiceJ.Value=1;ui.indiceJ.Enable='on'; mostrarJacobiano(); atualizarTextos();
             avisos={};
             if ~isempty(dados.indices_singulares)
                 avisos{end+1}=sprintf('%d amostra(s) proxima(s) de singularidade',numel(dados.indices_singulares));
@@ -887,7 +885,8 @@ end
     function desenhar2D(k)
         % Vista didatica no proprio plano {F}: independe de como o plano
         % foi inclinado ou de como toda a Stewart foi montada na celula W.
-        ax=ui.ax2;d=dados.d;
+        if tg.SelectedTab~=tabAnalise || subAnalise.SelectedTab~=tab2,return,end
+        ax=eixosResultado(tab2);d=dados.d;
         if ~isempty(cena2) && isgraphics(cena2.tcp)
             p=cena2.pF(:,k);set(cena2.tcp,'XData',p(1),'YData',p(2));
             if dados.t(k)-ultimoTexto>=.2 || k==numel(dados.t)
@@ -912,45 +911,103 @@ end
         cena2=struct('tcp',hAtual2,'pF',pDirF);
     end
 
-    function desenharGraficos()
-        t=dados.t;
-        cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,'Comprimento dos seis atuadores'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
-        cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,'Velocidade dos seis atuadores'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
-        cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,'Aceleracao dos seis atuadores'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
-        cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'omega_W [rad/s]'); grid(axV,'on'); title(axV,'Velocidade linear e angular do TCP na celula W'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','omega_x','omega_y','omega_z'},'Location','best');
-        cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,'Aceleracao linear e angular na celula W'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','alpha_x','alpha_y','alpha_z'},'Location','best');
-        cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
-        cla(axEuler);hold(axEuler,'on');
-        hDesejada=plot(axEuler,t,rad2deg(dados.Xtcp(4:6,:)).','--','LineWidth',1.2);
-        hDireta=plot(axEuler,t,rad2deg(dados.Xdir(4:6,:)).','LineWidth',1.0);
-        grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
-        legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
-        cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,'Indicadores de singularidade'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
-        tcpDir=tcpDaDireta();
-        erroTCP=vecnorm(tcpDir-dados.Xtcp_W(1:3,:));
-        cla(axC);hold(axC,'on');
-        plot3(axC,dados.Xtcp_W(1,:),dados.Xtcp_W(2,:),dados.Xtcp_W(3,:),'--','Color',[1 .75 .05],'LineWidth',3,'DisplayName','TCP desejado');
-        plot3(axC,tcpDir(1,:),tcpDir(2,:),tcpDir(3,:),'-','Color',[.95 .15 .85],'LineWidth',1.2,'DisplayName','TCP pela direta');
-        plot3(axC,dados.Xtcp_W(1,[1 end]),dados.Xtcp_W(2,[1 end]),dados.Xtcp_W(3,[1 end]),'ys','MarkerSize',7,'DisplayName','Extremos desejados');
-        plot3(axC,tcpDir(1,[1 end]),tcpDir(2,[1 end]),tcpDir(3,[1 end]),'mo','MarkerSize',5,'DisplayName','Extremos recuperados');
-        if isfield(dados,'tarefaOriginal')
-            c=dados.tarefaOriginal;P=zeros(3,101);u=linspace(0,1,101);
-            for j=1:101,X=poseCaminho(u(j),c);P(:,j)=c.RW0*X(1:3)+c.OW0;end
-            plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
+    function eixos=eixosResultado(aba)
+        eixos=getappdata(aba,'EixosResultado');
+        if ~isempty(eixos),return,end
+        if aba==tabPose || aba==tabC
+            grade=uigridlayout(aba,[2 1]);grade.Padding=[8 8 8 8];
+            if aba==tabC,grade.RowHeight={'2x','1x'};else,grade.RowHeight={'1x','1x'};end
+            eixos=[uiaxes(grade);uiaxes(grade)];
+        elseif aba==tabPontos
+            eixos=uiaxes(gPontos);
+        elseif aba==tabCM
+            eixos=uiaxes(gCM);
+        else
+            eixos=criarEixo(aba);
         end
-        grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
-        PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
-        cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
-        cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
-        cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
-        cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,'s dois pontos');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
-        cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,'Jerk do perfil');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
-        desenharPontoEstrutura();desenharCentroMassa();
+        for i=1:numel(eixos),estilizarEixoDoApp(eixos(i));end
+        setappdata(aba,'EixosResultado',eixos);
+    end
+
+    function desenharGraficos(varargin)
+        if isempty(dados),return,end
+        switch tg.SelectedTab
+            case tabAtuadores,aba=subAtuadores.SelectedTab;
+            case tabPonto,aba=subPonto.SelectedTab;
+            case tabEstrutura,aba=subEstrutura.SelectedTab;
+            case tabAnalise
+                aba=subAnalise.SelectedTab;
+                if aba==tabPerfil,aba=subPerfil.SelectedTab;end
+            otherwise,return
+        end
+        if aba==tab2,desenhar2D(indiceAnim);return,end
+        if isequal(getappdata(aba,'VersaoResultado'),versaoResultados),return,end
+        eixos=eixosResultado(aba);t=dados.t;
+        switch aba
+            case tabQ
+                axQ=eixos;
+                cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,'Comprimento dos seis atuadores'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
+            case tabDQ
+                axDQ=eixos;
+                cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,'Velocidade dos seis atuadores'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
+            case tabDDQ
+                axDDQ=eixos;
+                cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,'Aceleracao dos seis atuadores'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
+            case tabV
+                axV=eixos;
+                cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'omega_W [rad/s]'); grid(axV,'on'); title(axV,'Velocidade linear e angular do TCP na celula W'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','omega_x','omega_y','omega_z'},'Location','best');
+            case tabA
+                axA=eixos;
+                cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,'Aceleracao linear e angular na celula W'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','alpha_x','alpha_y','alpha_z'},'Location','best');
+            case tabPose
+                axPose=eixos(1);axEuler=eixos(2);
+                cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
+                cla(axEuler);hold(axEuler,'on');
+                hDesejada=plot(axEuler,t,rad2deg(dados.Xtcp(4:6,:)).','--','LineWidth',1.2);
+                hDireta=plot(axEuler,t,rad2deg(dados.Xdir(4:6,:)).','LineWidth',1.0);
+                grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
+                legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
+            case tabS
+                axS=eixos;
+                cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,'Indicadores de singularidade'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
+            case tabC
+                axC=eixos(1);axErro=eixos(2);
+                tcpDir=tcpDaDireta();
+                erroTCP=vecnorm(tcpDir-dados.Xtcp_W(1:3,:));
+                cla(axC);hold(axC,'on');
+                plot3(axC,dados.Xtcp_W(1,:),dados.Xtcp_W(2,:),dados.Xtcp_W(3,:),'--','Color',[1 .75 .05],'LineWidth',3,'DisplayName','TCP desejado');
+                plot3(axC,tcpDir(1,:),tcpDir(2,:),tcpDir(3,:),'-','Color',[.95 .15 .85],'LineWidth',1.2,'DisplayName','TCP pela direta');
+                plot3(axC,dados.Xtcp_W(1,[1 end]),dados.Xtcp_W(2,[1 end]),dados.Xtcp_W(3,[1 end]),'ys','MarkerSize',7,'DisplayName','Extremos desejados');
+                plot3(axC,tcpDir(1,[1 end]),tcpDir(2,[1 end]),tcpDir(3,[1 end]),'mo','MarkerSize',5,'DisplayName','Extremos recuperados');
+                if isfield(dados,'tarefaOriginal')
+                    c=dados.tarefaOriginal;P=zeros(3,101);u=linspace(0,1,101);
+                    for j=1:101,X=poseCaminho(u(j),c);P(:,j)=c.RW0*X(1:3)+c.OW0;end
+                    plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
+                end
+                grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
+                PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
+                cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
+            case tabPerfilS
+                axPerfilS=eixos;
+                cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
+            case tabPerfilSD
+                axPerfilSD=eixos;
+                cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
+            case tabPerfilSDD
+                axPerfilSDD=eixos;
+                cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,'s dois pontos');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
+            case tabPerfilJ
+                axPerfilJ=eixos;
+                cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,'Jerk do perfil');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
+            case tabPontos,desenharPontoEstrutura();
+            case tabCM,desenharCentroMassa();
+        end
+        setappdata(aba,'VersaoResultado',versaoResultados);
     end
 
     function desenharPontoEstrutura(varargin)
         if isempty(dados),return,end
-        indice=ui.selPonto.Value;
+        axPontos=eixosResultado(tabPontos);indice=ui.selPonto.Value;
         if indice<=6
             serie=repmat(dados.B_W(:,indice),1,numel(dados.t));nome=sprintf('Ponto da base B_%d',indice);
         elseif indice<=12
@@ -966,7 +1023,7 @@ end
 
     function desenharCentroMassa(varargin)
         if isempty(dados),return,end
-        indice=ui.selCM.Value;serie=squeeze(dados.P_cm_W(:,indice,:));
+        axCM=eixosResultado(tabCM);indice=ui.selCM.Value;serie=squeeze(dados.P_cm_W(:,indice,:));
         cla(axCM);plot(axCM,dados.t,serie.','LineWidth',1.3);grid(axCM,'on');
         title(axCM,['Posicao em W — ' dados.nomes_cm{indice}]);xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
     end
@@ -1223,7 +1280,6 @@ end
         % Margens simetricas deixam a area de desenho centralizada em cada
         % aba, sem depender da resolucao ou da escala do monitor.
         gAx=uigridlayout(parent,[1 1]);gAx.Padding=[8 8 8 8];ax=uiaxes(gAx);
-        estilizarEixoDoApp(ax);
         try
             ax.Toolbar.Visible='on';
         catch

@@ -2100,6 +2100,12 @@ end
 
 function conferirRedesenhoSemRastro()
 fig=app_stewart(false);limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(fig));
+ax=findall(fig,'Tag','EixoStewart3D');
+assert(isscalar(ax) && isequal(findall(fig,'-isa','matlab.ui.control.UIAxes'),ax),...
+    'Abrir a Stewart deve preparar apenas o eixo da animacao 3D.');
+assert(strcmp(fig.Visible,'off') && isempty(getappdata(fig,'WorkspaceFigura')),...
+    'Abertura oculta da Stewart exibiu uma janela ou calculou o workspace.');
+
 atalho=findall(fig,'Tag','IrParaAbaStewart');cb=atalho.ValueChangedFcn;
 for i=1:6
     atalho.Value=i;cb(atalho,[]);drawnow;
@@ -2111,7 +2117,6 @@ for i=1:6
     assert(canvas.Position(4)>=fixa,'O fim da aba Stewart ultrapassa a area rolavel.');
 end
 sim=findall(fig,'Tag','SimularStewart');pausa=findall(fig,'Tag','PausarStewart');
-ax=findall(fig,'Tag','EixoStewart3D');
 % Primeiro clique: apenas workspace, sem disco de trajetoria calculado.
 cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
 ws=getappdata(fig,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
@@ -2127,6 +2132,18 @@ for tentativa=1:2
         'Redesenhar deixou mais de uma base fixa.');
     assert(isequal(getappdata(fig,'WorkspaceFigura'),ws),...
         'Recalculou workspace sem mudanca geometrica.');
+    grupo=ancestor(ax,'uitabgroup');
+    atuadores=findall(grupo,'Type','uitab','Title','Atuadores');
+    grupo.SelectedTab=atuadores;cb=grupo.SelectionChangedFcn;cb(grupo,[]);
+    aba=findall(atuadores,'Type','uitab','Title','Comprimentos q');
+    eixoQ=getappdata(aba,'EixosResultado');
+    assert(isscalar(eixoQ) && numel(findall(eixoQ,'Type','line'))==6,...
+        'A consulta deve desenhar os comprimentos dos seis atuadores.');
+    assert(isequal(getappdata(aba,'VersaoResultado'),tentativa),...
+        'O grafico consultado pertence a uma simulacao anterior.');
+    if tentativa==1,eixoAnterior=eixoQ;else,assert(isequal(eixoQ,eixoAnterior));end
+    grupo.SelectedTab=ancestor(ax,'uitab');
+
 end
 % Uma geometria admissivel na leitura, mas sem fechamento, deve falhar
 % de novo na tentativa seguinte; nunca pode liberar a etapa da trajetoria.

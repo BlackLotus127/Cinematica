@@ -2077,6 +2077,28 @@ for x=linspace(-.5,.5,7)
         end
     end
 end
+% Compare o filtro em lote com o fechamento escalar de cada perna.
+% A orientacao e o TCP excentrico fazem centro do disco e ponta diferirem.
+tcp=GeometriaWorkspace.amostrar_juntas_workspace(mn,mx,257);
+for limite=[10 100 1e4]
+    d.condmax=limite;classes=funcoes_stewart('classificar_workspace',tcp,R,d);
+    for k=1:size(tcp,2)
+        centro=tcp(:,k)-R*d.e;
+        A=centro+R*d.P;pernas=A-d.B;L=vecnorm(pernas);q=L.'-d.L0;
+        esperado=0;
+        if all(q>=d.qmin & q<=d.qmax) && min(A(3,:))>0
+            J=zeros(6);
+            for i=1:6
+                u=pernas(:,i)/L(i);
+                J(i,:)=[u.' cross(R*d.P(:,i),u).'];
+            end
+            sv=svd(J);condicao=inf;
+            if sv(end)>eps,condicao=sv(1)/sv(end);end
+            esperado=1+(condicao>limite/10)+(condicao>limite);
+        end
+        assert(classes(k)==esperado,'Classificacao incorreta na pose %d.',k);
+    end
+end
 fprintf('[OK] Stewart: dominio do workspace independente da trajetoria.\n');
 end
 

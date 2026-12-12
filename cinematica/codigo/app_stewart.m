@@ -597,7 +597,7 @@ end
             PcmW(:,1,k)=d.OW0;
             PcmW(:,2,k)=PcentroW(:,k);
             PcmW(:,3,k)=(d.mBase*PcmW(:,1,k)+d.mPlataforma*PcmW(:,2,k))/(d.mBase+d.mPlataforma);
-            [Q(:,k),J(:,:,k)]=ikStewart(Xplat(:,k),d); 
+            [Q(:,k),J(:,:,k)]=funcoes_stewart('inversa',Xplat(:,k),d);
             if any(Q(:,k)<d.qmin-1e-9)||any(Q(:,k)>d.qmax+1e-9)
                 error('Atuador fora do limite em t=%.3f s. Ajuste a pose, a geometria ou os limites.',t(k));
             end
@@ -1083,45 +1083,28 @@ end
     end
 
     function pronto=mostrarEspacoTrabalho(varargin)
-        pronto=false;workspaceCfg=[];setappdata(fig,'WorkspaceConfiguracao',[]);
+        pronto=false;
         encerrarAnimacao();
-        if ~isempty(workspaceFig)&&isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
-        workspaceFig=[];setappdata(fig,'WorkspaceFigura',[]);
-        % Corte translacional superior: orientacao fixa informada no
-        % campo Euler inicial / corte. A cor tambem mostra a margem em relacao ao limite
-        % de condicao do Jacobiano, em vez de esconder os pontos de risco.
-        % A Stewart tem espaco completo 6D; esta figura mostra a projecao
-        % 3D mais compreensivel para a apresentacao.
         try
-            if strcmp(fig.Visible,'on')
-            progresso=uiprogressdlg(fig,'Title','Espaco de trabalho',...
-                'Message','Etapa 1: calculando a geometria e preparando o grafico...','Indeterminate','on');
-            limparProgresso=onCleanup(@()delete(progresso));
+            d=lerGeometriaWorkspace();
+            if isequaln(workspaceCfg,d) && isscalar(workspaceFig) && isgraphics(workspaceFig,'figure')
+                figure(workspaceFig);pronto=true;return
+            end
+            workspaceCfg=[];setappdata(fig,'WorkspaceConfiguracao',[]);
+            if ~isempty(workspaceFig) && isgraphics(workspaceFig)
+                JanelasRobotica.fechar_janela_segura(workspaceFig);
+            end
+            workspaceFig=[];setappdata(fig,'WorkspaceFigura',[]);
+            ui.status.Value='Etapa 1: verificando cursos e condicionamento das seis pernas...';
             drawnow nocallbacks;
-        end
-        d=lerGeometriaWorkspace();orient=d.orientacaoCorte;
+            orient=d.orientacaoCorte;
             Rfixo=rotZYX(orient(1),orient(2),orient(3));
             [mn,mx]=funcoes_stewart('dominio_workspace',d,Rfixo);
             Q=GeometriaWorkspace.amostrar_juntas_workspace(mn,mx,8192);
-            capacidade=size(Q,2);pontosSeguros=zeros(3,capacidade);nSeguro=0;
-            pontosAlerta=zeros(3,capacidade);nAlerta=0;pontosRejeitados=zeros(3,capacidade);nRejeitado=0;
-            ui.status.Value='Calculando workspace pela geometria e cursos...';drawnow;
-            for k=1:capacidade
-                X=[Q(:,k);orient];Xplat=X;Xplat(1:3)=X(1:3)-Rfixo*d.e;
-                [q,J]=ikStewart(Xplat,d);sv=svd(J);
-                if ~all(q>=d.qmin & q<=d.qmax),continue,end
-                if sv(end)<=eps,condicao=inf;else,condicao=sv(1)/sv(end);end
-                if condicao<=d.condmax/10
-                    nSeguro=nSeguro+1;pontosSeguros(:,nSeguro)=X(1:3);
-                elseif condicao<=d.condmax
-                    nAlerta=nAlerta+1;pontosAlerta(:,nAlerta)=X(1:3);
-                else
-                    nRejeitado=nRejeitado+1;pontosRejeitados(:,nRejeitado)=X(1:3);
-                end
-            end
-            pontosSeguros=pontosSeguros(:,1:nSeguro);
-            pontosAlerta=pontosAlerta(:,1:nAlerta);
-            pontosRejeitados=pontosRejeitados(:,1:nRejeitado);
+            classe=funcoes_stewart('classificar_workspace',Q,Rfixo,d);
+            pontosSeguros=Q(:,classe==1);pontosAlerta=Q(:,classe==2);
+            pontosRejeitados=Q(:,classe==3);
+            nSeguro=size(pontosSeguros,2);nAlerta=size(pontosAlerta,2);nRejeitado=size(pontosRejeitados,2);
             if isempty(pontosSeguros) && isempty(pontosAlerta)
                 error('Nenhuma pose com condicao aceitavel na malha. Amplie limites dos atuadores ou ajuste a geometria.');
             end
@@ -1153,21 +1136,20 @@ end
             w.linhas(2)=struct('P',topo,'cor',[.10 .55 .95]);
             w.linhas(3)=struct('P',pernas,'cor',[.20 .75 .95]);
             w.linhas(4)=struct('P',[d.RW0*centroPlat+d.OW0,p0W],'cor',[.98 .55 .08]);
-            nova=visualizar_workspace(w);drawnow;
+            ui.status.Value='Etapa 1: preparando a casca e o corte do workspace...';
+            drawnow nocallbacks;
+            nova=visualizar_workspace(w);
             if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
-            if ~isempty(workspaceFig) && isgraphics(workspaceFig),JanelasRobotica.fechar_janela_segura(workspaceFig);end
-            if exist('limparProgresso','var'),clear limparProgresso,end
-        figure(nova);
-        drawnow nocallbacks;
-        workspaceFig=nova;workspaceCfg=d;pronto=true;
+            figure(nova);
+            workspaceFig=nova;workspaceCfg=d;pronto=true;
             setappdata(fig,'WorkspaceFigura',nova);setappdata(fig,'WorkspaceConfiguracao',workspaceCfg);
             ui.status.Value=sprintf('ETAPA 1 CONCLUIDA: %d poses no workspace. Defina a trajetoria e clique em SIMULAR.',size(w.P,2));
         catch ME
             if ~janelaDisponivel(),return,end
             JanelasRobotica.registrar_erro_simulador(ME,'Espaco de trabalho Stewart');
             ui.status.Value=['WORKSPACE NAO CONCLUIDO: ' ME.message];
-        if exist('limparProgresso','var'),clear limparProgresso,end
-        if strcmp(fig.Visible,'on'),uialert(fig,ME.message,'Falha ao exibir o espaco de trabalho');end
+            workspaceCfg=[];setappdata(fig,'WorkspaceConfiguracao',[]);
+            if strcmp(fig.Visible,'on'),uialert(fig,ME.message,'Falha ao exibir o espaco de trabalho');end
         end
     end
 
@@ -1345,14 +1327,6 @@ if norm(n)<1e-10,error('A normal do plano deve ser diferente de zero.');end
 z=n/norm(n);x=x-z*(z.'*x);
 if norm(x)<1e-10,error('A direcao x_F nao pode ser paralela a normal.');end
 x=x/norm(x);y=cross(z,x);y=y/norm(y);x=cross(y,z);R=[x y z];
-end
-function [q,J]=ikStewart(X,d)
-R=rotZYX(X(4),X(5),X(6)); q=zeros(6,1); J=zeros(6,6);
-for i=1:6
- r=R*d.P(:,i); s=X(1:3)+r-d.B(:,i); comprimento=norm(s);
- if comprimento<1e-12,error('Configuracao degenerada: a perna %d possui comprimento nulo.',i);end
- q(i)=comprimento-d.L0(i); u=s/comprimento; J(i,:)=[u.' cross(r,u).'];
-end
 end
 function [s,sd,sdd,jerk]=perfilCompleto(t,T,tipo)
 % CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta

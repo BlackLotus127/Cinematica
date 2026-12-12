@@ -17,6 +17,8 @@ switch lower(acao)
         varargout{1}=geometria_cena(varargin{:});
     case 'pose_caminho'
         [varargout{1:nargout}]=pose_caminho(varargin{:});
+    case 'classificar_workspace'
+        varargout{1}=classificar_workspace(varargin{:});
     case 'dominio_workspace'
         [varargout{1},varargout{2}]=dominio_workspace(varargin{:});
     case 'geometria'
@@ -24,7 +26,7 @@ switch lower(acao)
     case 'rotacao'
         varargout{1} = rotacao_zyx(varargin{1},varargin{2},varargin{3});
     case 'inversa'
-        varargout{1} = cinematica_inversa(varargin{1},varargin{2});
+        [varargout{1:nargout}] = cinematica_inversa(varargin{1},varargin{2});
     case 'jacobiano'
         varargout{1} = jacobiano_stewart(varargin{1},varargin{2});
     case 'valido'
@@ -48,7 +50,7 @@ R = [cos(psi)*cos(theta), ...
      -sin(theta), cos(theta)*sin(phi), cos(theta)*cos(phi)];
 end
 
-function q = cinematica_inversa(X,par)
+function [q,J] = cinematica_inversa(X,par)
 % TEORIA - fechamento vetorial de cadeia paralela (Cap. 2, conceitos
 % de posicao/orientacao): s_i=p+R*P_i-B_i. P_i e ancoragem local
 % na plataforma; B_i e ancoragem fixa na base; L_i=norm(s_i).
@@ -56,35 +58,28 @@ function q = cinematica_inversa(X,par)
 % Nao e a inversa serial por lei dos cossenos nem um modelo dinamico.
 p = X(1:3);
 R = rotacao_zyx(X(4),X(5),X(6));
-s = p + R*par.P - par.B;
-q = sqrt(sum(s.^2,1)).' - par.L0;
+r=R*par.P;
+s=p+r-par.B;
+L=sqrt(sum(s.^2,1));
+q=L.'-par.L0;
+if nargout>1
+    if any(L<1e-12),error('Configuracao degenerada: comprimento de perna nulo.');end
+    J=jacobiano_das_pernas(r,s./L);
+end
 end
 
-function Jq = jacobiano_stewart(X,par)
-% TEORIA - Cap. 3: derivar L_i^2=s_i'*s_i fornece
-% qdot_i=u_i'*v+(r_i cross u_i)'*omega, u_i=s_i/L_i.
-% Este Jacobiano recebe twist [v;omega], NAO taxas Euler diretamente;
-% o solver de pose converte taxas Euler para omega com a matriz E.
-p = X(1:3);
-R = rotacao_zyx(X(4),X(5),X(6));
-Jq = zeros(6,6);
-
-for i = 1:6
-    ri = R*par.P(:,i);
-    si = p + ri - par.B(:,i);
-    comprimento=norm(si);
-    if comprimento<1e-12
-        error('Configuracao degenerada: a perna %d possui comprimento nulo.',i);
-    end
-    ui = si/comprimento;
-    Jq(i,1:3) = ui.';
-    Jq(i,4:6) = cross(ri,ui).';
+function J=jacobiano_das_pernas(r,u)
+% Cap. 3: derivar o comprimento fornece uma linha por atuador.
+% O produto vetorial usa cada coluna (ancoragem e direcao da mesma perna).
+J=[u.' cross(r,u,1).'];
 end
+
+function Jq=jacobiano_stewart(X,par)
+[~,Jq]=cinematica_inversa(X,par);
 end
 
 function [ok,q,Jq] = ponto_valido(X,par,qmin,qmax)
-q = cinematica_inversa(X,par);
-Jq = jacobiano_stewart(X,par);
+[q,Jq]=cinematica_inversa(X,par);
 ok = all(q >= qmin) && all(q <= qmax) && rank(Jq,1e-8) == 6;
 end
 
@@ -188,6 +183,28 @@ r=R*d.P;off=R*d.e(:);mn(3)=max(mn(3),off(3)-min(r(3,:))+1e-6);
 if any(mn>=mx),error('robotica:WorkspaceVazio','Sem dominio superior para os cursos e orientacao informados.');end
 end
 
+function classe=classificar_workspace(tcp,R,d)
+% Corte de orientacao fixa. As seis esferas de curso usam o mesmo R em
+% todas as amostras. Primeiro filtramos pelas pernas; so as poses que
+% satisfazem os seis cursos precisam da decomposicao singular do Jacobiano.
+centro=tcp-R*d.e(:);
+r=R*d.P;
+L=zeros(6,size(tcp,2));
+for i=1:6
+    L(i,:)=vecnorm(centro+r(:,i)-d.B(:,i),2,1);
+end
+q=L-d.L0(:);
+dentro=all(q>=d.qmin(:) & q<=d.qmax(:),1) & centro(3,:)+min(r(3,:))>0;
+classe=zeros(1,size(tcp,2));
+for k=find(dentro)
+    u=(centro(:,k)+r-d.B)./L(:,k).';
+    sv=svd(jacobiano_das_pernas(r,u));
+    condicao=inf;
+    if sv(end)>eps,condicao=sv(1)/sv(end);end
+    classe(k)=1+(condicao>d.condmax/10)+(condicao>d.condmax);
+end
+end
+
 function g=geometria_cena(X,d)
 % Geometria de UMA pose recuperada, comum a criacao e a animacao.
 % Ancoragens, disco e pernas recebem a mesma transformacao rigida.
@@ -275,11 +292,9 @@ f=avaliar(X);info.residuo=norm(f,inf);info.convergiu=info.residuo<=tol;
         r=R*par.P;s=pose(1:3)+r-par.B;comprimentos=sqrt(sum(s.^2,1));
         f=comprimentos.'-par.L0(:)-q;
         if nargout<2,return,end
-        A=zeros(6);theta=pose(5);psi=pose(6);
+        theta=pose(5);psi=pose(6);
         E=[cos(psi)*cos(theta) -sin(psi) 0;sin(psi)*cos(theta) cos(psi) 0;-sin(theta) 0 1];
-        for k=1:6
-            u=s(:,k)/max(comprimentos(k),eps);
-            A(k,:)=[u.' cross(r(:,k),u).'*E];
-        end
+        A=jacobiano_das_pernas(r,s./max(comprimentos,eps));
+        A(:,4:6)=A(:,4:6)*E;
     end
 end

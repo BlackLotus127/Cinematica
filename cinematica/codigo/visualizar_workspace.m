@@ -17,7 +17,9 @@ if ~M.valida
     S=P;if isfield(d,'cascaP'),S=d.cascaP;end
     try
         F=boundary(S(1,:).',S(2,:).',S(3,:).',.8);
-        M.V=S.';M.F=F;M.valida=true;
+        % Enviar ao patch apenas vertices usados pelas faces da fronteira.
+        [vertices,~,indices]=unique(F(:));
+        M.V=S(:,vertices).';M.F=reshape(indices,size(F));M.valida=true;
     catch
         M.V=zeros(0,3);M.F=zeros(0,3);
     end

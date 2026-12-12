@@ -1,24 +1,27 @@
 # Apresentação de cinemática robótica
 
-Na pasta principal do projeto, execute **app_robotica_cinematica**. Comece pelo antropomórfico sem pulso para explicar a posição. Passe ao modelo com pulso para mostrar a orientação. Use a Stewart para demonstrar como a inversa muda em uma cadeia fechada.
-
-| Durante a apresentação | Onde ir |
-|---|---|
-| Mostrar uma simulação do início ao fim | [Roteiro na tela](#roteiro-na-tela) |
-| Explicar a conta que o professor fez no quadro | [Direta, inversa e conferência](#do-quadro-ao-programa) |
-| Identificar um eixo, um elo ou o TCP | [Leitura da animação](#leitura-da-animação) |
-| Explicar por que a ferramenta acompanha a superfície | [Orientação na ponta](#orientação-na-ponta) |
-| Explicar uma perna e as seis restrições | [Plataforma de Stewart](#plataforma-de-stewart) |
-| Mostrar a fórmula de um manipulador | [Modelos dos cinco braços](#modelos-dos-cinco-braços) |
-| Preparar as evidências da entrega | [Ensaios e relatório](#ensaios-e-relatório) |
+Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_robotica_cinematica`. Para a apresentação, use a tabela abaixo com o simulador aberto. As deduções e as fontes estão mais abaixo para consulta.
 
 ## Roteiro na tela
 
-1. **Geometria.** Selecione **Antropomórfico RRR** e **Sem pulso (3 GL)**. Identifique a base, o ombro e o cotovelo. Aponte as três juntas na animação quando a simulação começar.
-2. **Espaço de trabalho.** Confira medidas e limites e clique em **Espaço de trabalho**. O primeiro **SIMULAR** também abre essa etapa. Em **Corte por plano**, escolha XY, XZ ou YZ e leia a coordenada fixa em metros. O contorno destacado em 3D é a linha mostrada em 2D. Em uma casca amostrada, esse contorno é aproximado. Em **Projeção 2D**, todos os níveis se sobrepõem.
-3. **Movimento.** Escolha a trajetória e clique em **SIMULAR**. Mostre um alvo, as juntas encontradas pela inversa e a ponta reconstruída pela direta. Compare pedido, realizado e erro na mesma amostra. O resumo identifica amostras rejeitadas.
-4. **Orientação.** Abra o modelo com pulso. Escolha **Superficie: normal + tangente** e depois **Comparar TCP e desejado**. Pause no meio do percurso e mostre o eixo longitudinal da ferramenta e a tangente.
-5. **Stewart.** Abra a plataforma, mostre o espaço para uma orientação fixa e depois uma trajetória. Aponte as duas ancoragens de uma perna e acompanhe seu comprimento. Compare o TCP pedido com o recuperado pela direta.
+| Passo | O que fazer | O que explicar ao professor |
+|---|---|---|
+| **1 · Mostrar o alcance** | Na central, abra **Cadeia aberta sem pulso (3 GL)** e selecione o antropomórfico RRR. Confira a geometria e clique em **Espaço de trabalho**. Em **Corte por plano**, escolha XZ e indique o valor fixo de Y. | “Com esses elos e cursos, esta seção mostra onde o braço chega nesse plano. Se eu trocar para projeção, também aparecem pontos de outras profundidades.” |
+| **2 · Explicar a inversa e a direta** | Volte à janela do braço, escolha uma reta e clique em **SIMULAR**. Pause, mostre as juntas e abra a comparação do ponto terminal. | “Comecei pelo ponto pedido. A inversa encontrou as juntas. A direta usou essas juntas para reconstruir a ponta. O erro é a distância entre o ponto pedido e o reconstruído.” |
+| **3 · Mostrar o referencial na ponta** | Na central, abra **Cadeia aberta com pulso (4/6 GL)**. Use o RRR e a orientação por **normal e tangente**. Pause o movimento e selecione **Comparar TCP e desejado**. | “No RRR, o eixo X vermelho aponta contra a normal da superfície e o Z azul acompanha a tangente. Os dois vetores fixam como a ferramenta toca e percorre a peça.” |
+| **4 · Explicar a Stewart** | Abra **Plataforma de Stewart**. Com a geometria padrão, clique em **Espaço de trabalho**. Examine o corte, retorne à janela da Stewart e clique em **SIMULAR**. Abra **Atuadores → Comprimentos q** e **Análise → Comparação**. | “Conhecendo a pose do disco, obtenho seis comprimentos. A direta parte desses comprimentos e recupera a pose. Aqui comparo o TCP recuperado com o pedido.” |
+
+**Se o primeiro clique em SIMULAR abrir o workspace**, o programa está na primeira etapa prevista no V2. Examine a casca e volte à janela do robô. O próximo **SIMULAR** executa a trajetória. Na Stewart, uma mudança nos cursos, na geometria, na base ou na orientação do corte exige atualizar o workspace. Alterar apenas Pi e Pf permite usar o corte já calculado.
+
+### Consulta durante as perguntas
+
+| Se o professor pedir… | Vá direto para… |
+|---|---|
+| A dedução feita no quadro ou a fórmula de outro braço | [Exemplo do RRR](#do-quadro-ao-programa) · [Direta e inversa dos cinco braços](#modelos-dos-cinco-braços) |
+| O eixo de uma junta ou a orientação de contato | [Referenciais das juntas](#leitura-da-animação) · [Tríade do TCP](#orientação-na-ponta) |
+| O desenho das pernas ou o fechamento da cadeia | [Geometria e seis restrições da Stewart](#plataforma-de-stewart) |
+| As três superfícies e seus resultados | [Parâmetros dos seis ensaios](#ensaios-e-relatório) |
+| O código usado ou o capítulo do livro | [Mapa dos arquivos](#onde-encontrar-cada-assunto) · [Fontes](#fontes-para-o-relatório) |
 
 ## Do quadro ao programa
 
@@ -306,13 +309,30 @@ não as substitui silenciosamente por uma aproximação.
 
 ## Ensaios e relatório
 
-São seis execuções. Faça cada linha da tabela duas vezes, uma com o antropomórfico de seis graus de liberdade e outra com a Stewart. Em cada robô, mostre o espaço de trabalho antes de escolher a trajetória e selecione a orientação da ferramenta pela superfície.
+O plano V2 (p. 2–3) pede **plano inclinado, elipsoide e superfície qualquer** para o antropomórfico com pulso e para a Stewart. São três tarefas em dois robôs. O comando abaixo executa as seis conferências numéricas em sequência. Durante a apresentação, abra a interface para mostrar a animação e os gráficos.
 
-| Trajetória | O que conferir durante o movimento |
-|---|---|
-| Plano inclinado | A normal permanece constante. Em um trecho reto, a tangente também permanece constante. Confira se a ponta percorre o plano com a inclinação pedida. |
-| Elipsoide | A normal muda de direção ao longo do percurso. Compare o eixo de ataque da ferramenta com a normal local também no meio da curva. |
-| Superfície livre | Registre a parametrização e o trecho escolhido. Confira a tangente ao caminho, a normal local e a orientação da ponta em mais de uma pose. |
+```matlab
+addpath(fullfile('cinematica','codigo'))
+verificar_simulador_robotica('ensaios')
+```
+
+### Como reproduzir os ensaios
+
+Selecione o modo do plano **Vetores**. Nos dois robôs use normal `[0.119712 0 0.992809]` e direção x do plano `[0.992809 0 -0.119712]` (inclinação de 0,12 rad em torno de Y, arredondada para digitação). Selecione a orientação da ferramenta pela superfície. As medidas abaixo estão em metros.
+
+| Campo | Antropomórfico com pulso X–Y–X | Plataforma de Stewart |
+|---|---|---|
+| Origem do plano em relação à base | `[0.38 0 0.29]` | `[0 0 0.416]` |
+| Geometria usada no ensaio | Altura 0,30 e elos 0,45 e 0,35. Pulso 0,06 e efetuador 0,08. Excentricidades nulas. | Raios 0,40 e 0,24. Pares 20° e 10°. L0 e excentricidade do TCP nulos. |
+| Juntas e cursos | Semente do braço `[0 -1.012647 2.258702]` rad. Pulso inicialmente em zero. Cursos de −π a π nas seis juntas. | Cursos de 0,28 a 0,72 nas seis pernas. Base fixa na origem. |
+
+| Tarefa | Campos da trajetória em {F} | O que mostrar |
+|---|---|---|
+| **Plano inclinado** | **No plano → Reta**. Pi `[0 0 0]`, Pf `[0.035 0 0]`. | Pause no meio. A normal permanece perpendicular ao plano e a tangente aponta de Pi para Pf. |
+| **Elipsoide** | **Sobre superfície → Elipsoide**. Centro `[0 0 0]`, semieixos `[0.05 0.04 0.03]`. UV inicial `[0 0.1]`, final `[0 0.2]`. | Compare início e fim. A normal e o referencial da ponta mudam com a curvatura. |
+| **Superfície livre** | **Sobre superfície → Livre**. Centro `[0 0 0]`. Preencha os campos x, y, z com `u`, `v`, `u^2+v^2`. Domínio UV `[-0.1 0.1 -0.1 0.1]`. Vá de `[0 0]` a `[0.035 0]`. | Mostre a expressão da superfície e a ponta seguindo o trecho do paraboloide. |
+
+O verificador usa 41 amostras por tarefa e confere a orientação reconstruída pela direta, inclusive nos extremos do caminho. Na Stewart, a vista do workspace usa o **Euler inicial / corte** para fixar a orientação da plataforma. Durante a tarefa sobre uma superfície, a orientação varia com a normal e a tangente.
 
 Para cada execução, anote a geometria e os limites usados. Guarde a comparação entre o movimento desejado e o obtido pela direta, os erros de posição e orientação e as amostras rejeitadas. No antropomórfico, acompanhe também os ângulos do pulso. Na Stewart, acompanhe os seis comprimentos das pernas e a pose recuperada a partir deles. Esses registros fornecem as figuras e os valores da simulação para o relatório.
 
@@ -327,6 +347,8 @@ erros, comprimentos dos elos e ausência de saltos. Para 3/4 GL explicar quais
 componentes de orientação não são controladas. Esses resultados devem vir da
 execução, não de uma afirmação de que todo manipulador já foi validado.
 
+</details>
+
 ### Conferência antes da apresentação
 
 Na pasta raiz, execute os comandos abaixo. O primeiro torna o verificador disponível antes de abrir a interface.
@@ -340,7 +362,11 @@ Para executar só os seis ensaios do plano, use `verificar_simulador_robotica('e
 
 O modo `verificar_simulador_robotica('interface')` também exercita janelas ocultas. Confira no monitor da apresentação a legenda, a rolagem, o movimento e a comparação entre alvo e ponta. A auditoria em Python verifica fórmulas de referência. Os gráficos e erros que entram no relatório devem vir de uma execução do projeto no MATLAB.
 
-</details>
+### O que levar para o relatório desta etapa
+
+Para cada braço, salve uma imagem da postura com os referenciais, registre as medidas e apresente a direta e pelo menos uma solução da inversa para o mesmo alvo. Para os seis ensaios do V2, registre a comparação do TCP e o maior erro de posição e orientação. Na Stewart, inclua o gráfico dos comprimentos e identifique as seis restrições de fechamento. Guarde o corte do workspace com a orientação e o nível do plano visíveis.
+
+O V2 também descreve a entrega final de dinâmica e controle. Ela pede Euler–Lagrange com multiplicadores para a Stewart e CAD, Simulink, ganhos, torques e *scopes* para o antropomórfico. A etapa apresentada neste guia cobre a cinemática. Os gráficos de pose recuperada verificam o modelo geométrico.
 
 ## Onde encontrar cada assunto
 

@@ -15,16 +15,18 @@ Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_ro
 
 **Se o primeiro clique em SIMULAR abrir o workspace**, o programa está na primeira etapa prevista no V2. Examine a casca e volte à janela do robô. O próximo **SIMULAR** executa a trajetória. Na Stewart, uma mudança nos cursos, na geometria, na base ou na orientação do corte exige atualizar o workspace. Alterar apenas Pi e Pf permite usar o corte já calculado.
 
-#### Demonstração rápida do cartesiano
+#### Demonstração do cartesiano com 4 GL
 
-1. Abra **Cadeia aberta com pulso**, selecione **Cartesiano PPP** com os campos padrão. O app prepara a reta vertical. Se estiver usando outro percurso, o botão **Exemplo de reta vertical** em **Ações e câmera** carrega a demonstração. Em **Espaço de trabalho**, examine o alcance e volte à janela do braço. Clique em **SIMULAR**.
-2. Observe a junta prismática Z. O TCP sobe **10 cm**, de 0,18 m a 0,28 m na base padrão. As outras duas juntas mantêm a posição. Os três trilhos representam os cursos disponíveis. Em **Juntas**, a curva de q3 mostra o deslocamento mesmo quando a perspectiva dificulta vê-lo.
-3. Clique em **PAUSAR**, leia a pose e use **CONTINUAR** para partir dela. **REINICIAR** volta à primeira amostra do resultado calculado. Use **SIMULAR** depois de editar a tarefa.
-4. Para explicar a orientação, selecione **Comparar TCP e desejado**. Com o plano vertical deste exemplo, o eixo vermelho aponta contra a normal e o azul sobe pela reta. Uma reta oblíqua também pode estar ao alcance do PPP em posição, mas seguir sua tangente com o eixo azul exigiria inclinar o pulso. Se aparecer **Orientação do pulso Z**, leia o ângulo pedido em relação a +Z da base. **Manter percurso** conserva seus dados. **Carregar reta vertical** prepara o exemplo de 10 cm para o próximo **SIMULAR**. Para demonstrar só o posicionamento, use a cadeia sem pulso.
+1. Abra **Cadeia aberta com pulso (4/6 GL)** e selecione **Cartesiano PPP**. Em uma sessão nova, o app seleciona **Contato PPP: montagem fixa do exemplo**. Se estiver com uma configuração editada, clique em **Exemplo cartesiano no plano** para recuperar a diagonal e o plano de bancada.
+2. Clique em **SIMULAR**. Na primeira vez, examine o espaço de trabalho, volte à janela do robô e clique em **SIMULAR** novamente. Na diagonal, o TCP percorre 10 cm em −X e sobe 10 cm. O pulso mantém o ângulo porque a normal do plano e a tangente da reta são constantes.
+3. **Para mostrar as quatro juntas em movimento**, escolha **Tipo de tarefa → Superfície livre** e clique em **SIMULAR**. O TCP descreve uma hélice num cilindro de raio 6,5 cm. Na aba **Juntas**, mostre X e Y contornando a peça, Z subindo 9,1 cm e o pulso girando 1,4 rad (80,2°).
+4. Em **Comparar TCP e desejado**, pause no meio da hélice. A seta vermelha da ponta aponta contra a normal do cilindro e a azul segue a tangente. **CONTINUAR** retoma desse instante. Para testar os outros suportes, escolha **Esfera**, **Calota**, **Elipsoide** ou **Toroide**. Cada exemplo percorre um arco horizontal sobre a peça, com Z constante e giro do pulso durante o contato.
+
+**Se o professor perguntar como um pulso de um eixo consegue seguir a hélice**, mostre a expressão `R_TCP = Rz(q4) Rx(β)`. O simulador representa uma ferramenta montada com ângulo fixo β em torno do próprio eixo longitudinal X. O exemplo plano e a hélice usam 45°. Os quatro arcos usam 90°. A montagem é escolhida antes de cada ensaio e permanece fixa em todas as amostras. As quatro coordenadas comandadas são X, Y, Z e q4. Na montagem original, acessível em **Superfície: normal + tangente**, β vale zero.
 
 ### Como trocar o suporte da trajetória
 
-Em **Tipo de tarefa**, escolha **No plano** ou diretamente o nome da superfície. Na aba **Superfícies**, confira o centro, os raios e os parâmetros UV inicial e final. Clique em **SIMULAR** para calcular o novo percurso. O seletor **Plano / superfície** na animação dos braços controla a visibilidade do suporte. Para mostrar uma superfície no cartesiano ou no SCARA com pulso Z, escolha **Superfície livre** no plano vertical padrão. O exemplo usa um cilindro parabólico e percorre uma reta vertical de 9 cm sobre ele. As demais superfícies podem exigir inclinações que o pulso axial não produz. Na Stewart, os exemplos começam em trechos curtos para respeitar os cursos das seis pernas. Se editar o trecho e uma perna atingir o limite, o diagnóstico identifica a perna, o instante e o comprimento solicitado.
+Em **Tipo de tarefa**, escolha **No plano** ou diretamente o nome da superfície. Na aba **Superfícies**, confira o centro, os raios e os parâmetros UV inicial e final. Clique em **SIMULAR** para calcular o novo percurso. O seletor **Plano / superfície** na animação dos braços controla a visibilidade do suporte. No SCARA com pulso Z e no cartesiano com a montagem original (β = 0), escolha **Superfície livre** no plano vertical padrão. O exemplo usa um cilindro parabólico e percorre uma reta vertical de 9 cm sobre ele. As demais superfícies podem exigir inclinações que o pulso axial não produz. Na Stewart, os exemplos começam em trechos curtos para respeitar os cursos das seis pernas. Se editar o trecho e uma perna atingir o limite, o diagnóstico identifica a perna, o instante e o comprimento solicitado.
 
 ## Consulta durante as perguntas
 
@@ -243,7 +245,7 @@ Rejeitar |c|>1 além da tolerância numérica. Nas singularidades, conservar a
 coordenada livre anterior quando possível. Não trocar de ramo para esconder
 uma falha. Para offsets não nulos, conferir a inversa contra a direta completa;
 as fórmulas acima são referências nominais, não soluções gerais com offsets.
-No pulso, resolver R_3T=R_03' R_0Td na sequência física configurada (RRR: XYX).
+Com a montagem original, resolver R_3T=R_03' R_0Td na sequência física configurada (RRR: XYX). No contato indexado do PPP, retirar primeiro a montagem fixa da orientação pedida: R_flange,d = R_0Td Rx(β)ᵀ. O recuo do TCP até o centro do pulso usa o deslocamento físico expresso nessa flange.
 PPP/SCARA possuem só um eixo adicional Z e não realizam qualquer rotação 3D.
 
 </details>
@@ -253,8 +255,8 @@ PPP/SCARA possuem só um eixo adicional Z e não realizam qualquer rotação 3D.
 
 Vetores coluna; transformações homogêneas T_AB levam coordenadas de B para A.
 T_WT=T_W0*T_03*T_3pulso*T_pulsoT. A ferramenta com pulso possui deslocamento
-local d=[l_p+l_e;0;0]+e_TCP. Logo p_T=p_3+R_T*d e o centro desejado é
-p_3d=p_Td-R_Td*d. O alvo não deve ser usado diretamente como centro do pulso.
+local d=[l_p+l_e;0;0]+e_TCP expresso na flange. Logo p_T=p_3+R_flange*d e o centro desejado é
+p_3d=p_Td−R_flange,d*d. A orientação da flange coincide com a do TCP quando β=0. O alvo não deve ser usado diretamente como centro do pulso.
 R_y positivo inclina o eixo x para z negativo. Esse sinal é parte da convenção,
 não um defeito a corrigir apenas porque o braço aparenta subir ao contrário.
 As excentricidades e1/e2/e3 pertencem aos referenciais locais dos respectivos elos.

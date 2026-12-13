@@ -32,7 +32,7 @@ for k=1:N
     [pF,psF,pssF,nF]=caminho_plano(cfg.caminho,cfg.piF,cfg.pfF,cfg.cF,S(k),cfg.pontosF,cfg.superficie);
     PF(:,k)=pF;NormaisF(:,k)=nF;PD(:,k)=R0F*pF+cfg.plano.origem(:);
     VD(:,k)=R0F*(psF*SD(k));AD(:,k)=R0F*(pssF*SD(k)^2+psF*SDD(k));
-    if strcmp(cfg.orientacaoFerramenta,'superficie')
+    if ~strcmp(cfg.orientacaoFerramenta,'manual')
         if norm(psF)<1e-12
             % Nas paradas, usa a tangente geometrica unilateral do trecho.
             sVizinho=min(1,S(k)+1e-4);if S(k)>=1,sVizinho=1-1e-4;end
@@ -48,8 +48,13 @@ for k=1:N
     end
 end
 
-centrosDesejados=PD;
-for k=1:N,centrosDesejados(:,k)=PD(:,k)-RD(:,:,k)*deslocamentoTerminal(cfg);end
+% R_TCP = R_flange * R_montagem. O recuo usa o deslocamento fisico
+% expresso na flange, inclusive para dados antigos com eTCP nao nulo.
+Rflange=RD;centrosDesejados=PD;dTerminal=deslocamentoTerminal(cfg);
+for k=1:N
+    Rflange(:,:,k)=RD(:,:,k)*cfg.RmontagemTCP.';
+    centrosDesejados(:,k)=PD(:,k)-Rflange(:,:,k)*dTerminal;
+end
 alcance=GeometriaWorkspace.diagnosticar_alcance_rrr(cfg,centrosDesejados);
 
 Q=zeros(n,N);P=zeros(3,N);R=zeros(3,3,N);T=zeros(4,4,N);Pontos=zeros(3,7,N);
@@ -61,11 +66,11 @@ passoProposto=zeros(1,N);descontinuo=false(1,N);recuperado=false(1,N);
 % Ao impor um ramo, usa a proxima pose como semente inicial para evitar
 % escolher a representacao +/-pi que impede a continuidade logo no inicio.
 if strcmp(cfg.tipo,'Antropomorfico RRR') && ramoImposto(cfg) && N>1
-    pProximo=PD(:,2)-RD(:,:,2)*deslocamentoTerminal(cfg);
+    pProximo=centrosDesejados(:,2);
     [semente,okSemente]=ikBase(cfg.tipo,pProximo,cfg.l,qBAnterior,cfg.qmin,cfg.qmax,cfg);
     if okSemente
         qBAnterior=semente;Tsemente=fkBase(cfg.tipo,semente,cfg.l,cfg);
-        [sementePulso,okPulso]=ikPulso(cfg.tipo,Tsemente(1:3,1:3)'*RD(:,:,2),...
+        [sementePulso,okPulso]=ikPulso(cfg.tipo,Tsemente(1:3,1:3)'*Rflange(:,:,2),...
             qPAnterior,cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);
         if okPulso,qPAnterior=sementePulso;end
     end
@@ -75,8 +80,7 @@ for k=1:N
     % O ponto planejado e a extremidade. Em todo modo com pulso, l_p e
     % l_e seguem a orientacao terminal; portanto a IK posiciona antes o
     % centro do pulso, recuando essa extensao fisica.
-    dTerminal=deslocamentoTerminal(cfg);
-    pCentro=PD(:,k)-RD(:,:,k)*dTerminal;
+    pCentro=centrosDesejados(:,k);
     [qB,ok,ramosBase]=ikBase(cfg.tipo,pCentro,cfg.l,qBAnterior,cfg.qmin,cfg.qmax,cfg);
     if ~ok
         status(k)="posicao fora do alcance";
@@ -96,7 +100,7 @@ for k=1:N
     if ok && strcmp(cfg.tipo,'Antropomorfico RRR') && GeometriaWorkspace.cruza_coluna_rrr(pontosBase)
         ok=false;status(k)="elo distal cruza a coluna";
     end
-    [qP,okPulso]=ikPulso(cfg.tipo,Tb(1:3,1:3)'*RD(:,:,k),qPAnterior,cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);
+    [qP,okPulso]=ikPulso(cfg.tipo,Tb(1:3,1:3)'*Rflange(:,:,k),qPAnterior,cfg.qPulsoMin,cfg.qPulsoMax,cfg.sequenciaPulso);
     if ~okPulso && status(k)=="ok",status(k)="orientacao fora dos limites";end
     q=[qB;qP];
     precisaRecuperar=~ok || ~okPulso;
@@ -105,7 +109,7 @@ for k=1:N
             ~(alcance.aplicavel && ismember(k,alcance.indices_fora))
         % A solucao mais proxima do BRACO pode bloquear o pulso.
         % Avalia a pose completa sem relaxar limites ou continuidade.
-        [alternativa,conseguiu]=recuperarPose(pCentro,RD(:,:,k),[qBAnterior;qPAnterior],cfg,k>1,ramosBase);
+        [alternativa,conseguiu]=recuperarPose(pCentro,Rflange(:,:,k),[qBAnterior;qPAnterior],cfg,k>1,ramosBase);
         if conseguiu
             q=alternativa;ok=true;okPulso=true;status(k)="ok";recuperado(k)=true;
         end
@@ -164,7 +168,10 @@ end
 function cfg=normalizarCfg(cfg)
 if ~isfield(cfg,'superficie'),cfg.superficie=struct;end
 if ~isfield(cfg,'orientacaoFerramenta'),cfg.orientacaoFerramenta='manual';end
-if ~ismember(cfg.orientacaoFerramenta,{'manual','superficie'})
+cfg.RmontagemTCP=eye(3);
+if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && strcmp(cfg.tipo,'Cartesiano PPP')
+    cfg.RmontagemTCP=Trajetorias.montagemTCP(cfg.caminho);
+elseif ~ismember(cfg.orientacaoFerramenta,{'manual','superficie'})
     error('robotica:OrientacaoInvalida','Orientacao deve ser manual ou superficie.');
 end
 obrig={'tipo','l','qInicial','qmin','qmax','eTCP','plano','mundo','piF','pfF','cF','caminho','perfil','tempo','intervalos'};
@@ -520,6 +527,7 @@ end
 function [T,pts]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)
 q=q(:);[Tb,basePts]=fkBase(tipo,q(1:3),l,cfg);Tw=wristRotation(tipo,q(4:end),sequencia);Tw4=[Tw zeros(3,1);0 0 0 1];
 T=Tb*Tw4*translacao(dTerminal);
+T(1:3,1:3)=T(1:3,1:3)*cfg.RmontagemTCP;
 c=Tb(1:3,4);Tflange=Tb*Tw4*translacao([lPulso;0;0]);
 % 1--4: base/braco; 5: centro do pulso; 6: flange apos l_p; 7: terminal.
 pts=[basePts c Tflange(1:3,4) T(1:3,4)];

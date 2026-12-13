@@ -202,6 +202,19 @@ methods (Static)
         c.uvInicial=[0;0];c.uvFinal=[.04;0];
     end
     exemplos.superficie_livre=c;
+    if nargin>=2 && strcmp(eixoFerramenta,'PPP')
+        % No suporte vertical padrao, (x_F,y_F,z_F) corresponde a (X,-Z,Y).
+        % u=0 corta as quadricas num plano horizontal. O pulso segue a normal.
+        c.centro=[.08;0;.02];c.raios=[.075;.055;.045];
+        c.uvInicial=[0;.95];c.uvFinal=[0;.20];
+        exemplos.superficie_esfera=c;exemplos.superficie_calota=c;exemplos.superficie_elipsoide=c;
+        c.uvInicial=[0;.25];c.uvFinal=[0;1.45];exemplos.superficie_toroide=c;
+        % Cilindro vertical em {0}. dz/du=raio: tangente a 45 graus de +Z.
+        % Su x Sv aponta para fora; as quatro coordenadas articulares variam.
+        c.expressoes={'0.065*cos(u)','-v','0.065*sin(u)'};
+        c.dominio=[0 2*pi;-.08 .10];c.uvInicial=[.3;-.045];c.uvFinal=[1.7;.046];
+        exemplos.superficie_livre=c;
+    end
     end
 
     %% painel_superficie
@@ -218,12 +231,28 @@ methods (Static)
     valores={mat2str(centroInicial(:).',15),'[0.05 0.04 0.03]','[0 0.25]','[6.283185307179586 0.75]','1.047197551196598','[0 6.283185307179586 0 1]','0.05*cos(u)','0.05*sin(u)','0.02*v+0.01*sin(2*u)'};
     if nargin<4,eixoFerramenta='X';end
     exemplos=PaineisRobotica.exemplos_superficie(centroInicial,eixoFerramenta);
-    salvos=struct();
+    salvos=struct();porMontagem=struct();
     catalogo=Trajetorias.catalogo();tipoSelecionado='superficie_esfera';seletorTipo=[];
     pronto=false;controles=struct;grupo=pai.Parent;fig=ancestor(pai,'figure');anterior=grupo.SelectionChangedFcn;
     grupo.SelectionChangedFcn=@selecionar;
     if isfield(exemplos,tipoSelecionado),aplicar(exemplos.(tipoSelecionado));end
+    painel.usarExemplos=@usarExemplos;
     painel.ler=@ler;painel.aplicar=@aplicar;painel.tipo=@obterTipo;painel.selecionar=@definirTipo;painel.mostrar=@construir;
+        function usarExemplos(montagem)
+            if strcmp(montagem,eixoFerramenta),return,end
+            salvos.(tipoSelecionado)=lerTextos();porMontagem.(eixoFerramenta)=salvos;
+            eixoFerramenta=montagem;exemplos=PaineisRobotica.exemplos_superficie(centroInicial,montagem);
+            salvos=struct();
+            if isfield(porMontagem,montagem),salvos=porMontagem.(montagem);end
+            if isfield(salvos,tipoSelecionado)
+                valores=salvos.(tipoSelecionado);
+                for j=1:numel(campos)
+                    if pronto,controles.(campos{j}).Value=valores{j};end
+                end
+            else
+                aplicar(exemplos.(tipoSelecionado));
+            end
+        end
         function selecionar(src,evt)
             if ~JanelasRobotica.objeto_grafico_ativo(pai) || ~JanelasRobotica.objeto_grafico_ativo(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
             if isa(anterior,'function_handle'),anterior(src,evt);end

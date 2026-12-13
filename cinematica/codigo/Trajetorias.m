@@ -24,6 +24,14 @@ methods (Static)
         end
     end
 
+    function [R,beta]=montagemTCP(caminho)
+        % Indexacao MECANICA em torno do eixo longitudinal X da ferramenta.
+        % Cada ensaio tem uma montagem constante; nenhuma junta extra e comandada.
+        beta=pi/4;
+        if startsWith(caminho,'superficie_') && ~strcmp(caminho,'superficie_livre'),beta=pi/2;end
+        R=[1 0 0;0 cos(beta) -sin(beta);0 sin(beta) cos(beta)];
+    end
+
     %% Lei de movimento s(t) e suas derivadas
     function [s,sd,sdd,jerk]=perfil(nome,t,T)
         % CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta

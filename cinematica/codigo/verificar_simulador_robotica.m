@@ -96,6 +96,34 @@ c.piF=[.23;.12;0];c.pfF=[.23;.02;0];o=planejar_manipuladores_6gl(c);
 assert(isempty(o.indices_invalidos) && max(o.erro_orientacao_rad)<1e-6 && ...
     max(o.erro_posicao)<1e-6 && norm(o.P_TCP(:,end)-o.P_TCP(:,1)-[0;0;.10])<1e-8,...
     'PPP axial perdeu a reta vertical de 10 cm ou a orientacao de contato.');
+% Mesmos dados usados pelos seletores da janela. Compara a FK com a
+% normal e a derivada geometrica de S(u,v), inclusive nas duas paradas.
+c.orientacaoFerramenta='contato_indexado';c.pfF=[.13;.02;0];
+exemplos=PaineisRobotica.exemplos_superficie([.30;0;0],'PPP');
+nomes=[{'reta'};fieldnames(exemplos)];
+for j=1:numel(nomes)
+    c.caminho=nomes{j};c.superficie=struct;
+    if isfield(exemplos,c.caminho),c.superficie=exemplos.(c.caminho);end
+    o=planejar_manipuladores_6gl(c);
+    assert(numel(o.t)==101 && isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-8 && ...
+        max(o.erro_orientacao_rad)<1e-6,'Falhou o contato PPP 4 GL em %s.',c.caminho);
+    for k=1:numel(o.t)
+        [~,dp,~,n]=caminho_plano(c.caminho,c.piF,c.pfF,c.cF,o.s(k),[],c.superficie);
+        assert(norm(o.R_TCP(:,1,k)+o.R0F*n)<1e-6 && norm(o.R_TCP(:,3,k)-o.R0F*dp/norm(dp))<1e-6);
+    end
+    cursos=max(o.q,[],2)-min(o.q,[],2);
+    if strcmp(c.caminho,'superficie_livre')
+        assert(all(cursos>[.05;.05;.08;1]),'A helice precisa movimentar os quatro eixos.');
+    elseif strcmp(c.caminho,'reta')
+        assert(norm(o.P_TCP(:,end)-o.P_TCP(:,1)-[-.1;0;.1])<1e-8);
+    else
+        assert(cursos(4)>.3,'O arco deve exigir giro real do pulso.');
+    end
+    fprintf('[OK] PPP 4 GL %s: %d poses; cursos [m m m rad]=%s.\n',c.caminho,numel(o.t),mat2str(cursos.',4));
+end
+% A montagem e rigida tambem em um pedido incompativel.
+c.caminho='reta';c.pfF=c.piF+[0;-.10;0];o=planejar_manipuladores_6gl(c);
+assert(numel(o.indices_invalidos)==101,'A montagem indexada girou sozinha para aceitar outra tangente.');
 fprintf('[OK] Referencial axial X: normal, tangente, rotacao de base e degeneracao.\n');
 end
 
@@ -2321,7 +2349,8 @@ end
 % Trajetoria invalida nao impede a etapa geometrica anterior.
 inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='[.35, -.050, 0]';
 robo=findall(app,'Tag','TipoRobo');robo.Value='Cartesiano PPP';cb=robo.ValueChangedFcn;cb(robo,[]);
-assert(strcmp(inicio.Value,'[0.23 0.12 0]'),'PPP nao preparou a reta vertical ao selecionar o modelo.');
+orientacao=findall(app,'Tag','OrientacaoFerramenta');
+assert(strcmp(orientacao.Value,'contato_indexado') && strcmp(inicio.Value,'[0.23 0.12 0]'),'PPP nao preparou a diagonal ao selecionar o modelo.');
 inicio.Value='ainda nao definido';
 sim=findall(app,'Tag','SimularCadeia');cb=sim.ButtonPushedFcn;cb(sim,[]);
 ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
@@ -2329,7 +2358,7 @@ assert(isgraphics(ws) && ~isempty(getappdata(app,'WorkspaceConfiguracao')),...
     'Workspace dependeu dos pontos de trajetoria.');
 % Percurso realizavel pelo pulso axial. A escolha explicita tambem corrige
 % a entrada planar invalida usada acima, sem precisar reabrir a janela.
-exemplo=findall(app,'Text','Exemplo de reta vertical');cb=exemplo.ButtonPushedFcn;cb(exemplo,[]);
+exemplo=findall(app,'Text','Exemplo cartesiano no plano');cb=exemplo.ButtonPushedFcn;cb(exemplo,[]);
 cb=sim.ButtonPushedFcn;cb(sim,[]);
 tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(tcp),'Simular nao criou o TCP do PPP.');
 pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarCadeia');
@@ -2345,14 +2374,14 @@ for i=2:numel(menu.Items)
     assert(strcmp(menu.Value,'Selecionar aba...'),'Falha ao abrir uma aba de resultado.');
 end
 dom=findall(app,'Tag','TipoTarefa');catalogo=Trajetorias.catalogo();cb=dom.ValueChangedFcn;
+inicio.Value='ignorado na superficie';
 for item=catalogo.superficie.valores
-    dom.Value=item{1};cb(dom,[]);
+    dom.Value=item{1};cb=dom.ValueChangedFcn;cb(dom,[]);
     secundario=findall(app,'Tag','TipoSuperficie');assert(strcmp(secundario.Value,item{1}));
+    cb=sim.ButtonPushedFcn;cb(sim,[]);
+    tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(findall(app,'Tag','SuperficieTarefa3D')));
+    aguardarAvanco(@()tcp.UserData,1);cb=pausa.ButtonPushedFcn;cb(pausa,[]);
 end
-dom.Value='superficie_livre';cb(dom,[]);
-inicio.Value='ignorado na superficie';cb=sim.ButtonPushedFcn;cb(sim,[]);
-tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(findall(app,'Tag','SuperficieTarefa3D')));
-aguardarAvanco(@()tcp.UserData,1);cb=pausa.ButtonPushedFcn;cb(pausa,[]);
 conferirLigacoesDosBotoes(app);
 JanelasRobotica.fechar_janela_segura(app);
 fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');

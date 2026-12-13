@@ -2382,6 +2382,15 @@ for item=catalogo.superficie.valores
     tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(findall(app,'Tag','SuperficieTarefa3D')));
     aguardarAvanco(@()tcp.UserData,1);cb=pausa.ButtonPushedFcn;cb(pausa,[]);
 end
+% Trocar de arquitetura com uma superficie aberta deve preparar o plano
+% seguinte e preservar rascunhos digitados, mesmo que estejam incompletos.
+robo.Value='Antropomorfico RRR';cb=robo.ValueChangedFcn;cb(robo,[]);
+assert(strcmp(inicio.Value,'ignorado na superficie'),'Perdeu o rascunho do plano inativo.');
+inicio.Value='[0.35 -0.05 0]';fim=findall(app,'Tag','FimTrajetoriaCadeia');fim.Value='[0.15 0.20 0]';
+robo.Value='Cartesiano PPP';cb(robo,[]);
+dom.Value='plano';cb=dom.ValueChangedFcn;cb(dom,[]);
+assert(strcmp(inicio.Value,'[0.23 0.12 0]') && strcmp(fim.Value,'[0.13 0.02 0]'),...
+    'Trocar de robo em uma superficie deixou a reta do robo anterior.');
 conferirLigacoesDosBotoes(app);
 JanelasRobotica.fechar_janela_segura(app);
 fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');

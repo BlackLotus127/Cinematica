@@ -24,6 +24,8 @@ Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_ro
 
 **Se o professor perguntar como um pulso de um eixo consegue seguir a hélice**, mostre a expressão `R_TCP = Rz(q4) Rx(β)`. O simulador representa uma ferramenta montada com ângulo fixo β em torno do próprio eixo longitudinal X. O exemplo plano e a hélice usam 45°. Os quatro arcos usam 90°. A montagem é escolhida antes de cada ensaio e permanece fixa em todas as amostras. As quatro coordenadas comandadas são X, Y, Z e q4. Na montagem original, acessível em **Superfície: normal + tangente**, β vale zero.
 
+Para guardar o ensaio, use **Salvar .mat** depois de simular. O arquivo inclui a configuração e o resultado correspondente. Se você editar a tarefa e salvar antes de simular de novo, ele guarda a configuração para a próxima execução. Ao salvar uma superfície, o programa também guarda o que estava digitado para o plano.
+
 ### Como trocar o suporte da trajetória
 
 Em **Tipo de tarefa**, escolha **No plano** ou diretamente o nome da superfície. Na aba **Superfícies**, confira o centro, os raios e os parâmetros UV inicial e final. Clique em **SIMULAR** para calcular o novo percurso. O seletor **Plano / superfície** na animação dos braços controla a visibilidade do suporte. No SCARA com pulso Z e no cartesiano com a montagem original (β = 0), escolha **Superfície livre** no plano vertical padrão. O exemplo usa um cilindro parabólico e percorre uma reta vertical de 9 cm sobre ele. As demais superfícies podem exigir inclinações que o pulso axial não produz. Na Stewart, os exemplos começam em trechos curtos para respeitar os cursos das seis pernas. Se editar o trecho e uma perna atingir o limite, o diagnóstico identifica a perna, o instante e o comprimento solicitado.

@@ -132,7 +132,7 @@ lblP1=uilabel(zp,'Text','P1 do plano em {0} [m]'); P1=uieditfield(zp,'text','Val
 lblP2=uilabel(zp,'Text','P2 do plano em {0} [m]'); P2=uieditfield(zp,'text','Value','[1 0 0.30]');
 lblP3=uilabel(zp,'Text','P3 do plano em {0} [m]'); P3=uieditfield(zp,'text','Value','[0 0 -0.70]');
 uilabel(zp,'Text','Pi em F [m]'); Pi=uieditfield(zp,'text','Tag','InicioTrajetoriaCadeia','Value','[0.35 -0.05 0]');
-uilabel(zp,'Text','Pf em F [m]'); Pf=uieditfield(zp,'text','Value','[0.15 0.20 0]');
+uilabel(zp,'Text','Pf em F [m]'); Pf=uieditfield(zp,'text','Tag','FimTrajetoriaCadeia','Value','[0.15 0.20 0]');
 lblOrientacaoFerramenta=uilabel(zp,'Text','Orientacao da ferramenta'); OrientacaoFerramenta=uidropdown(zp,'Tag','OrientacaoFerramenta','Items',{'Manual: Euler inicial/final','Superficie: normal + tangente'},'ItemsData',{'manual','superficie'},'Value','superficie','ValueChangedFcn',proteger(@mudarOrientacaoFerramenta));
 OrientacaoFerramenta.Tooltip='Superficie: x_TCP aponta contra a normal e z_TCP segue a tangente. Requer orientacao alcancavel pelos eixos do robo. Euler inicial/final sao usados apenas no modo Manual.';
 lblEulerInicialPT=uilabel(zp,'Text','Euler inicial do PT [rad]'); EulerInicialPT=uieditfield(zp,'text','Value','[0 0 0]');
@@ -446,7 +446,8 @@ function simular(~,~)
         else
             out=planejar_cadeia_aberta_plano(cfg);
         end
-        [out,ajuste]=Trajetorias.retemporizar(out,assistencia.ler());
+        [out,ajuste]=Trajetorias.retemporizar(out,cfg.assistencia);
+        out.entradasSimuladas=cfg;
         cfg=out.cfg;out.validacao=resumo_validacao(out);
         assistencia.mensagem({sprintf('Duracao: %.3f -> %.3f s (fator %.3f).',ajuste.tempoOriginal,ajuste.tempoNovo,ajuste.fator);...
             'Percurso, orientacao e limites preservados. DLS/retiming nao eliminam singularidades.';...
@@ -676,7 +677,7 @@ function aplicarExemploRRR(compacto)
         status.Value=['Exemplo nao aplicado; campos preservados. ' validacao.texto];return
     end
     if ~isappdata(f,'TarefaOriginal'),setappdata(f,'TarefaOriginal',original);end
-    aplicarCfg(c);atualizarEquacoes(lerCfg());atualizarResumo(lerCfg(),false);
+    aplicarCfg(c);
     status.Value='Exemplo conferido nas amostras e aplicado. Original preservado na Assistencia. Clique em SIMULAR; sem verificacao de colisao.';
 end
 function restaurarPlanoVertical(~,~)
@@ -720,6 +721,9 @@ function cfg=lerCfg()
     cfg.tipoTarefa='plano';cfg.superficie=struct;
     if ~strcmp(DominioTarefa.Value,'plano')
         cfg.tipoTarefa='superficie';
+        % Guarde o rascunho do plano sem interpretar campos inativos.
+        cfg.entradaPlano=struct('caminho',Caminho.Value,'pi',Pi.Value,'pf',Pf.Value,...
+            'centro',CF.Value,'pontos',PontosLista.Value);
         cfg.caminho=camposSuperficie.tipo();cfg.superficie=camposSuperficie.ler();
     end
 end
@@ -798,7 +802,7 @@ function mudarDominioTarefa(src,~)
     status.Value='Tipo de tarefa selecionado. Referencial, perfil, tempo e orientacao continuam compartilhados; clique em SIMULAR.';
 end
 
-function mudarRobo(~,~)
+function mudarRobo(src,~)
     % Um unico app atende cinco cadeias abertas. Os parametros seguem a
     % convencao descrita na ajuda e mudam junto com o tipo selecionado.
     tipo=TipoRobo.Value;ehRRR=strcmp(tipo,'Antropomorfico RRR');
@@ -866,7 +870,9 @@ function mudarRobo(~,~)
     aplicarPadraoPulso(tipo);
     mudarModoGL([],[]);
     atualizarRotulosAngulares();
-    atualizarEquacoes(lerCfg());atualizarResumo(lerCfg(),false);
+    if ~isempty(src)
+        atual=lerCfg();atualizarEquacoes(atual);atualizarResumo(atual,false);
+    end
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado')
         [~,beta]=Trajetorias.montagemTCP(DominioTarefa.Value);
         status.Value=sprintf('Cartesiano 4 GL. TCP com montagem fixa de %.0f graus. Para ver as quatro juntas em movimento, escolha Superficie livre e clique em SIMULAR.',rad2deg(beta));
@@ -1003,14 +1009,15 @@ function aplicarPadraoPulso(tipo)
         ref=referencias_bancada(tipo);LPulso.Value=ref.lPulso;LEfetuador.Value=ref.lEfetuador;
     end
 end
-function mudarOrientacaoFerramenta(~,~)
+function mudarOrientacaoFerramenta(src,~)
     montagem='X';
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado'),montagem='PPP';end
     camposSuperficie.usarExemplos(montagem);
     manual=strcmp(OrientacaoFerramenta.Value,'manual');
     EulerInicialPT.Enable=manual;EulerFinalPT.Enable=manual;
+    if ~isempty(src),ajustarRetaPadrao();end
 end
-function mudarModoGL(~,~)
+function mudarModoGL(src,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
     cartesiano=comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP');
     tinhaMontagem=ismember('contato_indexado',OrientacaoFerramenta.ItemsData);
@@ -1026,17 +1033,6 @@ function mudarModoGL(~,~)
         OrientacaoFerramenta.ItemsData={};OrientacaoFerramenta.Items=rotulos;
         OrientacaoFerramenta.ItemsData=ids;OrientacaoFerramenta.Value=valor;
         mudarOrientacaoFerramenta([],[]);
-        if strcmp(Caminho.Value,'reta') && strcmp(DominioTarefa.Value,'plano') && ...
-                startsWith(ModoPlano.Value,'Vetores') && isequal(v(NF.Value),[0;1;0]) && ...
-                isequal(v(XF.Value),[1;0;0]) && isequal(v(OF.Value),[0;0;.30])
-            piAtual=v(Pi.Value);pfAtual=v(Pf.Value);
-            if cartesiano && ((isequal(piAtual,[.35;-.05;0]) && isequal(pfAtual,[.15;.20;0])) || ...
-                    (isequal(piAtual,[.23;.12;0]) && isequal(pfAtual,[.23;.02;0])))
-                Pi.Value='[0.23 0.12 0]';Pf.Value='[0.13 0.02 0]';
-            elseif ~cartesiano && isequal(piAtual,[.23;.12;0]) && isequal(pfAtual,[.13;.02;0])
-                Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
-            end
-        end
     end
     if cartesiano
         bCaminhoAfastado.Text='Exemplo cartesiano no plano';
@@ -1045,16 +1041,7 @@ function mudarModoGL(~,~)
         bCaminhoAfastado.Text='Exemplo de reta vertical';
         bCaminhoAfastado.Tooltip='Carrega a reta vertical de 10 cm.';
     end
-    if ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'}) && comPulso && ...
-            strcmp(OrientacaoFerramenta.Value,'superficie') && strcmp(DominioTarefa.Value,'plano') && ...
-            startsWith(ModoPlano.Value,'Vetores') && strcmp(Caminho.Value,'reta') && ...
-            isequal(v(NF.Value),[0;1;0]) && isequal(v(XF.Value),[1;0;0]) && ...
-            isequal(v(OF.Value),[0;0;.30]) && isequal(v(Pi.Value),[.35;-.05;0]) && isequal(v(Pf.Value),[.15;.20;0])
-        % No plano XZ de demonstracao, -y_F aponta para +Z da base.
-        % A reta vertical permite z_TCP tangente no pulso axial e evita
-        % atravessar o fim de curso do pulso ZYX do exemplo esferico.
-        Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
-    end
+    ajustarRetaPadrao();
     controlesPulso={lblQP0,QP0,lblQPmin,QPmin,lblQPmax,QPmax};
     for iPulso=1:numel(controlesPulso),controlesPulso{iPulso}.Visible=comPulso;end
     if comPulso
@@ -1091,7 +1078,29 @@ function mudarModoGL(~,~)
     else
         zg.RowHeight{17}=1;zg.RowHeight{18}=1;zg.RowHeight{19}=1;zg.RowHeight{20}=1;
     end
-    atualizarEquacoes(lerCfg());atualizarResumo(lerCfg(),false);
+    if ~isempty(src)
+        atual=lerCfg();atualizarEquacoes(atual);atualizarResumo(atual,false);
+    end
+end
+function ajustarRetaPadrao()
+    % So adapta os pares de demonstracao no suporte padrao. O plano pode
+    % estar inativo e conter texto incompleto quando a superficie esta aberta.
+    if ~strcmp(Caminho.Value,'reta') || ~startsWith(ModoPlano.Value,'Vetores') || ...
+            ~isequal(v(NF.Value,false),[0;1;0]) || ~isequal(v(XF.Value,false),[1;0;0]) || ...
+            ~isequal(v(OF.Value,false),[0;0;.30]),return,end
+    inicio=v(Pi.Value,false);fim=v(Pf.Value,false);
+    geral=isequal(inicio,[.35;-.05;0]) && isequal(fim,[.15;.20;0]);
+    axial=isequal(inicio,[.23;.12;0]) && isequal(fim,[.23;.02;0]);
+    indexada=isequal(inicio,[.23;.12;0]) && isequal(fim,[.13;.02;0]);
+    comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
+    if strcmp(OrientacaoFerramenta.Value,'contato_indexado') && (geral || axial)
+        Pi.Value='[0.23 0.12 0]';Pf.Value='[0.13 0.02 0]';
+    elseif comPulso && strcmp(OrientacaoFerramenta.Value,'superficie') && (geral || indexada) && ...
+            ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'})
+        Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
+    elseif indexada && ~(comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP'))
+        Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
+    end
 end
 function mudarModoPlano(~,~)
     % Os dois modos sao mutuamente exclusivos: somente os campos que
@@ -2178,7 +2187,23 @@ function mudarVisualizacao(src,~)
     end
     ajustarLayout();
 end
-function salvar(~,~),cfg=lerCfg();dados=struct('cfg',cfg,'resultado',out);[n,p]=uiputfile('*.mat','Salvar simulacao');if ~isequal(n,0),save(fullfile(p,n),'dados');end,end
+function salvar(~,~)
+    cfg=lerCfg();dados=struct('cfg',cfg,'resultado',[]);
+    if isfield(out,'entradasSimuladas')
+        entrada=out.entradasSimuladas;
+        % Alterar somente o rascunho inativo nao altera o resultado.
+        if isfield(entrada,'entradaPlano') && isfield(cfg,'entradaPlano'),entrada.entradaPlano=cfg.entradaPlano;end
+        if isequaln(entrada,cfg),dados.resultado=out;end
+    end
+    [nome,pasta]=uiputfile('*.mat','Salvar simulacao');
+    if isequal(nome,0),return,end
+    save(fullfile(pasta,nome),'dados');
+    if isempty(dados.resultado)
+        status.Value='Configuracao salva. Clique em SIMULAR e salve novamente para incluir o resultado destas entradas.';
+    else
+        status.Value='Configuracao e resultado correspondente salvos.';
+    end
+end
 function carregar(~,~)
     [n,p]=uigetfile('*.mat','Carregar configuracao ou .mat do professor');if isequal(n,0),return,end
     arq=fullfile(p,n);S=load(arq);
@@ -2203,12 +2228,13 @@ end
 function aplicarCfg(c)
     if isfield(c,'assistencia'),assistencia.aplicar(c.assistencia);end
     if isfield(c,'interpolacaoOrientacao'),assistencia.aplicar(struct('interpolacaoOrientacao',c.interpolacaoOrientacao));end
-    if isfield(c,'tipo') && any(strcmp(TipoRobo.Items,char(c.tipo)))
-        TipoRobo.Value=char(c.tipo);mudarRobo([],[]);
-    end
     if isfield(c,'modoGL') && any(strcmp(ModoGL.Items,char(c.modoGL)))
-        ModoGL.Value=char(c.modoGL);mudarModoGL([],[]);
+        ModoGL.Value=char(c.modoGL);
     end
+    if isfield(c,'tipo') && any(strcmp(TipoRobo.Items,char(c.tipo)))
+        TipoRobo.Value=char(c.tipo);
+    end
+    mudarRobo([],[]);
     L.Value=mat2str(c.l(:).');if isfield(c,'m'),Massas.Value=mat2str(c.m(:).');end;E1.Value=mat2str(c.e1(:).');E2.Value=mat2str(c.e2(:).');E3.Value=mat2str(c.e3(:).');ET.Value=mat2str(c.eTCP(:).');
     Q0.Value=textoQBase(c.qInicial);Qmin.Value=textoQBase(c.qmin);Qmax.Value=textoQBase(c.qmax);Ombro.Value=char(c.ombro);Cotovelo.Value=char(c.cotovelo);
     if isfield(c,'qPulso0'),QP0.Value=textoAngulos(c.qPulso0);end
@@ -2236,20 +2262,28 @@ function aplicarCfg(c)
     end
     if isfield(c.plano,'eulerZYX'),EulerPlano.Value=textoAngulos(c.plano.eulerZYX);end
     mudarModoPlano([],[]);
-    Pi.Value=mat2str(c.piF(:).');Pf.Value=mat2str(c.pfF(:).');
     if isfield(c,'orientacaoFerramenta'),OrientacaoFerramenta.Value=c.orientacaoFerramenta;else,OrientacaoFerramenta.Value='manual';end
     mudarOrientacaoFerramenta([],[]);
     if isfield(c,'eulerInicial'),EulerInicialPT.Value=textoAngulos(c.eulerInicial);end
     if isfield(c,'eulerFinal'),EulerFinalPT.Value=textoAngulos(c.eulerFinal);end
-    if isfield(c,'cF'),CF.Value=mat2str(c.cF(:).');end
-    if isfield(c,'pontosF') && ~isempty(c.pontosF),PontosLista.Value=mat2str(c.pontosF.');end
     if isfield(c,'caminho')
         [~,carregado]=Trajetorias.catalogo(c.caminho);
         if startsWith(carregado,'superficie_')
+            % Arquivos anteriores nao guardavam o plano inativo. Seus
+            % vetores nulos eram marcadores internos da tarefa em superficie.
+            if isfield(c,'entradaPlano')
+                entrada=c.entradaPlano;Caminho.Value=entrada.caminho;
+                Pi.Value=entrada.pi;Pf.Value=entrada.pf;CF.Value=entrada.centro;PontosLista.Value=entrada.pontos;
+            else
+                ajustarRetaPadrao();
+            end
             DominioTarefa.Value=carregado;camposSuperficie.selecionar(carregado);
             if isfield(c,'superficie'),camposSuperficie.aplicar(c.superficie);end
         else
             DominioTarefa.Value='plano';Caminho.Value=carregado;
+            Pi.Value=mat2str(c.piF(:).');Pf.Value=mat2str(c.pfF(:).');
+            if isfield(c,'cF'),CF.Value=mat2str(c.cF(:).');end
+            if isfield(c,'pontosF') && ~isempty(c.pontosF),PontosLista.Value=mat2str(c.pontosF.');end
         end
         mudarDominioTarefa([],[]);
     end
@@ -2260,6 +2294,7 @@ function aplicarCfg(c)
         if isfield(c.mundo,'min'),Wmin.Value=mat2str(c.mundo.min(:).');end
         if isfield(c.mundo,'max'),Wmax.Value=mat2str(c.mundo.max(:).');end
     end
+    atual=lerCfg();atualizarEquacoes(atual);atualizarResumo(atual,false);
 end
 function cfg=lerGeometriaWorkspace()
     % CAP. 2: o dominio posicional depende da cadeia e dos cursos.
@@ -2361,12 +2396,13 @@ function fechar(~,~)
 end
 end
 
-function valores=v(s)
+function valores=v(s,validar)
+if nargin<2,validar=true;end
 % Nao aceita leitura parcial: sscanf parava silenciosamente no primeiro texto.
 s=strtrim(regexprep(char(s),'[\[\],;]',' '));
 if isempty(s),valores=zeros(0,1);return,end
 partes=regexp(s,'\s+','split');valores=str2double(partes).';
-if any(~isfinite(valores)) || ~isreal(valores)
+if validar && (any(~isfinite(valores)) || ~isreal(valores))
     error('robotica:VetorInvalido',...
         'Campo numerico invalido: %s. Use valores separados por espacos e ponto decimal.',char(s));
 end

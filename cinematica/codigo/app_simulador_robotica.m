@@ -24,22 +24,24 @@ try
 catch
 end
 
-canvas=JanelasRobotica.area_rolavel_responsiva(fig,[760 500]);
+% Altura minima suficiente para os cartoes; abaixo dela a area rola em
+% vez de cortar os textos (telas pequenas e MATLAB Online).
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[760 600]);
 g=uigridlayout(canvas,[3 1]);
-g.RowHeight={96,'1x',52};
+g.RowHeight={104,'1x',44};
 g.Padding=[18 18 18 18];
 g.RowSpacing=12;
 
 cab=uipanel(g,'BorderType','none','BackgroundColor',[.12 .12 .12]);
 gc=uigridlayout(cab,[3 1]);
-gc.RowHeight={34,24,22};
+gc.RowHeight={34,22,36};
 gc.Padding=[0 0 0 0];
 uilabel(gc,'Text','Central do simulador de robotica', ...
     'FontSize',22,'FontWeight','bold','FontColor',[.92 .92 .92]);
 estado=uilabel(gc,'Text','Escolha a arquitetura do robo que deseja estudar.', ...
     'FontSize',13,'FontColor',[.75 .75 .75]);
-uilabel(gc,'Text','Plano, trajetoria, espaco de trabalho, graficos, matrizes, Jacobianos e verificacoes permanecem no mesmo pacote.', ...
-    'FontSize',11,'FontColor',[.55 .70 .82]);
+uilabel(gc,'Text','Plano, trajetória, espaço de trabalho, gráficos, matrizes, Jacobianos e verificações no mesmo pacote.', ...
+    'WordWrap','on','FontSize',11,'FontColor',[.55 .70 .82]);
 
 % Dois cartões tornam a escolha direta, sem depender de um menu suspenso.
 cards=uipanel(g,'BorderType','none','BackgroundColor',[.12 .12 .12]);
@@ -49,12 +51,12 @@ gcards.ColumnWidth={'1x','1x'};gcards.Padding=[0 0 0 0];gcards.ColumnSpacing=16;
 
 abertas=uipanel(gcards,'Title','CADEIA ABERTA','ForegroundColor',[.25 .72 1], ...
     'BackgroundColor',[.14 .15 .18]);
-ga=uigridlayout(abertas,[6 1]);ga.RowHeight={32,28,44,'1x',38,38};ga.Padding=[18 16 18 16];ga.RowSpacing=8;
+ga=uigridlayout(abertas,[6 1]);ga.RowHeight={28,22,52,'1x',38,38};ga.Padding=[18 16 18 16];ga.RowSpacing=8;
 uilabel(ga,'Text','PPP, RPP, RRP, SCARA e RRR','FontSize',17,'FontWeight','bold','FontColor',[.92 .92 .92]);
 uilabel(ga,'Text','Escolha sem pulso (3 GL) ou com pulso (4/6 GL)','FontSize',12,'FontColor',[.35 .75 1]);
 uilabel(ga,'Text','Selecione o modelo dentro do app e simule cinemática direta/inversa, plano, trajetória e orientação.', ...
     'WordWrap','on','FontColor',[.82 .82 .82]);
-uilabel(ga,'Text','Sem pulso mantém a versão já validada de 3 GL. Com pulso adiciona Rz para PPP/SCARA e três rotações para RPP/RRP/RRR.', ...
+uilabel(ga,'Text','Sem pulso: versão validada de 3 GL. Com pulso: Rz em PPP/SCARA e três rotações em RPP/RRP/RRR.', ...
     'WordWrap','on','FontColor',[.67 .67 .67]);
 bAbrir3=uibutton(ga,'Text','Abrir cadeia aberta sem pulso (3 GL)','FontWeight','bold', ...
     'ButtonPushedFcn',@abrirAbertas);
@@ -63,12 +65,12 @@ bAbrirPulso=uibutton(ga,'Text','Abrir cadeia aberta com pulso (4/6 GL)','FontWei
 
 stewart=uipanel(gcards,'Title','CADEIA FECHADA','ForegroundColor',[1 .68 .18], ...
     'BackgroundColor',[.14 .15 .18]);
-gs=uigridlayout(stewart,[5 1]);gs.RowHeight={32,34,44,'1x',38};gs.Padding=[18 16 18 16];gs.RowSpacing=8;
+gs=uigridlayout(stewart,[5 1]);gs.RowHeight={28,22,52,'1x',38};gs.Padding=[18 16 18 16];gs.RowSpacing=8;
 uilabel(gs,'Text','Plataforma de Stewart 6-UPS','FontSize',17,'FontWeight','bold','FontColor',[.92 .92 .92]);
 uilabel(gs,'Text','Seis atuadores prismáticos','FontSize',12,'FontColor',[1 .72 .25]);
 uilabel(gs,'Text','Simule a plataforma móvel, pose, orientação, limites dos atuadores, plano e trajetória.', ...
     'WordWrap','on','FontColor',[.82 .82 .82]);
-uilabel(gs,'Text','Inclui espaço de trabalho, animações 2D/3D, comparação, singularidade, perfil temporal, matrizes e Jacobiano.', ...
+uilabel(gs,'Text','Inclui espaço de trabalho, animações 2D/3D, singularidade, perfil temporal, matrizes e Jacobiano.', ...
     'WordWrap','on','FontColor',[.67 .67 .67]);
 bAbrirStewart=uibutton(gs,'Text','Abrir plataforma de Stewart','FontWeight','bold', ...
     'ButtonPushedFcn',@abrirStewart);

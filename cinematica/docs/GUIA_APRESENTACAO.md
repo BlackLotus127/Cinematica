@@ -13,7 +13,18 @@ Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_ro
 
 **Se o primeiro clique em SIMULAR abrir o workspace**, o programa está na primeira etapa prevista no V2. Examine a casca e volte à janela do robô. O próximo **SIMULAR** executa a trajetória. Na Stewart, uma mudança nos cursos, na geometria, na base ou na orientação do corte exige atualizar o workspace. Alterar apenas Pi e Pf permite usar o corte já calculado.
 
-### Consulta durante as perguntas
+#### Demonstração rápida do cartesiano
+
+1. Abra **Cadeia aberta com pulso**, selecione **Cartesiano PPP** e clique em **Exemplo de reta vertical**. Em **Espaço de trabalho**, examine o alcance e volte à janela do braço. Clique em **SIMULAR**.
+2. Observe a junta prismática Z. O TCP sobe **10 cm**, de 0,18 m a 0,28 m na base padrão. As outras duas juntas mantêm a posição. Os três trilhos representam os cursos disponíveis. Em **Juntas**, a curva de q3 mostra o deslocamento mesmo quando a perspectiva dificulta vê-lo.
+3. Clique em **PAUSAR**, leia a pose e use **CONTINUAR** para partir dela. **REINICIAR** volta à primeira amostra do resultado calculado. Use **SIMULAR** depois de editar a tarefa.
+4. Para explicar a orientação, selecione **Comparar TCP e desejado**. Com o plano vertical deste exemplo, o eixo vermelho aponta contra a normal e o azul sobe pela reta. Uma reta oblíqua também pode estar ao alcance do PPP em posição, mas seguir sua tangente com o eixo azul exigiria inclinar o pulso. Para demonstrar só o posicionamento, use a cadeia sem pulso.
+
+### Como trocar o suporte da trajetória
+
+Em **Tipo de tarefa**, escolha **No plano** ou diretamente o nome da superfície. Na aba **Superfícies**, confira o centro, os raios e os parâmetros UV inicial e final. Clique em **SIMULAR** para calcular o novo percurso. O seletor **Plano / superfície** na animação dos braços controla a visibilidade do suporte. Para mostrar uma superfície no cartesiano ou no SCARA com pulso Z, escolha **Superfície livre** no plano vertical padrão. O exemplo usa um cilindro parabólico e percorre uma reta vertical de 9 cm sobre ele. As demais superfícies podem exigir inclinações que o pulso axial não produz. Na Stewart, os exemplos começam em trechos curtos para respeitar os cursos das seis pernas. Se editar o trecho e uma perna atingir o limite, o diagnóstico identifica a perna, o instante e o comprimento solicitado.
+
+## Consulta durante as perguntas
 
 | Se o professor pedir… | Vá direto para… |
 |---|---|
@@ -124,6 +135,8 @@ explicitamente; refinar amostras não torna um canto geometricamente suave.
    móveis abaixo da base ou saltos de orientação são rejeitadas. Singularidades
    continuam sinalizadas; o workspace é aproximado e não certifica colisões.
 5. Confira comparação, erro, cursos e condicionamento antes de apresentar.
+
+O prato superior tem espessura e acompanha a pose recuperada pela direta. Cada uma das seis pernas tem uma camisa presa à ancoragem inferior e uma haste alinhada à ancoragem móvel. Na projeção XZ, o disco horizontal visto de lado aparece como um segmento. A linha amarela no gráfico do workspace delimita o corte no nível selecionado.
 
 **Explique uma perna antes das seis.** Marque a ancoragem fixa B no disco inferior. A ancoragem P do disco superior está descrita em coordenadas locais. Para saber onde ela está vista da base, gire P pela orientação do disco e some a posição do centro. A distância desse ponto até B dá o comprimento da perna. A inversa repete essa conta seis vezes. Na direta, os seis comprimentos são conhecidos e procuramos a pose do disco que satisfaz todos ao mesmo tempo. O programa começa de uma estimativa e confere a pose recuperada, pois pode haver mais de uma montagem. [Direta e inversa da Stewart](../codigo/funcoes_stewart.m)
 
@@ -329,8 +342,8 @@ Selecione o modo do plano **Vetores**. Nos dois robôs use normal `[0.119712 0 0
 | Tarefa | Campos da trajetória em {F} | O que mostrar |
 |---|---|---|
 | **Plano inclinado** | **No plano → Reta**. Pi `[0 0 0]`, Pf `[0.035 0 0]`. | Pause no meio. A normal permanece perpendicular ao plano e a tangente aponta de Pi para Pf. |
-| **Elipsoide** | **Sobre superfície → Elipsoide**. Centro `[0 0 0]`, semieixos `[0.05 0.04 0.03]`. UV inicial `[0 0.1]`, final `[0 0.2]`. | Compare início e fim. A normal e o referencial da ponta mudam com a curvatura. |
-| **Superfície livre** | **Sobre superfície → Livre**. Centro `[0 0 0]`. Preencha os campos x, y, z com `u`, `v`, `u^2+v^2`. Domínio UV `[-0.1 0.1 -0.1 0.1]`. Vá de `[0 0]` a `[0.035 0]`. | Mostre a expressão da superfície e a ponta seguindo o trecho do paraboloide. |
+| **Elipsoide** | **Tipo de tarefa → Elipsoide**. Centro `[0 0 0]`, semieixos `[0.05 0.04 0.03]`. UV inicial `[0 0.1]`, final `[0 0.2]`. | Compare início e fim. A normal e o referencial da ponta mudam com a curvatura. |
+| **Superfície livre** | **Tipo de tarefa → Superfície livre**. Centro `[0 0 0]`. Preencha os campos x, y, z com `u`, `v`, `u^2+v^2`. Domínio UV `[-0.1 0.1 -0.1 0.1]`. Vá de `[0 0]` a `[0.035 0]`. | Mostre a expressão da superfície e a ponta seguindo o trecho do paraboloide. |
 
 O verificador usa 41 amostras por tarefa e confere a orientação reconstruída pela direta, inclusive nos extremos do caminho. Na Stewart, a vista do workspace usa o **Euler inicial / corte** para fixar a orientação da plataforma. Durante a tarefa sobre uma superfície, a orientação varia com a normal e a tangente.
 

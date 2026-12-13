@@ -68,9 +68,9 @@ end
 pg=uigridlayout(pIn,[2 1]);pg.RowHeight={30,'1x'};pg.Padding=[2 2 2 2];
 cabTarefa=uigridlayout(pg,[1 2]);cabTarefa.Padding=[0 0 0 0];cabTarefa.ColumnWidth={90,'1x'};
 uilabel(cabTarefa,'Text','Tipo de tarefa');
-DominioTarefa=uidropdown(cabTarefa,'Items',{'No plano','Sobre superficie'},'ItemsData',{'plano','superficie'},...
-    'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 catalogo=catalogo_trajetorias();
+DominioTarefa=uidropdown(cabTarefa,'Items',[{'No plano'} catalogo.superficie.rotulos],'ItemsData',[{'plano'} catalogo.superficie.valores],...
+    'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 tabsIn=uitabgroup(pg);tg=uitab(tabsIn,'Title','Geometria e IK');tp=uitab(tabsIn,'Title','Plano e trajetoria');tw=uitab(tabsIn,'Title','Celula de producao {W}');taAtalhos=uitab(tabsIn,'Title','Atalhos');
 tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie);
 taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(taAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
@@ -92,7 +92,7 @@ zg=uigridlayout(pgGeom,[21 2]);zg.RowHeight=repmat({22},1,21);zg.ColumnWidth={14
 zp=uigridlayout(pgPlano,[23 2]);zp.RowHeight=repmat({22},1,23);zp.ColumnWidth={145,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
 zw=uigridlayout(pgMundo,[4 2]);zw.RowHeight=repmat({22},1,4);zw.ColumnWidth={165,'1x'};zw.Padding=[6 3 6 3];zw.RowSpacing=1;
 
-uilabel(zg,'Text','Tipo de manipulador'); TipoRobo=uidropdown(zg,'Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',proteger(@mudarRobo));
+uilabel(zg,'Text','Tipo de manipulador'); TipoRobo=uidropdown(zg,'Tag','TipoRobo','Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',proteger(@mudarRobo));
 uilabel(zg,'Text','Versão cinemática'); ModoGL=uidropdown(zg,'Items',{'Sem pulso (3 GL)','Com pulso (4/6 GL)'},'Value',modoInicial,'ValueChangedFcn',proteger(@mudarModoGL));
 lblQP0=uilabel(zg,'Text','q_p padrão / inicial [rad]'); QP0=uieditfield(zg,'text','Value','[0 0 0]');
 lblQPmin=uilabel(zg,'Text','q_p mínimo [rad]'); QPmin=uieditfield(zg,'text','Value','[-3.1416 -3.1416 -3.1416]');
@@ -182,8 +182,8 @@ catch
 end
 za=uigridlayout(acoes,[8 2]);za.RowHeight={28,28,28,28,28,30,72,30};za.Padding=[5 5 5 5];za.RowSpacing=3;
 bSim=uibutton(za,'Tag','SimularCadeia','Text','SIMULAR','ButtonPushedFcn',proteger(@simular));
-bParar=uibutton(za,'Text','PAUSAR','ButtonPushedFcn',proteger(@parar));
-bReiniciar=uibutton(za,'Text','REINICIAR','ButtonPushedFcn',proteger(@reiniciar));
+bParar=uibutton(za,'Tag','PausarCadeia','Enable','off','Text','PAUSAR','ButtonPushedFcn',proteger(@parar));
+bReiniciar=uibutton(za,'Tag','ReiniciarCadeia','Enable','off','Text','REINICIAR','ButtonPushedFcn',proteger(@reiniciar));
 bEnquadrar=uibutton(za,'Text','Enquadrar / tela','ButtonPushedFcn',proteger(@enquadrar));
 bEspaco=uibutton(za,'Tag','WorkspaceCadeia','Text','Espaco de trabalho','ButtonPushedFcn',proteger(@espaco));
 bAnim2D=uibutton(za,'Text','Abrir animacao 2D','ButtonPushedFcn',proteger(@abrirAnimacao2D));
@@ -207,9 +207,9 @@ catch
 end
 uilabel(za,'Text','Ir para aba');
 % Seletor proprio: independe do menu de abas ocultas do MATLAB.
-uidropdown(za,'Items',{'Selecionar aba...','Animacao 3D','q - juntas','dq - juntas','ddq - juntas','Posicao ponto terminal','Vel. linear','Vel. angular','Acel. linear','Acel. angular','Euler','Comparacao','Pose','Singularidade','Animacao 2D','Perfil temporal / arranque','Pos. por junta/ponto terminal','Centros de massa','Vel. por junta/ponto terminal','Acel. por junta/ponto terminal','Vel. angular por elo','Acel. angular por elo','Matrizes','Jacobianos','Equacoes','Resumo da simulacao','Ajuda'},'Value','Selecionar aba...','ValueChangedFcn',proteger(@irParaAba));
+uidropdown(za,'Tag','AbaResultadoCadeia','Items',{'Selecionar aba...','Animacao 3D','q - juntas','dq - juntas','ddq - juntas','Posicao ponto terminal','Vel. linear','Vel. angular','Acel. linear','Acel. angular','Euler','Comparacao','Pose','Singularidade','Animacao 2D','Perfil temporal / arranque','Pos. por junta/ponto terminal','Centros de massa','Vel. por junta/ponto terminal','Acel. por junta/ponto terminal','Vel. angular por elo','Acel. angular por elo','Matrizes','Jacobianos','Equacoes','Resumo da simulacao','Ajuda'},'Value','Selecionar aba...','ValueChangedFcn',proteger(@irParaAba));
 status=uitextarea(za,'Tag','StatusSimulacao','Value','Pronto. Intervalos 100 geram 101 pontos.',...
-    'Editable','off','FontName','Arial','FontSize',11,'Tag','diagnostico_simulacao');
+    'Editable','off','FontName','Arial','FontSize',11);
 status.Layout.Row=7;status.Layout.Column=[1 2];
 status.Tooltip='Role para ler o diagnostico completo; o texto pode ser selecionado e copiado.';
 bCaminhoAfastado=uibutton(za,'Text','Exemplo afastado da base (RRR)','ButtonPushedFcn',proteger(@aplicarCaminhoAfastado));
@@ -226,8 +226,8 @@ end
 % Barra principal compacta. Cada familia de grandezas tem subguias, o que
 % preserva todos os graficos sem transformar a faixa superior em uma lista.
 visual=uigridlayout(g,[4 1]);visual.RowHeight={34,62,0,'1x'};visual.Padding=[0 0 0 0];
-barraVisual=uigridlayout(visual,[1 4]);barraVisual.Padding=[0 0 0 0];
-barraVisual.ColumnWidth={190,'1x',0,0};
+barraVisual=uigridlayout(visual,[1 5]);barraVisual.Padding=[0 0 0 0];
+barraVisual.ColumnWidth={190,'1x',0,0,0};
 uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
     'Value','Configuracao e graficos','Tag','ModoVisualizacao','ValueChangedFcn',proteger(@mudarVisualizacao));
 opcoesRef={'Juntas do braco e TCP','Referencial: ferramenta TCP','Juntas: mostrar todos os eixos','Referencial: base {0}',...
@@ -247,11 +247,12 @@ legEixos(1)=uilabel(faixaLegenda,'Text','→ X vermelho','FontColor',[1 .30 .30]
 legEixos(2)=uilabel(faixaLegenda,'Text','→ Y verde','FontColor',[.25 .90 .35],'FontWeight','bold');
 legEixos(3)=uilabel(faixaLegenda,'Text','→ Z azul','FontColor',[.35 .55 1],'FontWeight','bold');
 verJuntas=uicheckbox(faixaLegenda,'Text','Marcar juntas R/P','Tag','MostrarJuntas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
-verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',false,'ValueChangedFcn',proteger(@mudarReferenciais));
+verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
 lblReferencial=uilabel(faixaLegenda,'Text','TCP: eixos locais da ferramenta. R = rotacao (circulo); P = translacao (quadrado).',...
     'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 5];
 bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',proteger(@simular));
-bPausaFoco=uibutton(barraVisual,'Text','Pausar / continuar','Visible','off','ButtonPushedFcn',proteger(@parar));
+bPausaFoco=uibutton(barraVisual,'Text','PAUSAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@parar));
+bReiniciarFoco=uibutton(barraVisual,'Text','REINICIAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@reiniciar));
 tabs=uitabgroup(visual);tabs.Layout.Row=4;A=cell(1,14);
 [tAnim,A{1}]=criarAbaEixo(tabs,'Animacao 3D');
 tJuntas=uitab(tabs,'Title','Juntas');subJuntas=criarGrupoSubabas(tJuntas);
@@ -310,7 +311,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Na aba Assistencia, ajuste automatico dilata a duracao sem mover o percurso. Campos de limites usam rad/s ou m/s por junta, independentemente da unidade de exibicao. [] desabilita um limite.',...
     'Analisar e propor busca alternativas limitadas e pede sua escolha antes de aplicar. Original permanece restauravel e aparece somente na Comparacao. Nao ha prova continua de alcance/colisao.',...
     'PLANO E SUPERFICIE SAO TAREFAS DISTINTAS',...
-    'Use Tipo de tarefa acima das abas: No plano habilita o percurso planar; Sobre superficie habilita o tipo na aba Superficies. O referencial, o perfil temporal e a orientacao sao compartilhados.',...
+    'Use Tipo de tarefa acima das abas: No plano habilita o percurso planar; escolher uma superficie abre os parametros UV. O referencial, o perfil temporal e a orientacao sao compartilhados.',...
     'Os seletores sao separados. Trocar de modo nao altera a geometria nem move automaticamente o caminho para torna-lo alcancavel.',...
     'GEOMETRIA E IK',...
     'Fluxo: primeiro defina geometria e limites. O primeiro SIMULAR exibe o workspace e para. Depois defina a trajetoria e clique novamente. Geometria/cursos alterados exigem novo workspace; falhas nao liberam a etapa 2.',...
@@ -425,7 +426,7 @@ function simular(~,~)
     if isequal(getappdata(f,'CalculoEmAndamento'),true),return,end
     setappdata(f,'CalculoEmAndamento',true);bSim.Enable='off';bSimFoco.Enable='off';
     liberarCalculo=onCleanup(@()liberarCalculoInterface(f,bSim,bSimFoco));
-    pararTimer();parado=false;
+    pararTimer();parado=false;set([bParar bPausaFoco bReiniciar bReiniciarFoco],'Enable','off');
     try
         % Reaplica o layout antes de desenhar, inclusive apos mudar de tela.
         ajustarLayout();drawnow;
@@ -478,6 +479,13 @@ function simular(~,~)
             end
         end
         manterAviso();
+        if out.validacao.bloqueiaAnimacao && strcmp(f.Visible,'on')
+            motivo=cellstr(string(status.Value));
+            if ismember(cfg.tipo,{'Cartesiano PPP','SCARA RRP'}) && strcmp(cfg.orientacaoFerramenta,'superficie')
+                motivo{end+1}='O pulso Z gira em torno da vertical. Para demonstrar normal e tangente, selecione Exemplo de reta vertical e simule.';
+            end
+            uialert(f,strjoin(motivo,newline),'Trajetoria reprovada','Icon','warning');
+        end
     catch ME
         if fechando || ~isgraphics(f),return,end
         % Preserva a causa original; o tratamento de erro nao deve falhar
@@ -589,7 +597,16 @@ function aplicarPlanoInclinado(~,~)
     status.Value='Plano inclinado aplicado (normal [0.20 0.40 1.00]). Clique em SIMULAR.';
 end
 function aplicarCaminhoAfastado(~,~)
-    aplicarExemploRRR(false);
+    if strcmp(TipoRobo.Value,'Antropomorfico RRR'),aplicarExemploRRR(false);return,end
+    % No plano vertical y_F aponta para -Z. Diminuir y_F faz z_TCP seguir
+    % a reta em +Z, realizavel inclusive com apenas um giro de pulso.
+    DominioTarefa.Value='plano';Caminho.Value='reta';
+    OF.Value='[0 0 0.30]';NF.Value='[0 1 0]';XF.Value='[1 0 0]';
+    ModoPlano.Value='Vetores: normal + x_F (anterior)';
+    Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
+    OrientacaoFerramenta.Value='superficie';verPlano.Value=true;
+    mudarModoPlano([],[]);mudarDominioTarefa(DominioTarefa,[]);mudarOrientacaoFerramenta([],[]);
+    status.Value='Reta vertical de 10 cm preparada. Clique em SIMULAR.';
 end
 function aplicarRRRCompacto(~,~)
     aplicarExemploRRR(true);
@@ -638,8 +655,10 @@ end
 function cfg=lerCfg()
     cfg=lerGeometriaWorkspace();
     origemPlano=v(OF.Value);normalPlano=v(NF.Value);xPlano=v(XF.Value);eulerPlano=angulosParaRad(v(EulerPlano.Value));pontosPlano=[];
-    pontosF=listaPontosF(PontosLista.Value);
-    piF=v(Pi.Value);pfF=v(Pf.Value);
+    pontosF=[];piF=zeros(3,1);pfF=piF;cF=piF;
+    if strcmp(DominioTarefa.Value,'plano')
+        pontosF=listaPontosF(PontosLista.Value);piF=v(Pi.Value);pfF=v(Pf.Value);cF=v(CF.Value);
+    end
     if strcmp(DominioTarefa.Value,'plano') && ismember(Caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'})
         if size(pontosF,2)<2,error('O caminho por pontos precisa de pelo menos dois pontos [x y z], separados por ponto e virgula.');end
         piF=pontosF(:,1);pfF=pontosF(:,end);
@@ -659,14 +678,15 @@ function cfg=lerCfg()
     cfg.m=v(Massas.Value);cfg.ombro=Ombro.Value;cfg.cotovelo=Cotovelo.Value;
     cfg.caminho=Caminho.Value;cfg.perfil=Perfil.Value;cfg.tempo=Tempo.Value;
     cfg.intervalos=Intervalos.Value;cfg.lambdaDLS=.02;
-    cfg.piF=piF;cfg.pfF=pfF;cfg.cF=v(CF.Value);cfg.pontosF=pontosF;
+    cfg.piF=piF;cfg.pfF=pfF;cfg.cF=cF;cfg.pontosF=pontosF;
     cfg.plano=struct('origem',origemPlano,'normal',normalPlano,'x',xPlano,...
         'pontos',pontosPlano,'modoOrientacao',ModoPlano.Value,'eulerZYX',eulerPlano);
     cfg.orientacaoFerramenta=OrientacaoFerramenta.Value;
     cfg.eulerInicial=angulosParaRad(v(EulerInicialPT.Value));cfg.eulerFinal=angulosParaRad(v(EulerFinalPT.Value));
     cfg.assistencia=assistencia.ler();cfg.interpolacaoOrientacao=cfg.assistencia.interpolacaoOrientacao;
-    cfg.tipoTarefa=DominioTarefa.Value;cfg.superficie=struct;
-    if strcmp(DominioTarefa.Value,'superficie')
+    cfg.tipoTarefa='plano';cfg.superficie=struct;
+    if ~strcmp(DominioTarefa.Value,'plano')
+        cfg.tipoTarefa='superficie';
         cfg.caminho=camposSuperficie.tipo();cfg.superficie=camposSuperficie.ler();
     end
 end
@@ -723,7 +743,7 @@ function aplicarPontosDaPolilinha(M,mensagem)
 end
 function ativarTarefaSuperficie()
     if ~janelaDisponivel() || isequal(getappdata(f,'CalculoEmAndamento'),true),return,end
-    DominioTarefa.Value='superficie';mudarDominioTarefa(DominioTarefa,[]);
+    DominioTarefa.Value=camposSuperficie.tipo();mudarDominioTarefa(DominioTarefa,[]);
 end
 function mudarDominioTarefa(src,~)
     ativo=strcmp(DominioTarefa.Value,'plano');habilitar='off';if ativo,habilitar='on';end
@@ -732,11 +752,11 @@ function mudarDominioTarefa(src,~)
         camposPlano{iCampoPlano}.Enable=habilitar;
     end
     if inicializando,return,end
+    if ~isempty(src),verPlano.Value=true;end
     if ativo
         tabsIn.SelectedTab=tp;
     else
-        if ~isempty(src),OrientacaoFerramenta.Value='superficie';mudarOrientacaoFerramenta([],[]);end
-        tabsIn.SelectedTab=tsSuperficie;camposSuperficie.mostrar();
+        camposSuperficie.selecionar(DominioTarefa.Value);tabsIn.SelectedTab=tsSuperficie;camposSuperficie.mostrar();
     end
     status.Value='Tipo de tarefa selecionado. Referencial, perfil, tempo e orientacao continuam compartilhados; clique em SIMULAR.';
 end
@@ -752,7 +772,14 @@ function mudarRobo(~,~)
         estadoControle='off';
         visibilidade='off';
     end
-    bCaminhoAfastado.Enable=estadoControle;
+    bCaminhoAfastado.Enable='on';
+    if ehRRR,bCaminhoAfastado.Text='Exemplo afastado da base (RRR)';
+    else,bCaminhoAfastado.Text='Exemplo de reta vertical';end
+    if ~ehRRR
+        bCaminhoAfastado.Tooltip='Carrega o plano vertical, o percurso de 10 cm e a orientacao normal + tangente. Mantem os cursos do robo.';
+    else
+        bCaminhoAfastado.Tooltip='Busca uma trajetoria afastada da base com a geometria informada.';
+    end
     E1.Enable=estadoControle;E2.Enable=estadoControle;E3.Enable=estadoControle;Ombro.Enable=estadoControle;Cotovelo.Enable=estadoControle;
     % e1/e2/e3 e os ramos ombro/cotovelo so existem no antropomorfico.
     % Nos demais modelos, esconde e recolhe as linhas para que nenhum
@@ -1568,7 +1595,8 @@ function iniciarAnimacao(iniciarTimer)
         planoW=out.TWF(1:3,1:3)*[malha.X(:).';malha.Y(:).';malha.Z(:).']+out.TWF(1:3,4);
         tam=size(malha.X);
         hPlano=surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
-            'FaceColor',[.15 .55 .85],'FaceAlpha',.12,'EdgeAlpha',.15,'DisplayName','Superficie de tarefa');
+            'FaceColor',[.15 .55 .85],'FaceAlpha',.24,'EdgeAlpha',.16,'DisplayName','Superficie de tarefa');
+        hPlano.Tag='SuperficieTarefa3D';
     else
         [planoW,hPlano]=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
     end
@@ -1576,10 +1604,12 @@ function iniciarAnimacao(iniciarTimer)
     hReal=plot3(a,nan,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
-    hGuias=plot3(a,nan,nan,nan,'-','Color',[.58 .64 .72],'LineWidth',2,'HandleVisibility','off');
+    hGuias=eloSolido(a,[.60 .67 .74],'Guias prismaticas');
     a.SortMethod='depth';
     hSuporte=eloSolido(a,[.44 .49 .57],'Coluna');
     hDistal=eloSolido(a,[.16 .70 .82],'Elo distal');
+    hMancais=eloSolido(a,[.90 .52 .18],'Articulacoes R');
+    hBlocos=eloSolido(a,[.50 .71 .76],'Cursores P');
     hRob=eloSolido(a,[.12 .44 .84],'Braco');
     light('Parent',a,'Position',[.5 -1 1],'Style','infinite');
     hBase=plot3(a,nan,nan,nan,'s','Color',[.68 .75 .88],'MarkerFaceColor',[.16 .22 .34],...
@@ -1589,7 +1619,7 @@ function iniciarAnimacao(iniciarTimer)
         'MarkerSize',6,'LineStyle','none','DisplayName','Junta rotativa (R)');
     hPris=plot3(a,nan,nan,nan,'s','Color',[.12 .82 .90],'MarkerFaceColor',[.12 .82 .90],...
         'MarkerSize',6,'LineStyle','none','DisplayName','Junta prismatica (P)');
-    hTcp=plot3(a,nan,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
+    hTcp=plot3(a,nan,nan,nan,'ro','Tag','TcpAnimado','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
     temGeometriaPulso=isfield(out,'modoPulso') && out.modoPulso;
     if temGeometriaPulso
         hPulso=plot3(a,nan,nan,nan,'-','Color',[.98 .55 .08],'LineWidth',3.0,'MarkerFaceColor',[1 .72 .20],'DisplayName','Pulso e extensao final');
@@ -1629,6 +1659,10 @@ function iniciarAnimacao(iniciarTimer)
     % A camera considera TCP, reta E TODAS as juntas em cada amostra. Isso
     % impede que um elo saia da tela mesmo quando a ponta estiver no plano.
     curso=[min([out.q(1:3,:) zeros(3,1)],[],2)-.02,max([out.q(1:3,:) zeros(3,1)],[],2)+.02];
+    if strcmp(out.cfg.tipo,'Cartesiano PPP')
+        % O trilho se estende pelo curso de montagem inclusive quando q=0.
+        curso=[out.cfg.qmin(1:3) out.cfg.qmax(1:3)];
+    end
     extremos=zeros(3,2*numel(out.t));
     for kk=1:numel(out.t)
         T1k=out.TW0*out.T01(:,:,kk);T2k=T1k*out.T12(:,:,kk);T3k=out.TW0*out.T03(:,:,kk);
@@ -1644,12 +1678,18 @@ function iniciarAnimacao(iniciarTimer)
     b=A{14};limparEixoAnimacao(b);hold(b,'on');grid(b,'on');axis(b,'equal');xlabel(b,'x_w [m]');ylabel(b,'z_w [m]');title(b,'Animacao 2D: projecao x_w-z_w');xlim(b,lim(1,:));ylim(b,lim(3,:));
     desenharSala2D(b,out.cfg.mundo.min,out.cfg.mundo.max);
     hPlano2=gobjects(0);
-    if ~startsWith(char(out.cfg.caminho),'superficie_'),hPlano2=desenharPlano2D(b,planoW);end
+    if startsWith(char(out.cfg.caminho),'superficie_')
+        % Linhas de parametro projetadas em XZ, mesmo quando o contorno dobra.
+        X=reshape(planoW(1,:),tam);Z=reshape(planoW(3,:),tam);
+        hPlano2=plot(b,X(:,1:5:end),Z(:,1:5:end),'Color',[.26 .48 .62],'HandleVisibility','off');
+    else
+        hPlano2=desenharPlano2D(b,planoW);
+    end
     plot(b,out.P_desejada_W(1,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado');
     hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
 
     % {F} tambem e omitido na projecao 2D para nao sobrepor {1}.
-    hGuias2=plot(b,nan,nan,'-','Color',hGuias.Color,'LineWidth',2,'HandleVisibility','off');
+    hGuias2=plot(b,nan,nan,'-','Color',hGuias.FaceColor,'LineWidth',2,'HandleVisibility','off');
     hSuporte2=plot(b,nan,nan,'-','Color',hSuporte.FaceColor,'LineWidth',5,'HandleVisibility','off');
     hDistal2=plot(b,nan,nan,'-','Color',hDistal.FaceColor,'LineWidth',3.6,'HandleVisibility','off');
     hFinal2=plot(b,nan,nan,'-','Color',[.98 .55 .08],'LineWidth',3,'HandleVisibility','off');
@@ -1677,14 +1717,17 @@ function iniciarAnimacao(iniciarTimer)
     end
     estado.nomesJuntas=nomesJuntas;estado.quadro=1;
     % Margem apenas grafica em metros para identificar trilhos em repouso.
+    estado.hMancais=hMancais;estado.hBlocos=hBlocos;
     estado.curso=curso;estado.raioElo=min(.018,max(.004,.018*d));
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
     atualizarQuadro(1,token);
     if ~janelaDisponivel(),return,end
-    estado.k=2;
+    estado.k=2;set([bReiniciar bReiniciarFoco],'Enable','on');
+    set([bParar bPausaFoco],'Text','PAUSAR');
     if iniciarTimer
+        set([bParar bPausaFoco],'Enable','on');
         iniciarTimerRestante(token);
     end
 end
@@ -1710,7 +1753,7 @@ function tick(src,~,token)
         return
     end
     if parado||isempty(out)||isempty(estado)||estado.k>numel(out.t)
-        stop(src);
+        stop(src);set([bParar bPausaFoco],'Enable','off');
         if isvalid(status)
             if isfield(out,'validacao') && out.validacao.bloqueiaAnimacao
                 status.Value=['Inspecao concluida — ' out.validacao.texto];
@@ -1764,10 +1807,21 @@ function atualizarQuadro(k,token)
     desenharElo(estado.hRob,estado.hRob2,cena.braco,estado.raioElo);
     desenharElo(estado.hSuporte,estado.hSuporte2,cena.suporte,1.3*estado.raioElo);
     desenharElo(estado.hDistal,estado.hDistal2,cena.distal,.78*estado.raioElo);
-    desenharSegmento(estado.hGuias,estado.hGuias2,cena.guias);
+    desenharElo(estado.hGuias,estado.hGuias2,cena.guias,.65*estado.raioElo);
     base=out.TW0(1:3,4);
     set(estado.hBase,'XData',base(1),'YData',base(2),'ZData',base(3));
     pJuntas=cena.juntas;ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
+    % Pequenos mancais e cursores centrados nas juntas. A direcao vem da
+    % mesma sequencia de rotacoes/translacoes da cinematica direta.
+    switch char(out.cfg.tipo)
+        case 'Cartesiano PPP',eixos=out.TW0(1:3,1:3);
+        case 'Cilindrico RPP',eixos=[TW01(1:3,3) TW02(1:3,3) TW03(1:3,1)];
+        case 'Esferico RRP',eixos=[TW01(1:3,3) TW02(1:3,2) TW03(1:3,1)];
+        case 'SCARA RRP',eixos=[TW01(1:3,3) TW02(1:3,3) TW03(1:3,3)];
+        otherwise,eixos=[TW01(1:3,3) TW02(1:3,2) TW03(1:3,2)];
+    end
+    desenharArticulacoes(estado.hMancais,pJuntas(:,ehR),eixos(:,ehR),estado.raioElo,12);
+    desenharArticulacoes(estado.hBlocos,pJuntas(:,ehP),eixos(:,ehP),estado.raioElo,4);
     set(estado.hRot,'XData',pJuntas(1,ehR),'YData',pJuntas(2,ehR),'ZData',pJuntas(3,ehR));
     set(estado.hPris,'XData',pJuntas(1,ehP),'YData',pJuntas(2,ehP),'ZData',pJuntas(3,ehP));
     set(estado.hTcp,'XData',TWtcp(1,4),'YData',TWtcp(2,4),'ZData',TWtcp(3,4));
@@ -1781,7 +1835,7 @@ function atualizarQuadro(k,token)
         final=[TW03(1:3,4) TWtcp(1:3,4)];
         desenharSegmento(estado.hExtensao,estado.hFinal2,final);
     end
-    estado.quadro=k;
+    estado.quadro=k;estado.hTcp.UserData=k;
     matrizes=cat(3,TW01,TW02,TW03);
     apresentar=strcmp(selReferenciais.Value,'apresentar');
     fisicas=apresentar || startsWith(selReferenciais.Value,'fisica');
@@ -1852,11 +1906,11 @@ function parar(~,~)
             status.Value='A trajetória já terminou. Use REINICIAR para executá-la novamente.';
             return
         end
-        parado=false;bParar.Text='PAUSAR';
+        parado=false;set([bParar bPausaFoco],'Text','PAUSAR');
         status.Value='Animação retomada da pose atual.';
         iniciarTimerRestante(animacaoId);
     else
-        parado=true;pararTimer();bParar.Text='CONTINUAR';
+        parado=true;pararTimer();set([bParar bPausaFoco],'Text','CONTINUAR');
         status.Value='Animação pausada na pose atual. Clique em CONTINUAR para retomar.';
     end
     manterAviso();
@@ -1864,31 +1918,30 @@ end
 function reiniciar(~,~)
     pararTimer();
     if ~isempty(out)
-        parado=false;bParar.Text='PAUSAR';iniciarAnimacao(true);
+        if isempty(estado),return,end
+        parado=false;estado.k=2;estado.ultimoTexto=-inf;
+        atualizarQuadro(1,animacaoId);
+        set([bParar bPausaFoco],'Text','PAUSAR','Enable','on');iniciarTimerRestante(animacaoId);
         status.Value='Reiniciado: animação executando desde o início.';manterAviso();
     end
 end
 function pararTimer()
     % Esta funcao e chamada por botoes, nunca pelo TimerFcn.
     animacaoId=animacaoId+1;
-    if ~isempty(timerAnim)
-        try
-            if isvalid(timerAnim)
-                timerAnim.TimerFcn=[];timerAnim.ErrorFcn=[];timerAnim.StopFcn=[];
-                stop(timerAnim);delete(timerAnim);
-            end
-        catch
-            % O timer ja pode ter terminado entre a verificacao e o stop.
-        end
+    antigo=timerAnim;timerAnim=[];
+    if isa(antigo,'timer') && isvalid(antigo)
+        set(antigo,'TimerFcn',[],'ErrorFcn',[],'StopFcn',[]);
+        stop(antigo);delete(antigo);
     end
-    timerAnim=[];
 end
-function erroTimer(src,~)
+function erroTimer(src,evt)
+    if ~isequal(src,timerAnim),return,end
+    if isstruct(evt) && isfield(evt,'Data') && isa(evt.Data,'MException'),JanelasRobotica.registrar_erro_simulador(evt.Data,'Animacao de cadeia aberta');end
     try
         if isvalid(src),stop(src);end
     catch
     end
-    if isvalid(f) && isvalid(status),status.Value='Erro no timer; animacao parada.';end
+    if isvalid(f) && isvalid(status),status.Value='Erro durante a reproducao. Use REINICIAR ou consulte o relatorio do MATLAB.';set([bParar bPausaFoco],'Enable','off');end
 end
 function limparEixoAnimacao(ax)
     % allchild, diferente de children, tambem retorna objetos ocultos.
@@ -2025,16 +2078,16 @@ function mudarVisualizacao(src,~)
     modoFoco=strcmp(src.Value,'Foco nos graficos');
     if modoFoco
         pIn.Visible='off';acoes.Visible='off';
-        barraVisual.ColumnWidth={190,'1x',80,130};
-        bSimFoco.Visible='on';bPausaFoco.Visible='on';
+        barraVisual.ColumnWidth={190,'1x',80,100,100};
+        bSimFoco.Visible='on';bPausaFoco.Visible='on';bReiniciarFoco.Visible='on';
         status.Parent=visual;status.Layout.Row=3;status.Layout.Column=1;
         visual.RowHeight={34,62,48,'1x'};
     else
         pIn.Visible='on';acoes.Visible='on';
-        bSimFoco.Visible='off';bPausaFoco.Visible='off';
+        bSimFoco.Visible='off';bPausaFoco.Visible='off';bReiniciarFoco.Visible='off';
         status.Parent=za;status.Layout.Row=7;status.Layout.Column=[1 2];
         visual.RowHeight={34,62,0,'1x'};
-        barraVisual.ColumnWidth={190,'1x',0,0};
+        barraVisual.ColumnWidth={190,'1x',0,0,0};
     end
     ajustarLayout();
 end
@@ -2063,7 +2116,6 @@ end
 function aplicarCfg(c)
     if isfield(c,'assistencia'),assistencia.aplicar(c.assistencia);end
     if isfield(c,'interpolacaoOrientacao'),assistencia.aplicar(struct('interpolacaoOrientacao',c.interpolacaoOrientacao));end
-    if isfield(c,'superficie'),camposSuperficie.aplicar(c.superficie);end
     if isfield(c,'tipo') && any(strcmp(TipoRobo.Items,char(c.tipo)))
         TipoRobo.Value=char(c.tipo);mudarRobo([],[]);
     end
@@ -2107,7 +2159,8 @@ function aplicarCfg(c)
     if isfield(c,'caminho')
         [~,carregado]=catalogo_trajetorias(c.caminho);
         if startsWith(carregado,'superficie_')
-            DominioTarefa.Value='superficie';camposSuperficie.selecionar(carregado);
+            DominioTarefa.Value=carregado;camposSuperficie.selecionar(carregado);
+            if isfield(c,'superficie'),camposSuperficie.aplicar(c.superficie);end
         else
             DominioTarefa.Value='plano';Caminho.Value=carregado;
         end
@@ -2343,6 +2396,15 @@ h=patch(a,'Vertices',zeros(0,3),'Faces',zeros(0,3),'FaceColor',cor,...
     'EdgeColor','none','FaceLighting','flat','AmbientStrength',.65,'DisplayName',nome);
 end
 
+function desenharArticulacoes(h,p,eixos,r,n)
+if isempty(p),return,end
+segmentos=nan(3,3*size(p,2));
+segmentos(:,1:3:end)=p-1.6*r*eixos;segmentos(:,2:3:end)=p+1.6*r*eixos;
+[V,F]=PaineisRobotica.malha_elos(segmentos,2.2*r,n);
+h.Vertices=V;
+if isempty(h.Faces),h.Faces=F;end
+end
+
 function desenharElo(h3,h2,P,raio)
 [V,F]=PaineisRobotica.malha_elos(P,raio);
 % A topologia so muda quando uma junta prismatica passa pelo zero.
@@ -2423,7 +2485,7 @@ end
 
 function h=desenharPlano2D(a,PW)
 h=gobjects(0);if size(PW,2)<3,return,end
-h(1)=patch(a,PW(1,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
+h(1)=patch(a,PW(1,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.19,'EdgeColor','none','HandleVisibility','off','Tag','PlanoTarefa3D');
 P=[PW PW(:,1)];h(2)=plot(a,P(1,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 
@@ -2472,7 +2534,7 @@ function [PW,h]=desenharPlano(a,TWF,pontosF,minimo,maximo)
 h=gobjects(0);
 PW=GeometriaWorkspace.poligono_plano_celula(TWF,pontosF,minimo,maximo);
 if size(PW,2)<3,return,end
-h(1)=patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.10,'EdgeColor','none','HandleVisibility','off');
+h(1)=patch(a,PW(1,:),PW(2,:),PW(3,:),[.25 .65 .95],'FaceAlpha',.19,'EdgeColor','none','HandleVisibility','off','Tag','PlanoTarefa3D');
 P=[PW PW(:,1)];h(2)=plot3(a,P(1,:),P(2,:),P(3,:),'--','Color',[.2 .55 .9],'LineWidth',1.2,'DisplayName','Plano {F} na celula');
 end
 

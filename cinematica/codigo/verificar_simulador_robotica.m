@@ -464,6 +464,21 @@ fRuim=f;fRuim.uvFinal=[2;1];deveFalhar(@()caminho_superficie('superficie_livre',
 % Nao enfraquece o contrato dos caminhos planares.
 deveFalhar(@()caminho_plano('reta',[0;0;.1],[1;0;0],[0;0;0],.5,[]));
 conferirPlanejadores(tipos);
+% No plano vertical padrao, os pulsos Z do PPP e do SCARA conseguem
+% acompanhar a geratriz do cilindro parabolico com a triade de contato.
+exemplos=PaineisRobotica.exemplos_superficie([.30;0;0],'X');
+for tipo={'Cartesiano PPP','SCARA RRP'}
+    c=configuracaoTestePulso(tipo{1});b=referencias_bancada(c.tipo);
+    c.l=b.l;c.qmin=b.qmin;c.qmax=b.qmax;c.qInicial=b.qInicial;
+    c.lPulso=b.lPulso;c.lEfetuador=b.lEfetuador;c.intervalos=24;
+    c.caminho='superficie_livre';c.superficie=exemplos.superficie_livre;
+    c.orientacaoFerramenta='superficie';r=planejar_manipuladores_6gl(c);
+    assert(isempty(r.indices_invalidos) && max(r.erro_orientacao_rad)<1e-6);
+    assert(norm(r.P_TCP(:,end)-r.P_TCP(:,1)-[0;0;.09])<1e-6);
+    c.caminho='superficie_esfera';c.superficie=exemplos.superficie_esfera;
+    r=planejar_manipuladores_6gl(c);assert(~isempty(r.indices_invalidos),...
+        'Pulso axial aceitou uma inclinacao inatingivel da normal.');
+end
 fprintf('[OK] Superficies: cinco geometrias, derivadas, normais, malhas, rejeicoes e PPP 3/4 GL.\n');
 end
 
@@ -2145,9 +2160,20 @@ ws=getappdata(fig,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fecha
 assert(isgraphics(ws) && ~isempty(getappdata(fig,'WorkspaceConfiguracao')));
 assert(isempty(findall(ax,'Tag','DiscoMovelStewart')),...
     'Primeiro SIMULAR planejou a trajetoria antes da etapa do workspace.');
+conferirLigacoesDosBotoes(fig);
 for tentativa=1:2
-    cb=sim.ButtonPushedFcn;cb(sim,[]);drawnow;
-    cb=pausa.ButtonPushedFcn;cb(pausa,[]);
+    if tentativa==2
+        tarefas=findall(fig,'Tag','TipoTarefa');tarefas.Value='superficie_elipsoide';
+        cb=tarefas.ValueChangedFcn;cb(tarefas,[]);
+    end
+    cb=sim.ButtonPushedFcn;cb(sim,[]);
+    amostra=findall(fig,'Tag','AmostraStewart');reiniciar=findall(fig,'Tag','ReiniciarStewart');
+    conferirReproducao(pausa,reiniciar,@()amostra.Value);
+    if tentativa==2,assert(isscalar(findall(ax,'Tag','SuperficieTarefa3D')));end
+    for nome={'CamisasStewart','HastesStewart'}
+        malha=findall(ax,'Tag',nome{1});assert(isscalar(malha) && isequal(size(malha.Vertices),[144 3]));
+        assert(all(isfinite(malha.Vertices(:))),'Pernas com vertices indefinidos.');
+    end
     assert(isscalar(findall(ax,'Tag','DiscoMovelStewart')),...
         'Simular novamente deixou mais de um disco movel.');
     assert(isscalar(findall(ax,'Tag','DiscoFixoStewart')),...
@@ -2245,8 +2271,8 @@ sel=findall(app,'Tag','SeletorReferencial');faixa=findall(app,'Tag','LegendaRefe
 assert(isscalar(sel) && isscalar(faixa),'Legenda ou seletor de referenciais ausente.');
 assert(strcmp(sel.Value,'apresentar'),'A cena inicial deve mostrar as juntas e o TCP.');
 juntas=findall(app,'Tag','MostrarJuntas');plano=findall(app,'Tag','MostrarPlano');
-assert(juntas.Value && ~plano.Value,...
-    'Cena inicial deve identificar as juntas e deixar o plano opcional.');
+assert(juntas.Value && plano.Value,...
+    'A cena deve mostrar as juntas e o suporte da tarefa ao abrir.');
 for k=1:size(tamanhos,1)
     app.Position=JanelasRobotica.posicao_janela_segura(tamanhos(k,:));drawnow;
     conteudo=findall(app,'Tag','CanvasResponsivo');conteudo=conteudo(1);
@@ -2268,11 +2294,39 @@ for k=1:3
         'O tema sobrescreveu a cor da legenda dos eixos.');
 end
 % Trajetoria invalida nao impede a etapa geometrica anterior.
+robo=findall(app,'Tag','TipoRobo');robo.Value='Cartesiano PPP';cb=robo.ValueChangedFcn;cb(robo,[]);
 inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='ainda nao definido';
 sim=findall(app,'Tag','SimularCadeia');cb=sim.ButtonPushedFcn;cb(sim,[]);
 ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
 assert(isgraphics(ws) && ~isempty(getappdata(app,'WorkspaceConfiguracao')),...
     'Workspace dependeu dos pontos de trajetoria.');
+% Percurso realizavel pelo pulso axial. A escolha explicita tambem corrige
+% a entrada planar invalida usada acima, sem precisar reabrir a janela.
+exemplo=findall(app,'Text','Exemplo de reta vertical');cb=exemplo.ButtonPushedFcn;cb(exemplo,[]);
+cb=sim.ButtonPushedFcn;cb(sim,[]);
+tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(tcp),'Simular nao criou o TCP do PPP.');
+pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarCadeia');
+conferirReproducao(pausa,inicioAnim,@()tcp.UserData);
+suporte=findall(app,'Tag','PlanoTarefa3D');assert(isscalar(suporte));
+cb=plano.ValueChangedFcn;
+for mostrar=[false true]
+    plano.Value=mostrar;cb(plano,[]);assert(strcmp(suporte.Visible,'on')==mostrar);
+end
+menu=findall(app,'Tag','AbaResultadoCadeia');cb=menu.ValueChangedFcn;
+for i=2:numel(menu.Items)
+    menu.Value=menu.Items{i};cb(menu,[]);
+    assert(strcmp(menu.Value,'Selecionar aba...'),'Falha ao abrir uma aba de resultado.');
+end
+dom=findall(app,'Tag','TipoTarefa');catalogo=catalogo_trajetorias();cb=dom.ValueChangedFcn;
+for item=catalogo.superficie.valores
+    dom.Value=item{1};cb(dom,[]);
+    secundario=findall(app,'Tag','TipoSuperficie');assert(strcmp(secundario.Value,item{1}));
+end
+dom.Value='superficie_livre';cb(dom,[]);
+inicio.Value='ignorado na superficie';cb=sim.ButtonPushedFcn;cb(sim,[]);
+tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(findall(app,'Tag','SuperficieTarefa3D')));
+aguardarAvanco(@()tcp.UserData,1);cb=pausa.ButtonPushedFcn;cb(pausa,[]);
+conferirLigacoesDosBotoes(app);
 JanelasRobotica.fechar_janela_segura(app);
 fprintf('[OK] Controles reais: referenciais, legenda colorida e acesso por rolagem.\n');
 
@@ -2280,6 +2334,33 @@ catch ME
     JanelasRobotica.registrar_erro_simulador(ME,'Verificacao de layout');
     rethrow(ME);
 end
+end
+
+function conferirLigacoesDosBotoes(fig)
+% Inclui controles de arquivos e confirmacoes sem abrir dialogos nativos.
+botoes=findall(fig,'-isa','matlab.ui.control.Button');
+assert(~isempty(botoes));
+for i=1:numel(botoes)
+    assert(~isempty(botoes(i).ButtonPushedFcn),'Botao sem acao: %s',botoes(i).Text);
+end
+end
+
+function conferirReproducao(pausa,reiniciar,indice)
+% Le a pose efetivamente desenhada. Verificar apenas o texto do botao
+% deixaria passar um timer que inicia, mas nunca sai da primeira amostra.
+aguardarAvanco(indice,1);
+clicar=pausa.ButtonPushedFcn;clicar(pausa,[]);k=indice();
+assert(strcmp(pausa.Text,'CONTINUAR'));pause(.15);assert(indice()==k);
+clicar(pausa,[]);assert(strcmp(pausa.Text,'PAUSAR'));aguardarAvanco(indice,k);
+clicar(pausa,[]);cb=reiniciar.ButtonPushedFcn;cb(reiniciar,[]);
+assert(indice()==1 && strcmp(pausa.Text,'PAUSAR'),'Reiniciar nao voltou a primeira pose.');
+aguardarAvanco(indice,1);clicar(pausa,[]);
+end
+
+function aguardarAvanco(indice,k)
+relogio=tic;
+while indice()<=k && toc(relogio)<10,pause(.05);end
+assert(indice()>k,'O timer nao avancou a pose exibida.');
 end
 
 %% Ambiente MATLAB

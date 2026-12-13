@@ -1,10 +1,11 @@
 classdef PaineisRobotica
 % PAPEL DESTE ARQUIVO: Controles de superficie, assistencia ao planejamento e consulta ao guia.
 methods (Static)
-    function [V,F]=malha_elos(P,raio)
+    function [V,F]=malha_elos(P,raio,n)
     % Prisma fechado entre origens da FK. A espessura serve apenas ao desenho.
     % Separadores NaN separam elos. Comprimento nulo nao gera faces espurias.
-    n=8;k=(1:n).';prox=mod(k,n)+1;
+    if nargin<3,n=8;end
+    k=(1:n).';prox=mod(k,n)+1;
     lado=[k prox prox+n;k prox+n k+n];
     faces=[lado;ones(n-2,1) (3:n).' (2:n-1).';(n+1)*ones(n-2,1) (n+2:2*n-1).' (n+3:2*n).'];
     ang=(0:n-1)'*(2*pi/n);V=zeros(0,3);F=zeros(0,3);
@@ -185,8 +186,26 @@ methods (Static)
     mostrarSecao(painel.raiz,[]);
     end
 
+    function exemplos=exemplos_superficie(centro,eixoFerramenta)
+    % Trechos locais para a montagem de bancada. A normal e a tangente pedem
+    % orientacoes diferentes ao longo de cada superficie; os cursos valem sempre.
+    c=struct('centro',centro(:),'raios',[.05;.04;.03],'abertura',pi/3,...
+        'uvInicial',[0;.12],'uvFinal',[0;.48],'dominio',[-.1 .1;-.1 .1],...
+        'expressoes',{{'u','v','u^2+v^2'}});
+    exemplos=struct('superficie_esfera',c,'superficie_calota',c,'superficie_elipsoide',c);
+    c.uvInicial=[0;1.55];c.uvFinal=[0;1.18];exemplos.superficie_toroide=c;
+    if nargin<2 || strcmp(eixoFerramenta,'X')
+        % Na celula serial padrao, -y_F coincide com +Z da base. A geratriz
+        % u=0 deste cilindro parabolico permite contato ate com o pulso axial.
+        c.expressoes={'u','v','u^2'};c.uvInicial=[0;.045];c.uvFinal=[0;-.045];
+    else
+        c.uvInicial=[0;0];c.uvFinal=[.04;0];
+    end
+    exemplos.superficie_livre=c;
+    end
+
     %% painel_superficie
-    function painel=painel_superficie(pai,centroInicial,aoAtivar)
+    function painel=painel_superficie(pai,centroInicial,aoAtivar,eixoFerramenta)
     % PAPEL DESTE ARQUIVO: Le parametros UV, raios e expressoes da superficie.
     % SE O PROFESSOR PERGUNTAR: A parametrizacao e avaliada em caminho_superficie; o painel somente
     % organiza entradas.
@@ -197,9 +216,13 @@ methods (Static)
     campos={'centro','raios','uvInicial','uvFinal','abertura','dominio','x','y','z'};
     rotulos={'Centro em F [m]','Raios / semieixos [m]','UV inicial [rad*]','UV final [rad*]','Abertura calota [rad]','Dominio livre UV','x(u,v) livre [m]','y(u,v) livre [m]','z(u,v) livre [m]'};
     valores={mat2str(centroInicial(:).',15),'[0.05 0.04 0.03]','[0 0.25]','[6.283185307179586 0.75]','1.047197551196598','[0 6.283185307179586 0 1]','0.05*cos(u)','0.05*sin(u)','0.02*v+0.01*sin(2*u)'};
+    if nargin<4,eixoFerramenta='X';end
+    exemplos=PaineisRobotica.exemplos_superficie(centroInicial,eixoFerramenta);
+    salvos=struct();
     catalogo=catalogo_trajetorias();tipoSelecionado='superficie_esfera';seletorTipo=[];
     pronto=false;controles=struct;grupo=pai.Parent;fig=ancestor(pai,'figure');anterior=grupo.SelectionChangedFcn;
     grupo.SelectionChangedFcn=@selecionar;
+    if isfield(exemplos,tipoSelecionado),aplicar(exemplos.(tipoSelecionado));end
     painel.ler=@ler;painel.aplicar=@aplicar;painel.tipo=@obterTipo;painel.selecionar=@definirTipo;painel.mostrar=@construir;
         function selecionar(src,evt)
             if ~JanelasRobotica.objeto_grafico_ativo(pai) || ~JanelasRobotica.objeto_grafico_ativo(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
@@ -216,7 +239,7 @@ methods (Static)
             g=uigridlayout(canvas,[14 2]);g.ColumnWidth={135,'1x'};g.RowSpacing=5;g.RowHeight=[{32,64} repmat({30},1,9) {96,32} {'1x'}];g.Padding=[6 6 6 6];
             uilabel(g,'Text','Tipo de superficie');
             seletorTipo=uidropdown(g,'Items',catalogo.superficie.rotulos,'ItemsData',catalogo.superficie.valores,'Value',tipoSelecionado,'Tag','TipoSuperficie','ValueChangedFcn',@ativar);
-            nota=uilabel(g,'Text','Escolher o tipo ativa Sobre superficie. Clique em SIMULAR para recalcular. UV define a curva 3D; Pi/Pf/C do plano sao ignorados.','WordWrap','on');nota.Layout.Column=[1 2];
+            nota=uilabel(g,'Text','Escolha a superficie em Tipo de tarefa ou nesta aba. Clique em SIMULAR para recalcular. UV define a curva 3D; Pi/Pf/C do plano sao ignorados.','WordWrap','on');nota.Layout.Column=[1 2];
             for k=1:numel(campos)
                 uilabel(g,'Text',rotulos{k},'WordWrap','on');controles.(campos{k})=uieditfield(g,'text','Value',valores{k});
             end
@@ -232,14 +255,17 @@ methods (Static)
         end
         function ativar(~,~)
             if ~JanelasRobotica.objeto_grafico_ativo(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
-            tipoSelecionado=obterTipo();
+            definirTipo(obterTipo());
             if isa(aoAtivar,'function_handle'),aoAtivar();end
         end
-        function c=ler()
+        function textos=lerTextos()
             textos=valores;
             if isfield(controles,'centro')
                 for k=1:numel(campos),textos{k}=controles.(campos{k}).Value;end
             end
+        end
+        function c=ler()
+            textos=lerTextos();
             c=struct('tipo',obterTipo());
             for k=1:6
                 n=campos{k};s=regexprep(textos{k},'[\[\],;]',' ');tokens=regexp(strtrim(s),'\s+','split');a=str2double(tokens);
@@ -272,6 +298,18 @@ methods (Static)
         function definirTipo(tipo)
             [~,tipo]=catalogo_trajetorias(tipo);
             if ~ismember(tipo,catalogo.superficie.valores),error('Selecione um tipo de superficie.');end
+            if ~strcmp(tipo,tipoSelecionado) && isfield(exemplos,tipo)
+                salvos.(tipoSelecionado)=lerTextos();
+                tipoSelecionado=tipo;
+                if isfield(salvos,tipo)
+                    valores=salvos.(tipo);
+                    for j=1:numel(campos)
+                        if pronto,controles.(campos{j}).Value=valores{j};end
+                    end
+                else
+                    aplicar(exemplos.(tipo));
+                end
+            end
             tipoSelecionado=tipo;
             if JanelasRobotica.objeto_grafico_ativo(seletorTipo),seletorTipo.Value=tipo;end
         end

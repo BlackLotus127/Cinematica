@@ -2094,6 +2094,9 @@ function enquadrar(~,~)
     lim=A{1}.UserData;
     a=A{1};
     view(a,[-42 25]);
+    % Mesma vista alta da abertura: os dois elos horizontais do SCARA nao
+    % parecem inclinados quando apontam para a camera.
+    if strcmp(out.cfg.tipo,'SCARA RRP'),view(a,[-42 52]);end
     try
         camproj(a,'perspective');
     catch

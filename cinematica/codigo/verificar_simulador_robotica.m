@@ -672,7 +672,13 @@ for i=1:numel(tipos)
         case 4
             assert(abs(norm(diff(c.braco,1,2))-l(2))<1e-12 && abs(norm(diff(c.distal,1,2))-l(3))<1e-12);
             assert(norm(T0(1:3,3).' * [diff(c.braco,1,2) diff(c.distal,1,2)])<1e-12);
-            assert(norm(diff(c.guias,1,2)-q(3)*T0(1:3,3))<1e-12);
+            % Haste rigida: mesmo comprimento em qualquer q3, passa pela
+            % ponta B do segundo elo e acompanha o centro do pulso C.
+            z0=T0(1:3,3);eixo=c.guias-T2(1:3,4);
+            assert(norm(c.guias(:,1)-T3(1:3,4)+z0*max(0,curso(3,2)))<1e-12 && ...
+                norm(c.guias(:,2)-T3(1:3,4)-z0*(diff(curso(3,:))+.06))<1e-12);
+            assert(norm(eixo-z0*(z0.'*eixo),'fro')<1e-12 && z0.'*eixo(:,1)<=0 && z0.'*eixo(:,2)>0,...
+                'Haste do SCARA nao atravessa a ponta do segundo elo.');
         case 5
             assert(norm(c.juntas-[T0(1:3,4) T1(1:3,4) T2(1:3,4)],'fro')<1e-12);
     end

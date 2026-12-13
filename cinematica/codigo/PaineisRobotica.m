@@ -47,7 +47,12 @@ methods (Static)
         case 'SCARA RRP'
             topo=T0*[0;0;l(1);1];topo=topo(1:3);
             cena.suporte=[O topo];cena.braco=[topo A];cena.distal=[A B];
-            cena.guias=[B C];cena.juntas=[topo A C];
+            % Haste Z rigida, como no SCARA real: atravessa a ponta do
+            % segundo elo e desliza com q3. Termina embaixo no centro do
+            % pulso C=B+q3*z; o comprimento fixo cobre o curso mais 6 cm.
+            z=T0(1:3,3);
+            cena.guias=C+z*[-max(0,curso(3,2)) diff(curso(3,:))+.06];
+            cena.juntas=[topo A C];
         otherwise
             cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
             cena.juntas=[O A B];

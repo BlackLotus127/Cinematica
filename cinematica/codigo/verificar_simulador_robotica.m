@@ -2404,11 +2404,14 @@ assert(size(percurso.XData,2)>=2,'A triade do percurso precisa de mais de um pon
 cb=plano.ValueChangedFcn;
 for mostrar=[false true]
     plano.Value=mostrar;cb(plano,[]);assert(strcmp(suporte.Visible,'on')==mostrar);
-    assert(strcmp(percurso.Visible,'on')==mostrar,'Triade do percurso nao segue o seletor do suporte.');
 end
-poses=findall(app,'Tag','MostrarPosesExtremas');cb=poses.ValueChangedFcn;
-for mostrar=[false true]
-    poses.Value=mostrar;cb(poses,[]);assert(strcmp(silhuetas.Visible,'on')==mostrar);
+% Recursos de explicacao abrem desligados e tem caixas proprias.
+setas=findall(app,'Tag','MostrarReferencialPercurso');poses=findall(app,'Tag','MostrarPosesExtremas');
+assert(~setas.Value && ~poses.Value && strcmp(percurso.Visible,'off') && strcmp(silhuetas.Visible,'off'),...
+    'Triade do percurso e poses extremas devem abrir ocultas.');
+for mostrar=[true false]
+    setas.Value=mostrar;cb=setas.ValueChangedFcn;cb(setas,[]);assert(strcmp(percurso.Visible,'on')==mostrar);
+    poses.Value=mostrar;cb=poses.ValueChangedFcn;cb(poses,[]);assert(strcmp(silhuetas.Visible,'on')==mostrar);
 end
 menu=findall(app,'Tag','AbaResultadoCadeia');cb=menu.ValueChangedFcn;
 for i=2:numel(menu.Items)

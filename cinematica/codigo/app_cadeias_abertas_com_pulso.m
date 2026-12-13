@@ -225,7 +225,7 @@ end
 
 % Barra principal compacta. Cada familia de grandezas tem subguias, o que
 % preserva todos os graficos sem transformar a faixa superior em uma lista.
-visual=uigridlayout(g,[4 1]);visual.RowHeight={34,62,0,'1x'};visual.Padding=[0 0 0 0];
+visual=uigridlayout(g,[4 1]);visual.RowHeight={34,86,0,'1x'};visual.Padding=[0 0 0 0];
 barraVisual=uigridlayout(visual,[1 5]);barraVisual.Padding=[0 0 0 0];
 barraVisual.ColumnWidth={190,'1x',0,0,0};
 uidropdown(barraVisual,'Items',{'Configuracao e graficos','Foco nos graficos'},...
@@ -238,9 +238,9 @@ selReferenciais=uidropdown(barraVisual,...
     'Items',opcoesRef,'ItemsData',valoresRef,'Value','apresentar','Tag','SeletorReferencial',...
     'Tooltip','Inspecione um referencial por vez. A selecao nao altera juntas nem calculos.',...
     'ValueChangedFcn',proteger(@mudarReferenciais));
-faixaLegenda=uigridlayout(visual,[2 6]);faixaLegenda.Layout.Row=2;
+faixaLegenda=uigridlayout(visual,[3 5]);faixaLegenda.Layout.Row=2;
 faixaLegenda.Tag='LegendaReferenciais';
-faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x','1x'};
+faixaLegenda.RowHeight={24,24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x'};
 faixaLegenda.Padding=[6 0 6 0];faixaLegenda.RowSpacing=2;
 legEixos=gobjects(3,1);
 legEixos(1)=uilabel(faixaLegenda,'Text','→ X vermelho','FontColor',[1 .30 .30],'FontWeight','bold');
@@ -248,11 +248,17 @@ legEixos(2)=uilabel(faixaLegenda,'Text','→ Y verde','FontColor',[.25 .90 .35],
 legEixos(3)=uilabel(faixaLegenda,'Text','→ Z azul','FontColor',[.35 .55 1],'FontWeight','bold');
 verJuntas=uicheckbox(faixaLegenda,'Text','Marcar juntas R/P','Tag','MostrarJuntas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
 verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
-    'Tooltip','Suporte da tarefa, inicio/fim e triade do percurso: t tangente, n normal, n x t.');
-verPoses=uicheckbox(faixaLegenda,'Text','Poses inicial e final','Tag','MostrarPosesExtremas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Suporte da tarefa e marcas de inicio (Pi) e fim (Pf) do percurso.');
+% Desligados ao abrir: sao recursos de explicacao, ligados quando necessario.
+verPercurso=uicheckbox(faixaLegenda,'Text','Referencial do percurso','Tag','MostrarReferencialPercurso','Value',false,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Setas em pontos do caminho: t tangente (ambar), n normal (ciano) e n x t (lilas).');
+verPoses=uicheckbox(faixaLegenda,'Text','Poses inicial e final','Tag','MostrarPosesExtremas','Value',false,'ValueChangedFcn',proteger(@mudarReferenciais),...
     'Tooltip','Silhuetas translucidas do braco no inicio e no fim do percurso.');
+lblExplicar=uilabel(faixaLegenda,'Text','Para explicar a trajetoria:','FontSize',11);
+lblExplicar.Layout.Row=2;lblExplicar.Layout.Column=[1 3];
+verPercurso.Layout.Row=2;verPercurso.Layout.Column=4;verPoses.Layout.Row=2;verPoses.Layout.Column=5;
 lblReferencial=uilabel(faixaLegenda,'Text','TCP: eixos locais da ferramenta. R = rotacao (circulo); P = translacao (quadrado).',...
-    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 6];
+    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=3;lblReferencial.Layout.Column=[1 5];
 bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',proteger(@simular));
 bPausaFoco=uibutton(barraVisual,'Text','PAUSAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@parar));
 bReiniciarFoco=uibutton(barraVisual,'Text','REINICIAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@reiniciar));
@@ -1835,7 +1841,7 @@ function iniciarAnimacao(iniciarTimer)
     % Margem apenas grafica em metros para identificar trilhos em repouso.
     estado.hMancais=hMancais;estado.hBlocos=hBlocos;
     estado.curso=curso;estado.raioElo=raioElo;
-    estado.hPercurso=[hPercurso(:);hExtremos(:);hExtremos2(:)];estado.hPoses=hPoses;estado.hPedestal=hPedestal;
+    estado.hExtremos=[hExtremos(:);hExtremos2(:)];estado.hPercurso=hPercurso;estado.hPoses=hPoses;estado.hPedestal=hPedestal;
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
@@ -2189,8 +2195,12 @@ function mudarReferenciais(src,~)
     hs=[estado.hRot estado.hPris estado.hFlange];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
     vis='off';if verPlano.Value,vis='on';end
     hs=[estado.hPlano(:);estado.hPlano2(:)];
-    if isfield(estado,'hPercurso'),hs=[hs;estado.hPercurso(:)];end
+    if isfield(estado,'hExtremos'),hs=[hs;estado.hExtremos(:)];end
     hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    if isfield(estado,'hPercurso')
+        vis='off';if verPercurso.Value,vis='on';end
+        hs=estado.hPercurso(isgraphics(estado.hPercurso));set(hs,'Visible',vis);
+    end
     if isfield(estado,'hPoses')
         vis='off';if verPoses.Value,vis='on';end
         hs=estado.hPoses(isgraphics(estado.hPoses));set(hs,'Visible',vis);
@@ -2204,12 +2214,12 @@ function mudarVisualizacao(src,~)
         barraVisual.ColumnWidth={190,'1x',80,100,100};
         bSimFoco.Visible='on';bPausaFoco.Visible='on';bReiniciarFoco.Visible='on';
         status.Parent=visual;status.Layout.Row=3;status.Layout.Column=1;
-        visual.RowHeight={34,62,48,'1x'};
+        visual.RowHeight={34,86,48,'1x'};
     else
         pIn.Visible='on';acoes.Visible='on';
         bSimFoco.Visible='off';bPausaFoco.Visible='off';bReiniciarFoco.Visible='off';
         status.Parent=za;status.Layout.Row=7;status.Layout.Column=[1 2];
-        visual.RowHeight={34,62,0,'1x'};
+        visual.RowHeight={34,86,0,'1x'};
         barraVisual.ColumnWidth={190,'1x',0,0,0};
     end
     ajustarLayout();
@@ -2457,7 +2467,7 @@ if isfield(out,'normal_superficie_W') && size(out.normal_superficie_W,2)==size(P
 else
     normais=out.TWF(1:3,3);
 end
-g=PaineisRobotica.referencial_percurso(P,normais,7);
+g=PaineisRobotica.referencial_percurso(P,normais,5);
 if isempty(g.indices),return,end
 p=g.p;m=ceil(numel(g.indices)/2);
 dados={'t',g.t,[1 .82 .08];'n',g.n,[.30 .88 1];'n×t',g.b,[.80 .64 1]};
@@ -2485,9 +2495,9 @@ for k=unique([1 N])
     if isfield(out,'P_flange_W'),final=[TW03(1:3,4) out.P_flange_W(:,k) TWtcp(1:3,4)];end
     segmentos=[segmentos c.suporte nan(3,1) c.braco nan(3,1) c.distal nan(3,1) final nan(3,1)]; %#ok<AGROW>
 end
-[V,F]=PaineisRobotica.malha_elos(segmentos,.85*raio,12);
+[V,F]=PaineisRobotica.malha_elos(segmentos,.55*raio,12);
 if isempty(F),return,end
-h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.80 .86 .94],'FaceAlpha',.16,...
+h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.80 .86 .94],'FaceAlpha',.08,...
     'EdgeColor','none','FaceLighting','none','HandleVisibility','off','Tag','PosesExtremas');
 end
 

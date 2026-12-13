@@ -1794,7 +1794,10 @@ function iniciarAnimacao(iniciarTimer)
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
     raioElo=min(.018,max(.004,.018*d));
-    hPedestal=desenharPedestal(a,out.TW0,raioElo);
+    % O cartesiano se apoia nos trilhos do portico; o disco so vale para
+    % os bracos montados sobre uma coluna.
+    hPedestal=gobjects(0);
+    if ~strcmp(out.cfg.tipo,'Cartesiano PPP'),hPedestal=desenharPedestal(a,out.TW0,raioElo);end
     hPoses=desenharPosesExtremas(a,out,curso,raioElo);
     escalaPercurso=.8*min(.07,max(.02,.12*max(lim(:,2)-lim(:,1))));
     hPercurso=desenharReferencialPercurso(a,out,escalaPercurso);

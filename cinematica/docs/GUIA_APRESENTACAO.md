@@ -91,7 +91,7 @@ A animação abre com **J1, J2, J3 e TCP**. X é vermelho, Y é verde e Z é azu
 
 | Modelo | O que observar |
 |---|---|
-| Cartesiano | Cada uma das três juntas prismáticas permite translação em um eixo (q1 em X, q2 em Y e q3 em Z). Quando o deslocamento de uma junta é zero, as extremidades do trecho colorido coincidem. As linhas cinza indicam as direções de translação. |
+| Cartesiano | Cada uma das três juntas prismáticas permite translação em um eixo (q1 em X, q2 em Y e q3 em Z). Quando o deslocamento de uma junta é zero, as extremidades do trecho colorido coincidem. O desenho segue um pórtico: dois trilhos cinza em X, nas bordas do curso de Y, sustentam a ponte (trilho Y), que leva a coluna Z. É só ilustração; a cinemática continua sendo X, Y e Z. |
 | Cilíndrico | A segunda junta é prismática e desloca o braço ao longo da coluna. A altura do braço em relação à base é `l(1)+q2`. Quando q2 diminui, o braço desce. A terceira junta, q3, produz o deslocamento radial. |
 | Esférico | A distância radial assinada do pivô ao centro do pulso é `l(2)+q3`. O braço termina nesse centro. A extensão laranja segue a orientação do pulso até o TCP. |
 | SCARA | Na base do robô, os dois elos azul e ciano ficam à mesma altura e giram no plano XY. A haste final desliza em Z. Isso vale para as duas versões. A de quatro juntas acrescenta a rotação do pulso em Z. A vista inicial mais alta facilita distinguir os dois elos quando o cotovelo dobra. |

@@ -27,13 +27,15 @@ methods (Static)
     switch char(tipo)
         case 'Cartesiano PPP'
             cena.braco=[O A nan(3,1) B C];cena.distal=[A B];
-            % Trilhos esquematicos cobrem a excursao do ensaio. Quando q=0
-            % as extremidades do trecho de deslocamento coincidem.
-            origens=[O A B];
-            for j=1:3
-                trilho=origens(:,j)+T0(1:3,j)*curso(j,:);
-                cena.guias=[cena.guias trilho nan(3,1)]; %#ok<AGROW>
+            % Portico esquematico sobre a excursao do ensaio: dois trilhos X
+            % paralelos nas bordas do curso de Y sustentam a ponte (trilho Y),
+            % que leva a coluna Z. Apenas desenho; a FK continua X, Y e Z.
+            % Quando q=0 as extremidades do trecho de deslocamento coincidem.
+            x=T0(1:3,1);y=T0(1:3,2);z=T0(1:3,3);
+            for lado=curso(2,:)
+                cena.guias=[cena.guias O+y*lado+x*curso(1,:) nan(3,1)]; %#ok<AGROW>
             end
+            cena.guias=[cena.guias A+y*curso(2,:) nan(3,1) B+z*curso(3,:) nan(3,1)];
         case 'Cilindrico RPP'
             cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
             cena.guias=A+T1(1:3,3)*curso(2,:);cena.juntas=[O B C];

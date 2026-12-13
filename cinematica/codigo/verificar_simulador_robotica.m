@@ -657,8 +657,13 @@ for i=1:numel(tipos)
     if i==1,assert(isempty(F),'Deslocamento zero gerou elo ficticio.');end
     switch i
         case 1
-            trilhos=c.guias(:,all(isfinite(c.guias),1));
-            assert(norm(trilhos(:,2:2:6)-trilhos(:,1:2:5)-T0(1:3,1:3)*diag(diff(curso,1,2)),'fro')<1e-12);
+            % Portico: dois trilhos X nas bordas do curso de Y, ponte Y
+            % passando pelo carro X e coluna Z sobre o carro Y.
+            trilhos=c.guias(:,all(isfinite(c.guias),1));R0=T0(1:3,1:3);d=diff(curso,1,2);
+            assert(size(trilhos,2)==8 && norm(trilhos(:,2:2:8)-trilhos(:,1:2:7)-R0*[d(1) d(1) 0 0;0 0 d(2) 0;0 0 0 d(3)],'fro')<1e-12);
+            assert(norm(trilhos(:,1)-T0(1:3,4)-R0*[curso(1,1);curso(2,1);0])<1e-12 && ...
+                norm(trilhos(:,3)-T0(1:3,4)-R0*[curso(1,1);curso(2,2);0])<1e-12,'Trilhos X fora das bordas do curso de Y.');
+            assert(norm(trilhos(:,5)-T1(1:3,4)-R0(:,2)*curso(2,1))<1e-12 && norm(trilhos(:,7)-T2(1:3,4)-R0(:,3)*curso(3,1))<1e-12);
         case 2
             assert(norm(c.juntas(:,2)-T1(1:3,4)-q(2)*T0(1:3,3))<1e-12);
         case 3
@@ -2398,8 +2403,8 @@ pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarC
 conferirReproducao(pausa,inicioAnim,@()tcp.UserData);
 suporte=findall(app,'Tag','PlanoTarefa3D');assert(isscalar(suporte));
 percurso=findall(app,'Tag','ReferencialPercurso');silhuetas=findall(app,'Tag','PosesExtremas');
-assert(isscalar(percurso) && isscalar(silhuetas) && isscalar(findall(app,'Tag','PedestalBase')),...
-    'A cena deve mostrar a triade do percurso, as poses extremas e a base.');
+assert(isscalar(percurso) && isscalar(silhuetas) && isempty(findall(app,'Tag','PedestalBase')),...
+    'A cena do PPP deve ter a triade do percurso e as poses extremas, sem disco de coluna.');
 assert(size(percurso.XData,2)>=2,'A triade do percurso precisa de mais de um ponto.');
 cb=plano.ValueChangedFcn;
 for mostrar=[false true]

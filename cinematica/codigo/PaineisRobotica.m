@@ -55,8 +55,8 @@ methods (Static)
     %% painel_assistencia
     function painel=painel_assistencia(pai,propor,restaurar)
     % PAPEL DESTE ARQUIVO: Le opcoes de proposta e ajuste de tempo.
-    % SE O PROFESSOR PERGUNTAR: E um painel de parametros; propor_trajetoria e
-    % retemporizar_trajetoria executam os procedimentos.
+    % SE O PROFESSOR PERGUNTAR: E um painel de parametros; Trajetorias.propor e
+    % Trajetorias.retemporizar executam os procedimentos.
     % PAINEL_ASSISTENCIA Criacao sob demanda; calculo nao depende de controles.
     opcoes=struct('ativo',true,'velocidadeMax',[],'aceleracaoMax',[],'condReferencia',100,'interpolacaoOrientacao','rotacao_minima');
     modoAtual='ambos';auto=[];v=[];a=[];cond=[];modo=[];orientacao=[];texto=[];host=[];pronto=false;
@@ -219,7 +219,7 @@ methods (Static)
     if nargin<4,eixoFerramenta='X';end
     exemplos=PaineisRobotica.exemplos_superficie(centroInicial,eixoFerramenta);
     salvos=struct();
-    catalogo=catalogo_trajetorias();tipoSelecionado='superficie_esfera';seletorTipo=[];
+    catalogo=Trajetorias.catalogo();tipoSelecionado='superficie_esfera';seletorTipo=[];
     pronto=false;controles=struct;grupo=pai.Parent;fig=ancestor(pai,'figure');anterior=grupo.SelectionChangedFcn;
     grupo.SelectionChangedFcn=@selecionar;
     if isfield(exemplos,tipoSelecionado),aplicar(exemplos.(tipoSelecionado));end
@@ -296,7 +296,7 @@ methods (Static)
             if JanelasRobotica.objeto_grafico_ativo(seletorTipo),tipo=seletorTipo.Value;end
         end
         function definirTipo(tipo)
-            [~,tipo]=catalogo_trajetorias(tipo);
+            [~,tipo]=Trajetorias.catalogo(tipo);
             if ~ismember(tipo,catalogo.superficie.valores),error('Selecione um tipo de superficie.');end
             if ~strcmp(tipo,tipoSelecionado) && isfield(exemplos,tipo)
                 salvos.(tipoSelecionado)=lerTextos();

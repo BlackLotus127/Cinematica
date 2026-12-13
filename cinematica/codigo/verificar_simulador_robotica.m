@@ -49,6 +49,11 @@ t=[1;2;0];n=[0;0;1];R=referencial_ferramenta(t,n);
 assert(norm(R.'*R-eye(3),'fro')<1e-12 && abs(det(R)-1)<1e-12);
 assert(norm(R(:,1)+n)<1e-12);
 assert(norm(R(:,3)-t/norm(t))<1e-12);
+% Arco no quadro de 24/08: x do percurso tangente e z normal.
+% O TCP axial X do braco aplica uma rotacao fixa de montagem.
+n=n/norm(n);t=t-n*(n.'*t);t=t/norm(t);
+Rpercurso=[t cross(n,t) n];
+assert(norm(R-Rpercurso*[0 0 1;0 1 0;-1 0 0],'fro')<1e-12);
 a=.37;Q=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
 assert(norm(referencial_ferramenta(Q*t,Q*n)-Q*R,'fro')<1e-12);
 assert(norm(referencial_ferramenta(zeros(3,1),n,R)-R,'fro')<1e-12);
@@ -358,7 +363,7 @@ fprintf('[OK] Caminho RPR: posicao e derivada continua nas duas emendas; acelera
 end
 
 function conferirCatalogoTarefas()
-c=catalogo_trajetorias();
+c=Trajetorias.catalogo();
 assert(isempty(intersect(c.plano.valores,c.superficie.valores)),'Planos e superficies foram misturados no catalogo.');
 assert(all(ismember({'reta','polilinha','arco','circunferencia','curva_interpolada','triangulo','quadrado','hexagono'},c.plano.valores)),...
     'Falta um percurso planar do quadro.');
@@ -366,9 +371,18 @@ assert(numel(c.superficie.valores)==5 && all(startsWith(c.superficie.valores,'su
     'Catalogo de superficies deve conter os cinco casos do quadro.');
 assert(numel(c.plano.rotulos)==numel(c.plano.valores) && numel(c.superficie.rotulos)==5,'Rotulos e valores do catalogo inconsistentes.');
 for antigo={'varias_retas','circulo','rpr','superficie_esfera','superficie_toroide','livre'}
-    [~,normalizado]=catalogo_trajetorias(antigo{1});
+    [~,normalizado]=Trajetorias.catalogo(antigo{1});
     assert(ismember(normalizado,[c.plano.valores c.superficie.valores]),'Configuracao antiga perdeu seu identificador.');
 end
+for par={{'quinta','quintica'},{'setima','septima'},{'reta_parabola_reta','lspb'},{'reta_parabola_reta','rpr'}}
+    nomes=par{1};
+    for t=[0 .25 .4 1 1.7 2]
+        [a,b,c2,d]=Trajetorias.perfil(nomes{1},t,2);
+        [e,f,g,h]=Trajetorias.perfil(nomes{2},t,2);
+        assert(isequal([a b c2 d],[e f g h]));
+    end
+end
+deveFalhar(@()Trajetorias.perfil('desconhecido',1,2));
 fprintf('[OK] Catalogo: percursos planares separados das cinco superficies; identificadores antigos preservados.\n');
 end
 
@@ -379,15 +393,15 @@ o=struct('t',t,'q',q,'dq',dq,'ddq',ddq,'condJ',ones(size(t)),...
     'cfg',struct('tempo',2),'indices_invalidos',[],'sd',ones(size(t)),'sdd',ones(size(t)),...
     'jerk',ones(size(t)),'JdotL',ones(3,2,101),'a_cm_W',ones(3,4,101));
 op=struct('ativo',true,'velocidadeMax',[1;1],'aceleracaoMax',[1;1]);
-[r,info]=retemporizar_trajetoria(o,op);
+[r,info]=Trajetorias.retemporizar(o,op);
 assert(info.aplicado && info.limitesAtendidos && isequal(r.q,q),'Retiming alterou a geometria ou nao satisfez limites amostrados.');
 f=info.fator;assert(norm(r.dq-dq/f,'fro')<1e-12 && norm(r.ddq-ddq/f^2,'fro')<1e-12,'Escala das derivadas articulares incorreta.');
 assert(max(abs(r.jerk-1/f^3))<1e-12 && max(abs(r.JdotL(:)-1/f))<1e-12 && max(abs(r.a_cm_W(:)-1/f^2))<1e-12,'Derivadas auxiliares nao acompanharam o tempo.');
 assert(abs(r.t(end)-2*f)<1e-12 && r.cfg.tempoSolicitado==2,'Tempo efetivo ou pedido original incorreto.');
-op.ativo=false;[r,info]=retemporizar_trajetoria(o,op);assert(isequal(r.t,t) && ~info.limitesAtendidos,'Desabilitar ajuste deveria preservar tempo e sinalizar excesso.');
-o.indices_invalidos=20;op.ativo=true;[r,info]=retemporizar_trajetoria(o,op);assert(isequal(r.q,q) && ~info.geometriaValida && info.fator==1,'Retiming nao pode aprovar geometria rejeitada.');
+op.ativo=false;[r,info]=Trajetorias.retemporizar(o,op);assert(isequal(r.t,t) && ~info.limitesAtendidos,'Desabilitar ajuste deveria preservar tempo e sinalizar excesso.');
+o.indices_invalidos=20;op.ativo=true;[r,info]=Trajetorias.retemporizar(o,op);assert(isequal(r.q,q) && ~info.geometriaValida && info.fator==1,'Retiming nao pode aprovar geometria rejeitada.');
 o.indices_invalidos=[];o.condJ(:)=inf;op.velocidadeMax=[];op.aceleracaoMax=[];
-[~,info]=retemporizar_trajetoria(o,op);assert(info.fator==4,'Condicionamento infinito deve limitar a politica temporal sem remover alerta.');
+[~,info]=Trajetorias.retemporizar(o,op);assert(info.fator==4,'Condicionamento infinito deve limitar a politica temporal sem remover alerta.');
 % Alternativa real PPP: inicio fora do curso; conserva geometria/limites do robo.
 c=struct('tipo','Cartesiano PPP','l',zeros(3,1),'m',ones(3,1),'eTCP',zeros(3,1),...
     'qInicial',zeros(3,1),'qmin',[-.25;-1;-1],'qmax',ones(3,1),...
@@ -395,10 +409,10 @@ c=struct('tipo','Cartesiano PPP','l',zeros(3,1),'m',ones(3,1),'eTCP',zeros(3,1),
     'mundo',struct('origemBase',zeros(3,1),'eulerBaseZYX',zeros(3,1),'min',-ones(3,1),'max',ones(3,1)),...
     'piF',[-.3;0;0],'pfF',[-.1;0;0],'cF',[-.2;.1;0],'pontosF',[],...
     'caminho','reta','perfil','quinta','tempo',2,'intervalos',20,'limiarSingular',1e-5);
-p=propor_trajetoria(c,@planejar_cadeia_aberta_plano,'caminho');
+p=Trajetorias.propor(c,@planejar_cadeia_aberta_plano,'caminho');
 assert(p.encontrada && isempty(p.saida.indices_invalidos),'Busca PPP nao encontrou alternativa amostrada conhecida.');
 assert(isequal(p.original,c) && isequal(p.cfg.qmin,c.qmin) && isequal(p.cfg.l,c.l),'Proposta modificou pedido original ou relaxou limites.');
-p=propor_trajetoria(c,@planejar_cadeia_aberta_plano,'caminho',@()false);
+p=Trajetorias.propor(c,@planejar_cadeia_aberta_plano,'caminho',@()false);
 assert(~p.encontrada && p.tentativas==0,'Cancelamento iniciou calculos.');
 fprintf('[OK] Assistencia: dilatacao temporal, limites/derivadas, rejeicao, proposta PPP e cancelamento.\n');
 end
@@ -1972,7 +1986,7 @@ fprintf('[OK] Direta Stewart independente: semente anterior, TCP excentrico, bas
 end
 
 function conferirCatalogoPlanarStewart(par)
-catalogo=catalogo_trajetorias();Pi=[.04;0;0];Pf=[0;.03;0];C=[0;0;0];pontos=[Pi [.02;.025;0] Pf];
+catalogo=Trajetorias.catalogo();Pi=[.04;0;0];Pf=[0;.03;0];C=[0;0;0];pontos=[Pi [.02;.025;0] Pf];
 RF=[cos(.25) 0 sin(.25);0 1 0;-sin(.25) 0 cos(.25)];OF=[0;0;.416];e=[.01;-.005;.007];
 for i=1:numel(catalogo.plano.valores)
     tipo=catalogo.plano.valores{i};palpite=[];
@@ -2227,7 +2241,7 @@ painel.selecionar('superficie_toroide');
 assert(strcmp(painel.tipo(),'superficie_toroide'),'Tipo antigo nao foi preservado antes de construir a aba.');
 guias.SelectedTab=aba;painel.mostrar();
 seletor=findall(fig,'Tag','TipoSuperficie');assert(isscalar(seletor),'Seletor de superficie ausente ou duplicado.');
-catalogo=catalogo_trajetorias();assert(isequal(string(seletor.ItemsData(:)),string(catalogo.superficie.valores(:))),'Menu de superficie misturou percursos planares.');
+catalogo=Trajetorias.catalogo();assert(isequal(string(seletor.ItemsData(:)),string(catalogo.superficie.valores(:))),'Menu de superficie misturou percursos planares.');
 dados=painel.ler();painel.aplicar(dados);painel.mostrar();
 assert(strcmp(painel.tipo(),dados.tipo) && isscalar(findall(fig,'Tag','TipoSuperficie')),'Restaurar ou mostrar aba duplicou controles/perdeu tipo.');
 assert(~getappdata(fig,'SuperficieAtivada'),'Restaurar parametros ativou tarefa sem escolha do usuario.');
@@ -2317,7 +2331,7 @@ for i=2:numel(menu.Items)
     menu.Value=menu.Items{i};cb(menu,[]);
     assert(strcmp(menu.Value,'Selecionar aba...'),'Falha ao abrir uma aba de resultado.');
 end
-dom=findall(app,'Tag','TipoTarefa');catalogo=catalogo_trajetorias();cb=dom.ValueChangedFcn;
+dom=findall(app,'Tag','TipoTarefa');catalogo=Trajetorias.catalogo();cb=dom.ValueChangedFcn;
 for item=catalogo.superficie.valores
     dom.Value=item{1};cb(dom,[]);
     secundario=findall(app,'Tag','TipoSuperficie');assert(strcmp(secundario.Value,item{1}));
@@ -2454,7 +2468,7 @@ arquivos={...
     'app_stewart.m',...
     'caminho_plano.m',...
     'caminho_superficie.m',...
-    'catalogo_trajetorias.m',...
+    'Trajetorias.m',...
     'fk_cadeia_aberta.m',...
     'funcoes_stewart.m',...
     'interpolar_orientacao.m',...
@@ -2463,11 +2477,9 @@ arquivos={...
     'planejar_cadeia_aberta_plano.m',...
     'planejar_manipuladores_6gl.m',...
     'planejar_rrr_robusto.m',...
-    'propor_trajetoria.m',...
     'referencial_ferramenta.m',...
     'referencias_bancada.m',...
     'resumo_validacao.m',...
-    'retemporizar_trajetoria.m',...
     'validar_entradas_cinematicas.m',...
     'verificar_simulador_robotica.m',...
     'visualizar_workspace.m'};

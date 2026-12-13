@@ -8,7 +8,7 @@ app_robotica_cinematica
 
 **Para apresentar:** abra o [Guia de apresentação](docs/GUIA_APRESENTACAO.md).
 
-- `codigo/`: 24 módulos de aplicação/apoio e um verificador MATLAB; abra uma função somente quando precisar explicar suas contas.
+- `codigo/`: 22 módulos de aplicação/apoio e um verificador MATLAB; abra uma função somente quando precisar explicar suas contas.
 - `docs/`: somente o guia atualizado, com as referências para o relatório.
 
 Não existe mais `app_robotica_integrada.m`: esta entrega é somente de cinemática.

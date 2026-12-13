@@ -2,6 +2,8 @@
 
 Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_robotica_cinematica`. Para a apresentação, use a tabela abaixo com o simulador aberto. As deduções e as fontes estão mais abaixo para consulta.
 
+[Conferência do plano V2](#conferência-do-plano-v2) · [Fotos do quadro e contas](#do-quadro-ao-programa) · [Ensaios para o relatório](#ensaios-e-relatório)
+
 ## Roteiro na tela
 
 | Passo | O que fazer | O que explicar ao professor |
@@ -34,6 +36,17 @@ Em **Tipo de tarefa**, escolha **No plano** ou diretamente o nome da superfície
 | As três superfícies e seus resultados | [Parâmetros dos seis ensaios](#ensaios-e-relatório) |
 | O código usado ou o capítulo do livro | [Mapa dos arquivos](#onde-encontrar-cada-assunto) · [Fontes](#fontes-para-o-relatório) |
 
+## Conferência do plano V2
+
+| Pedido do professor | Situação desta entrega |
+|---|---|
+| Direta, inversa e relatório dos manipuladores simples (p. 1) | O programa calcula as duas cinemáticas dos cinco braços. O guia reúne convenções e fórmulas. A entrega escrita ainda precisa das deduções por manipulador, figuras do ensaio e discussão dos resultados. |
+| Espaço de trabalho, fronteira e legenda de margens (p. 3) | A primeira etapa usa geometria e cursos. O gráfico oferece corte, projeção e legenda das classes. Na Stewart, cada volume corresponde a uma orientação fixa e sua fronteira é estimada por amostragem. Confira a legibilidade no monitor da apresentação. |
+| Referencial na ponta e três superfícies (pp. 2–3) | O verificador compara posição e orientação recuperadas pela direta para o RRR com pulso e a Stewart em plano inclinado, elipsoide e superfície livre. Os seis ensaios estão descritos em [Ensaios e relatório](#ensaios-e-relatório). |
+| Discos e pernas da Stewart, interface responsiva (p. 3) | O desenho usa as seis ancoragens periféricas da cinemática. As duas janelas têm áreas roláveis. A confirmação de aparência, tempo de abertura e reprodução no MATLAB R2026b permanece pendente. |
+| Dinâmica e controle da Stewart (pp. 1–3) | Etapa posterior. O modelo cinemático fornece seis equações de fechamento. Faltam a dedução de Euler–Lagrange com multiplicadores, o controlador e a integração dinâmica. O V2 admite usar o integrador do MATLAB para a Stewart. |
+| Antropomórfico com CAD e Simulink e relatório final (pp. 1–4) | Etapa posterior. Faltam CAD, dedução por pseudoinércia, malha com controlador, dinâmica e integrador, cálculo automático dos ganhos a partir do erro de 2% ou 5% e do tempo de assentamento, e *scopes*. O relatório final pede também comparação por junta entre desejado e integrado, erro articular, torque calculado e simulado e decomposição inercial, centrífuga, de Coriolis e gravitacional. |
+
 ## Do quadro ao programa
 
 Na aula de 12/08, o professor desenhou um referencial em cada elo do antropomórfico. Imagine um ponto descrito nos eixos do elo 3. A matriz `T23` escreve esse ponto nos eixos do elo 2. Depois, `T12` leva o resultado ao elo 1 e `T01` à base. Com vetores coluna, o produto fica `T03 = T01*T12*T23`. As três primeiras colunas do bloco superior dão as direções dos eixos do elo 3 vistas da base. A quarta coluna dá a posição de sua origem. Com uma ferramenta deslocada dessa origem, o cálculo continua até o TCP. [Direta dos cinco braços](../codigo/fk_cadeia_aberta.m)
@@ -45,6 +58,18 @@ Na aula de 12/08, o professor desenhou um referencial em cada elo do antropomór
 3. **Conferência.** No segundo par, o primeiro elo desce e o segundo fica horizontal. Desenhe as duas posturas e marque a ponta: o ponto coincide. Isso explica os ramos da inversa vistos em 17/08. A escolha para uma trajetória depende dos limites configurados e da postura anterior.
 
 Os ângulos acima estão em graus para facilitar o desenho. As equações do código usam radianos. As medidas e posturas deste exemplo servem para a conta manual. As dimensões efetivas da simulação são as que aparecem na interface.
+
+**Como localizar as contas nas fotos da pasta Robótica**
+
+| Foto | Passagem do quadro para o código |
+|---|---|
+| 12/08, `IMG_20260812_185551.jpg` e `IMG_20260812_191047.jpg` | O produto das matrizes fornece a posição. Derivar essa posição em relação às três juntas fornece as colunas do Jacobiano linear. |
+| 17/08, `IMG_20260817_185917.jpg` e `IMG_20260817_192142.jpg` | O professor procura onde o determinante se anula e desenha soluções distintas da inversa. No programa, o RRR nominal perde posto com cotovelo esticado ou dobrado, ou com o punho sobre o eixo da base. |
+| 24/08, `IMG_20260824_181604.jpg`; 31/08, `IMG_20260831_194727.jpg` | O quadro separa o referencial móvel do percurso e a montagem braço–pulso–ferramenta. A seção sobre orientação abaixo mostra a relação entre os dois. |
+| 14/09, `IMG_20260914_184944.jpg` | Na Stewart, o comprimento da perna é a norma do vetor entre ancoragens. Quando o programa usa uma referência de comprimento, o deslocamento indicado é `q_i = L_i − L0_i`. |
+| 16/09, `IMG_20260916_183005.jpg` e `IMG_20260916_183011.jpg` | Para cada robô, o roteiro do quadro pede mecanismo e referenciais, direta e inversa de posição e diferencial, singularidades, workspace, planejamento, simulação, discussão e conclusão. Use essa ordem no relatório. |
+
+A inversa do RRR usa a lei dos cossenos e `atan2` para resolver o triângulo do ombro e do cotovelo em cada ramo. É a mesma geometria das soluções A e B do quadro, escrita de forma que a divisão por `cos(q1)` seja dispensável. O antropomórfico é o exemplo deduzido no quadro. Para os demais braços, aplicamos a mesma composição com os eixos e juntas de cada arquitetura. As dimensões de bancada e os limites adotados estão identificados nas fontes do guia.
 
 ## Leitura da animação
 
@@ -91,6 +116,10 @@ verificar_simulador_robotica('interface')
 Nas cadeias abertas, a extensão da ferramenta aponta ao longo de X local. Para abordar a superfície, a seta vermelha aponta contra a normal e a azul segue a tangente. Na Stewart a montagem é axial em Z. A seta azul segue a normal e a vermelha segue a tangente. Em ambos os casos, o produto vetorial fornece o terceiro eixo.
 
 Em **Comparar TCP e desejado**, as setas contínuas mostram a orientação obtida pela direta e as tracejadas mostram a pedida. No PPP e no SCARA com pulso Z, só há uma rotação disponível no pulso. Um alvo pode estar dentro do espaço de trabalho e ainda exigir uma inclinação impossível.
+
+**Por que a seta tangente muda de cor?** No arco da aula de 24/08, X acompanha a tangente e Z é a normal do plano. Escreva a tangente unitária como `t` e a normal unitária como `n`. Para a tangente perpendicular à normal, a matriz do percurso tem colunas `[t, n×t, n]`. Se houver componente numérica na direção normal, primeiro projete e normalize a tangente.
+
+A Stewart usa essas colunas no TCP. Nos braços, o comprimento da ferramenta está em X local. A montagem aplica uma rotação fixa de +90° em torno de Y do percurso, dando as colunas `[−n, n×t, t]`. Assim a seta vermelha mostra a aproximação à peça e a azul acompanha o avanço. A origem das duas tríades coincide no ponto de contato. [Cálculo da tríade](../codigo/referencial_ferramenta.m)
 
 <details>
 <summary>Equações da tríade e tratamento de paradas</summary>
@@ -163,10 +192,9 @@ Para o relatório cinemático, as seis restrições escalares podem ser escritas
 Phi_i(X,q)=||p+R*P_i-B_i||²-(L0_i+q_i)²=0, i=1,...,6.
 ```
 
-Há 6 coordenadas de pose e 6 deslocamentos de atuadores, ligados por 6
-restrições; em configuração regular, o mecanismo tem 6 graus de liberdade.
-A independência local deve ser conferida pelo Jacobiano. As juntas passivas
-UPS estão condensadas no fechamento pelo comprimento de cada perna.
+Com os comprimentos positivos, cada equação contém seu próprio deslocamento de atuador. As seis restrições são independentes nas 12 variáveis de pose e deslocamento. Restam seis graus de liberdade nesse modelo reduzido. Para recuperar a pose a partir dos comprimentos, importa o posto do Jacobiano em relação ao movimento do prato.
+
+Escreva `r_i = R P_i` e `u_i = (p + r_i − B_i)/L_i`. Derivando o comprimento, resulta `dq_i/dt = u_i · v + (r_i × u_i) · ω`, com a velocidade do centro e a velocidade angular expressas na base. Empilhar as seis linhas dá o Jacobiano das pernas. Se ele perder posto, existe um movimento infinitesimal do prato que deixa os seis comprimentos instantaneamente constantes. O indicador de condicionamento da tela usa metros e radianos e depende dessa escala.
 O plano também pede Euler–Lagrange com multiplicadores para a etapa dinâmica:
 essa formulação não foi implementada nesta entrega restrita à cinemática.
 
@@ -258,8 +286,7 @@ O Jacobiano geométrico relaciona `dq` a **[v;ω]**. Não confundir ω com as
 três derivadas de Euler: para estas é necessária a matriz de conversão da
 parametrização. DLS é uma escolha numérica de regularização da inversa;
 não deve ser apresentado como garantia de convergência ou alcance.
-Diferenças finitas continuam úteis como referência de teste e para derivadas
-no tempo de grandezas amostradas; não são a fórmula do Jacobiano principal.
+O Jacobiano principal do TCP usa a geometria acima. Algumas consultas auxiliares, como o Jacobiano linear de um ponto intermediário nas cadeias de 3 GL e os indicadores de condicionamento no workspace dos braços, usam diferenças finitas. O programa também estima derivadas no tempo a partir das amostras.
 
 ### D-H nominal e equivalência com a implementação
 
@@ -405,15 +432,17 @@ Os comentários são uma orientação de leitura, não substituem estudar a dedu
 O roteiro deste guia reúne as fórmulas nominais e aponta as limitações com offsets.
 
 <details>
-<summary>Mapa dos 26 arquivos MATLAB por função</summary>
+<summary>Mapa dos 24 arquivos MATLAB por função</summary>
 
 | Assunto | Arquivos MATLAB (nomes sem a extensão .m) |
 |---|---|
 | Abertura e interface (6) | `app_robotica_cinematica` na raiz inicia o programa. `app_simulador_robotica`, `app_cadeias_abertas_com_pulso` e `app_stewart` controlam as telas. `JanelasRobotica` e `PaineisRobotica` reúnem os controles gráficos em seções. |
 | Modelos e solução da cinemática (7) | `fk_cadeia_aberta`, `modelo_simbolico_cadeia_aberta`, `planejar_cadeia_aberta_plano`, `planejar_antropomorfico_plano`, `planejar_manipuladores_6gl`, `planejar_rrr_robusto`, `funcoes_stewart`. |
-| Trajetória e orientação da ferramenta (7) | `catalogo_trajetorias`, `caminho_plano`, `caminho_superficie`, `referencial_ferramenta`, `interpolar_orientacao`, `propor_trajetoria`, `retemporizar_trajetoria`. |
+| Trajetória e orientação da ferramenta (5) | `Trajetorias` reúne catálogo, perfil de tempo, proposta de alternativa e ajuste da duração. `caminho_plano`, `caminho_superficie`, `referencial_ferramenta` e `interpolar_orientacao` fornecem posição e orientação. |
 | Espaço de trabalho e alcance (2) | `GeometriaWorkspace` reúne amostragem, malha, cortes e recorte do plano. `visualizar_workspace` exibe o resultado. `envoltoria_esferica_rrr` e `diagnosticar_alcance_rrr` tratam da geometria do antropomórfico. |
 | Parâmetros e conferência (4) | `referencias_bancada`, `validar_entradas_cinematicas`, `resumo_validacao` e `verificar_simulador_robotica`. O modo **ambiente** do verificador confere a instalação. |
+
+Para chamadas diretas em scripts, as rotinas de catálogo, proposta e ajuste temporal agora são `Trajetorias.catalogo(...)`, `Trajetorias.propor(...)` e `Trajetorias.retemporizar(...)`. Os argumentos e os resultados dessas três operações são os mesmos.
 
 </details>
 
@@ -429,7 +458,7 @@ fornecidos; esses dados bibliográficos ainda não foram confirmados.
 | Cap. 2 — Análise de Posição (PDF enviado) | Referenciais, rotações, transformações homogêneas e cinemática direta/inversa. |
 | Cap. 3 — Movimentos e Velocidades Diferenciais (PDF enviado) | Jacobianos, velocidades e orientação diferencial. |
 | Cap. 5 — Planejamento de Trajetórias (PDF enviado) | Caminho geométrico e perfis temporais. |
-| Plano de atualização de robótica v2 (PDF enviado), pp. 1 e 3 | Recorte dos manipuladores simples, referencial da ferramenta, Stewart e espaço de trabalho. |
+| Plano de atualização de robótica v2 (PDF enviado), pp. 1–4 | Recorte dos manipuladores simples, referencial da ferramenta, Stewart e espaço de trabalho. |
 | Cap. 4 — Análise Dinâmica e Forças (PDF enviado) | Reservado para a etapa posterior de dinâmica; não fundamenta forças/torques nesta entrega cinemática. |
 
 ### Fontes dimensionais

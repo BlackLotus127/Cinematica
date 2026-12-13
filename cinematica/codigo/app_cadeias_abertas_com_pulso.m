@@ -68,7 +68,7 @@ end
 pg=uigridlayout(pIn,[2 1]);pg.RowHeight={30,'1x'};pg.Padding=[2 2 2 2];
 cabTarefa=uigridlayout(pg,[1 2]);cabTarefa.Padding=[0 0 0 0];cabTarefa.ColumnWidth={90,'1x'};
 uilabel(cabTarefa,'Text','Tipo de tarefa');
-catalogo=catalogo_trajetorias();
+catalogo=Trajetorias.catalogo();
 DominioTarefa=uidropdown(cabTarefa,'Items',[{'No plano'} catalogo.superficie.rotulos],'ItemsData',[{'plano'} catalogo.superficie.valores],...
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 tabsIn=uitabgroup(pg);tg=uitab(tabsIn,'Title','Geometria e IK');tp=uitab(tabsIn,'Title','Plano e trajetoria');tw=uitab(tabsIn,'Title','Celula de producao {W}');taAtalhos=uitab(tabsIn,'Title','Atalhos');
@@ -445,7 +445,7 @@ function simular(~,~)
         else
             out=planejar_cadeia_aberta_plano(cfg);
         end
-        [out,ajuste]=retemporizar_trajetoria(out,assistencia.ler());
+        [out,ajuste]=Trajetorias.retemporizar(out,assistencia.ler());
         cfg=out.cfg;out.validacao=resumo_validacao(out);
         assistencia.mensagem({sprintf('Duracao: %.3f -> %.3f s (fator %.3f).',ajuste.tempoOriginal,ajuste.tempoNovo,ajuste.fator);...
             'Percurso, orientacao e limites preservados. DLS/retiming nao eliminam singularidades.';...
@@ -530,7 +530,7 @@ function proporAlternativa(~,~)
     pararTimer();setappdata(f,'CalculoEmAndamento',true);
     limpar=onCleanup(@()liberarCalculoInterface(f,bSim,bSimFoco));
     original=lerCfg();status.Value='Buscando alternativa limitada; nao modifica os campos durante a analise.';drawnow;
-    p=propor_trajetoria(original,@avaliarProposta,assistencia.modo(),@janelaDisponivel);
+    p=Trajetorias.propor(original,@avaliarProposta,assistencia.modo(),@janelaDisponivel);
     if ~janelaDisponivel(),return,end
     if ~p.encontrada
         assistencia.mensagem({p.descricao;sprintf('%d tentativas. Nao prova inexistencia de outra solucao.',p.tentativas)});status.Value=p.descricao;return
@@ -2157,7 +2157,7 @@ function aplicarCfg(c)
     if isfield(c,'cF'),CF.Value=mat2str(c.cF(:).');end
     if isfield(c,'pontosF') && ~isempty(c.pontosF),PontosLista.Value=mat2str(c.pontosF.');end
     if isfield(c,'caminho')
-        [~,carregado]=catalogo_trajetorias(c.caminho);
+        [~,carregado]=Trajetorias.catalogo(c.caminho);
         if startsWith(carregado,'superficie_')
             DominioTarefa.Value=carregado;camposSuperficie.selecionar(carregado);
             if isfield(c,'superficie'),camposSuperficie.aplicar(c.superficie);end

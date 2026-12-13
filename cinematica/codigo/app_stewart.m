@@ -46,7 +46,7 @@ left=uigridlayout(root,[2 1]); left.RowHeight={'1x',317};left.Padding=[0 0 0 0];
 entradas=uigridlayout(left,[2 1]);entradas.Layout.Row=1;entradas.RowHeight={66,'1x'};entradas.Padding=[0 0 0 0];
 cabTarefa=uigridlayout(entradas,[2 2]);cabTarefa.RowHeight={30,30};cabTarefa.RowSpacing=4;cabTarefa.ColumnWidth={90,'1x'};cabTarefa.Padding=[0 0 0 0];
 uilabel(cabTarefa,'Text','Tipo de tarefa');
-catalogo=catalogo_trajetorias();
+catalogo=Trajetorias.catalogo();
 DominioTarefa=uidropdown(cabTarefa,'Items',[{'No plano'} catalogo.superficie.rotulos],'ItemsData',[{'plano'} catalogo.superficie.valores],...
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
@@ -272,7 +272,7 @@ end
         uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
         uilabel(g,'Text','Limite cond(J)'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
         uilabel(g,'Text','Tolerância direta'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
-        uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','Alerta: cond(J) alta indica região insegura; reveja a pose e os limites.','FontColor',[.75 .75 .75],'WordWrap','on');
+        uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','cond(J) alta indica sensibilidade a erros nos comprimentos. Confira a pose e os cursos.','FontColor',[.75 .75 .75],'WordWrap','on');
     end
 
     function conteudo=criarConteudoRolavel(parent,altura)
@@ -332,7 +332,7 @@ end
             'Aba Animacao 2D (F): projeta o TCP desejado, recuperado e atual no proprio plano de planejamento; x_F/y_F permanecem claros mesmo quando o plano esta inclinado.',...
             'Aba Perfil/arranque: s, s ponto, s dois pontos e jerk. Em LSPB o jerk impulsivo das transicoes nao e desenhado como infinito.',...
             '## ESPACO DE TRABALHO',...
-            'Espaco de trabalho: mostra um corte 3D translacional superior calculado pela geometria e cursos, sem depender da trajetoria, com a orientacao inicial fixa, mais as projecoes XY, XZ e YZ. A envoltoria azul translúcida e uma aproximacao por amostragem; os pontos indicam as poses efetivamente testadas. Azul = margem segura (cond(J)<=limite/10), laranja = alerta e vermelho escuro = risco por cond(J) acima do limite. O espaco completo de uma Stewart e 6D (posicao + orientacao) e nao cabe em uma unica figura 3D.',...
+            'Espaco de trabalho: mostra um corte 3D translacional superior calculado pela geometria e cursos, sem depender da trajetoria, com a orientacao inicial fixa, mais as projecoes XY, XZ e YZ. A envoltoria azul translúcida e uma aproximacao por amostragem; os pontos indicam as poses efetivamente testadas. Nos pontos amostrados, verde-azulado indica cond(J)<=limite/10, laranja indica a faixa ate o limite e vermelho indica valor acima dele. O indice usa metros e radianos e depende da escala adotada. O espaco completo de uma Stewart e 6D (posicao + orientacao) e nao cabe em uma unica figura 3D.',...
             'Depois de alterar qualquer dado, clique em SIMULAR. Cores: x vermelho, y verde, z azul.'});
     end
 
@@ -364,7 +364,7 @@ end
             ui.status.Value='Calculando cinemática, Jacobianos e trajetória...'; drawnow;
             if ~janelaDisponivel(),return,end
             dados=calcularTudo(d);
-            [dados,ajuste]=retemporizar_trajetoria(dados,assistencia.ler());d=dados.d;dados.validacao=resumo_validacao(dados);
+            [dados,ajuste]=Trajetorias.retemporizar(dados,assistencia.ler());d=dados.d;dados.validacao=resumo_validacao(dados);
             assistencia.mensagem({sprintf('Duracao %.3f -> %.3f s; fator %.3f.',ajuste.tempoOriginal,ajuste.tempoNovo,ajuste.fator);'Geometria preservada. Limites amostrados; singularidade nao eliminada.'});
             if isappdata(fig,'TarefaOriginal'),dados.tarefaOriginal=getappdata(fig,'TarefaOriginal');end
             if ~janelaDisponivel(),return,end
@@ -434,7 +434,7 @@ end
         encerrarAnimacao();setappdata(fig,'CalculoEmAndamento',true);
         limpar=onCleanup(@()liberarCalculoStewart(fig,ui.btSim,bSimFoco));
         original=lerEntradas();ui.status.Value='Buscando alternativa; campos originais preservados.';drawnow;
-        p=propor_trajetoria(original,@avaliarPropostaStewart,assistencia.modo(),@janelaDisponivel);
+        p=Trajetorias.propor(original,@avaliarPropostaStewart,assistencia.modo(),@janelaDisponivel);
         if ~janelaDisponivel(),return,end
         if ~p.encontrada,assistencia.mensagem({p.descricao;'Busca limitada: nao prova inviabilidade global.'});ui.status.Value=p.descricao;return,end
         escolha=uiconfirm(fig,[p.descricao '. Sem prova de colisao/alcance continuo. Aplicar?'],'Alternativa',...
@@ -585,7 +585,7 @@ end
         A0hist=zeros(3,6,d.N);AW=zeros(3,6,d.N);B0=d.B;BW=bsxfun(@plus,d.RW0*B0,d.OW0);
         PcentroW=zeros(3,d.N);PcmW=zeros(3,3,d.N);
         for k=1:d.N
-            [S(k),SD(k),SDD(k),Jerk(k)]=perfilCompleto(t(k),d.T,d.perfil); [Xtcp(:,k),NormaisF(:,k),vS,aS,wS,wSS]=poseCaminho(S(k),d);
+            [S(k),SD(k),SDD(k),Jerk(k)]=Trajetorias.perfil(d.perfil,t(k),d.T); [Xtcp(:,k),NormaisF(:,k),vS,aS,wS,wSS]=poseCaminho(S(k),d);
             twist(:,k)=[vS*SD(k);wS*SD(k)];ddTwist(:,k)=[aS*SD(k)^2+vS*SDD(k);wSS*SD(k)^2+wS*SDD(k)];
             [Xplat(:,k),Tbp(:,:,k),Tbtcp(:,:,k)]=funcoes_stewart('pose_plataforma',Xtcp(:,k),d.e);
             R=Tbp(1:3,1:3,k);
@@ -1369,33 +1369,6 @@ if norm(n)<1e-10,error('A normal do plano deve ser diferente de zero.');end
 z=n/norm(n);x=x-z*(z.'*x);
 if norm(x)<1e-10,error('A direcao x_F nao pode ser paralela a normal.');end
 x=x/norm(x);y=cross(z,x);y=y/norm(y);x=cross(y,z);R=[x y z];
-end
-function [s,sd,sdd,jerk]=perfilCompleto(t,T,tipo)
-% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
-% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
-% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
-% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
-% O polinomio de setima ordem e uma extensao por condicoes de fronteira
-% com jerk nulo; nao e apresentado como formula copiada do capitulo.
-u=max(0,min(1,t/T));
-switch char(tipo)
- case 'cubica'
-    s=3*u^2-2*u^3;sd=(6*u-6*u^2)/T;sdd=(6-12*u)/T^2;jerk=-12/T^3;
- case 'quinta'
-    s=10*u^3-15*u^4+6*u^5;sd=(30*u^2-60*u^3+30*u^4)/T;sdd=(60*u-180*u^2+120*u^3)/T^2;jerk=(60-360*u+360*u^2)/T^3;
- case 'setima'
-    s=35*u^4-84*u^5+70*u^6-20*u^7;sd=(140*u^3-420*u^4+420*u^5-140*u^6)/T;sdd=(420*u^2-1680*u^3+2100*u^4-840*u^5)/T^2;jerk=(840*u-5040*u^2+8400*u^3-4200*u^4)/T^3;
- otherwise
-    tb=T/4;a=1/(tb*(T-tb));
-    if t<=tb
-        s=.5*a*t^2;sd=a*t;sdd=a;
-    elseif t<=T-tb
-        s=.5*a*tb^2+a*tb*(t-tb);sd=a*tb;sdd=0;
-    else
-        tt=T-t;s=1-.5*a*tt^2;sd=a*tt;sdd=-a;
-    end
-    jerk=0;
-end
 end
 function D=derivada(Y,t)
 D=zeros(size(Y));

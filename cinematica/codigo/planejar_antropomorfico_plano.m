@@ -76,7 +76,7 @@ NormaisF=zeros(3,N);
 passosPropostos=zeros(1,N);descontinuos=false(1,N);
 qAnterior = min(max(cfg.qInicial(:),cfg.qmin),cfg.qmax);
 for k = 1:N
-    [s,sd,sdd,jerk] = perfil(cfg.perfil,t(k),cfg.tempo);
+    [s,sd,sdd,jerk] = Trajetorias.perfil(cfg.perfil,t(k),cfg.tempo);
     S(k)=s; SD(k)=sd; SDD(k)=sdd; JERK(k)=jerk;
     [pF,psF,pssF,nF] = caminho_plano(cfg.caminho,cfg.piF,cfg.pfF,cfg.cF,s,cfg.pontosF,cfg.superficie);
     PF(:,k) = pF;NormaisF(:,k)=nF;
@@ -363,41 +363,6 @@ Rx=[1 0 0;0 cos(phi) -sin(phi);0 sin(phi) cos(phi)];
 Ry3=[cos(theta) 0 sin(theta);0 1 0;-sin(theta) 0 cos(theta)];
 Rz3=[cos(psi) -sin(psi) 0;sin(psi) cos(psi) 0;0 0 1];
 R=Rz3*Ry3*Rx;T=[R m.origemBase(:);0 0 0 1];
-end
-
-function [s,sd,sdd,jerk]=perfil(nome,t,T)
-% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
-% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
-% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
-% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
-% O polinomio de setima ordem e uma extensao por condicoes de fronteira
-% com jerk nulo; nao e apresentado como formula copiada do capitulo.
-u=t/T;
-switch lower(nome)
-case 'cubica'
-    s=3*u^2-2*u^3; sd=(6*u-6*u^2)/T; sdd=(6-12*u)/T^2;
-    jerk=-12/T^3;
-case {'quinta','quintica'}
-    s=10*u^3-15*u^4+6*u^5; sd=(30*u^2-60*u^3+30*u^4)/T;
-    sdd=(60*u-180*u^2+120*u^3)/T^2;
-    jerk=(60-360*u+360*u^2)/T^3;
-case {'setima','septima'}
-    s=35*u^4-84*u^5+70*u^6-20*u^7;
-    sd=(140*u^3-420*u^4+420*u^5-140*u^6)/T;
-    sdd=(420*u^2-1680*u^3+2100*u^4-840*u^5)/T^2;
-    jerk=(840*u-5040*u^2+8400*u^3-4200*u^4)/T^3;
-case {'reta_parabola_reta','rpr','lspb'}
-    % LSPB: posicao parabolica nos extremos e linear no trecho central.
-    tb=T/4; v=1/(T-tb);
-    if t<=tb
-        s=v*t^2/(2*tb); sd=v*t/tb; sdd=v/tb; jerk=0;
-    elseif t<=T-tb
-        s=v*(t-tb/2); sd=v; sdd=0; jerk=0;
-    else
-        tau=T-t; s=1-v*tau^2/(2*tb); sd=v*tau/tb; sdd=-v/tb; jerk=0;
-    end
-otherwise, error('Perfil invalido: cubica, quinta, setima ou reta_parabola_reta.');
-end
 end
 
 function [q,ok,motivo]=ikNumerica(pd,c,qAnterior,primeiro)

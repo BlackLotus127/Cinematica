@@ -239,7 +239,7 @@ with (SAIDA/'rrr3_euler_referencia.csv').open('w',newline='',encoding='utf-8') a
 resultado['rrr3_euler_continuidade_referencia']={'casos':rrr3,'limite':'Referencia geometrica independente; nao executa solver ou interface MATLAB.'}
 
 # Catalogos compartilham os mesmos percursos, mas os seletores sao disjuntos.
-catalogo_fonte=fontes['catalogo_trajetorias.m']
+catalogo_fonte=fontes['Trajetorias.m']
 def valores_catalogo(grupo):
     bloco=re.search(r"catalogo\."+grupo+r"\.valores=\{([^}]+)\}",catalogo_fonte,re.S)[1]
     return re.findall(r"'([^']+)'",bloco)
@@ -258,7 +258,7 @@ assert 'onCleanup(@()JanelasRobotica.fechar_janela_segura(janela))' in fontes['a
 resultado['separacao_plano_superficie_fonte']={'percursos_planares':len(planos),'superficies':len(superficies),'catalogos_disjuntos':True,'limite':'Conferencia de fonte; a interface e os testes MATLAB novos nao foram executados aqui.'}
 
 # Dilatacao uniforme: referencia numerica independente das identidades temporais.
-rt=fontes['retemporizar_trajetoria.m']
+rt=fontes['Trajetorias.m']
 assert 'out.t=t(1)+(t-t(1))*fator' in rt
 assert 'out.(nome)=out.(nome)/fator^2' in rt and 'out.jerk=out.jerk/fator^3' in rt
 assert "'a_cm_W'" in rt and "'JdotL'" in rt and "'twist_W'" in rt
@@ -276,11 +276,11 @@ for _ in range(500):
     assert np.max(np.abs(v/fator-(f/fator)*np.cos((f/fator)*novo)))<1e-12
     assert np.max(np.abs(a/fator**2+(f/fator)**2*np.sin((f/fator)*novo)))<1e-12
 for nome in ['app_cadeias_abertas_com_pulso.m','app_stewart.m']:
-    assert 'retemporizar_trajetoria(' in fontes[nome] and 'propor_trajetoria(' in fontes[nome]
+    assert 'Trajetorias.retemporizar(' in fontes[nome] and 'Trajetorias.propor(' in fontes[nome]
     assert "'Manter original'" in fontes[nome] and "'TarefaOriginal'" in fontes[nome]
     assert 'GeometriaWorkspace.poligono_plano_celula(' in fontes[nome]
-assert "for ang=[pi/4 -pi/4 pi/2 -pi/2]" in fontes['propor_trajetoria.m']
-assert "caminho='parabola'" in fontes['propor_trajetoria.m']
+assert "for ang=[pi/4 -pi/4 pi/2 -pi/2]" in fontes['Trajetorias.m']
+assert "caminho='parabola'" in fontes['Trajetorias.m']
 resultado['assistencia_referencia']={'dilatacoes_temporais':500,'limites_e_regra_cadeia':True,'integracao_fonte':True,'limite':'Referencia Python e contratos de fonte; nao executa MATLAB, busca de IK ou GUI.'}
 
 # Novas escalas: referencias dimensionais nao importam limites industriais.

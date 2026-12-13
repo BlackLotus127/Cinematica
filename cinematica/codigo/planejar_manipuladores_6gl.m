@@ -28,7 +28,7 @@ RW0=rotZYX(cfg.mundo.eulerBaseZYX);TW0=[RW0 cfg.mundo.origemBase(:);0 0 0 1];
 S=zeros(1,N);SD=S;SDD=S;Jerk=S;PF=zeros(3,N);PD=zeros(3,N);VD=zeros(3,N);AD=zeros(3,N);
 RD=zeros(3,3,N);NormaisF=zeros(3,N);
 for k=1:N
-    [S(k),SD(k),SDD(k),Jerk(k)]=perfilTemporal(cfg.perfil,t(k),cfg.tempo);
+    [S(k),SD(k),SDD(k),Jerk(k)]=Trajetorias.perfil(cfg.perfil,t(k),cfg.tempo);
     [pF,psF,pssF,nF]=caminho_plano(cfg.caminho,cfg.piF,cfg.pfF,cfg.cF,S(k),cfg.pontosF,cfg.superficie);
     PF(:,k)=pF;NormaisF(:,k)=nF;PD(:,k)=R0F*pF+cfg.plano.origem(:);
     VD(:,k)=R0F*(psF*SD(k));AD(:,k)=R0F*(pssF*SD(k)^2+psF*SDD(k));
@@ -245,31 +245,6 @@ function [R,T]=referencialPlano(o,n,x)
 n=n(:);n=n/norm(n);x=x(:);x=x-n*(n'*x);
 if norm(x)<1e-10,error('O eixo x_F nao pode ser paralelo a normal do plano.');end
 x=x/norm(x);y=cross(n,x);R=[x y n];T=[R o(:);0 0 0 1];
-end
-
-function [s,sd,sdd,j]=perfilTemporal(nome,t,T)
-% CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
-% ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
-% Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
-% junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
-% O polinomio de setima ordem e uma extensao por condicoes de fronteira
-% com jerk nulo; nao e apresentado como formula copiada do capitulo.
-u=min(1,max(0,t/T));
-switch lower(char(nome))
-    case 'cubica',s=3*u^2-2*u^3;sd=(6*u-6*u^2)/T;sdd=(6-12*u)/T^2;j=-12/T^3;
-    case 'setima',s=35*u^4-84*u^5+70*u^6-20*u^7;sd=(140*u^3-420*u^4+420*u^5-140*u^6)/T;sdd=(420*u^2-1680*u^3+2100*u^4-840*u^5)/T^2;j=(840*u-5040*u^2+8400*u^3-4200*u^4)/T^3;
-    case {'lspb','reta_parabola_reta'}
-        tb=T/4;a=1/(tb*(T-tb));
-        if t<=tb
-            s=.5*a*t^2;sd=a*t;sdd=a;
-        elseif t<=T-tb
-            s=.5*a*tb^2+a*tb*(t-tb);sd=a*tb;sdd=0;
-        else
-            tt=T-t;s=1-.5*a*tt^2;sd=a*tt;sdd=-a;
-        end
-        j=0;
-    otherwise,s=10*u^3-15*u^4+6*u^5;sd=(30*u^2-60*u^3+30*u^4)/T;sdd=(60*u-180*u^2+120*u^3)/T^2;j=(60-360*u+360*u^2)/T^3;
-end
 end
 
 function [q,ok,candidatos]=ikBase(tipo,p,l,q0,qmin,qmax,cfg)

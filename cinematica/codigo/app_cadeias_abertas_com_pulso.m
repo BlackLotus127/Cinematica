@@ -480,11 +480,30 @@ function simular(~,~)
         end
         manterAviso();
         if out.validacao.bloqueiaAnimacao && strcmp(f.Visible,'on')
-            motivo=cellstr(string(status.Value));
-            if ismember(cfg.tipo,{'Cartesiano PPP','SCARA RRP'}) && strcmp(cfg.orientacaoFerramenta,'superficie')
-                motivo{end+1}='O pulso Z gira em torno da vertical. Para demonstrar normal e tangente, selecione Exemplo de reta vertical e simule.';
+            motivo=out.validacao.texto;
+            falhas=out.indices_invalidos;
+            contatoAxial=isfield(out,'modoPulso') && out.modoPulso && ...
+                ismember(cfg.tipo,{'Cartesiano PPP','SCARA RRP'}) && strcmp(cfg.orientacaoFerramenta,'superficie');
+            if contatoAxial && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
+                % Na base destes dois robos, Rz(q)*[0;0;1] = [0;0;1].
+                % Compara o eixo azul pedido com +Z da base na primeira falha.
+                zPedido=out.R_desejada(:,3,falhas(1));
+                angulo=atan2d(hypot(zPedido(1),zPedido(2)),zPedido(3));
+                if deg2rad(angulo)>1e-5
+                    detalhe=sprintf('A tangente pede %.2f graus em relacao a +Z da base. O pulso Z so gira em torno desse eixo e mantem o eixo azul do TCP apontado para +Z.',angulo);
+                else
+                    detalhe='O eixo azul esta alinhado com +Z. Confira os limites de giro do pulso para alinhar o eixo vermelho contra a normal.';
+                end
+                escolha=uiconfirm(f,[motivo newline newline detalhe newline newline ...
+                    'Carregar a reta vertical de 10 cm substitui o percurso atual. Depois clique em SIMULAR.'],...
+                    'Orientacao do pulso Z','Icon','warning','Options',{'Manter percurso','Carregar reta vertical'},...
+                    'DefaultOption',1,'CancelOption',1);
+                if janelaDisponivel() && strcmp(escolha,'Carregar reta vertical')
+                    aplicarCaminhoAfastado([],[]);
+                end
+            else
+                uialert(f,motivo,'Trajetoria reprovada','Icon','warning');
             end
-            uialert(f,strjoin(motivo,newline),'Trajetoria reprovada','Icon','warning');
         end
     catch ME
         if fechando || ~isgraphics(f),return,end
@@ -968,9 +987,10 @@ end
 function mudarModoGL(~,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
     if ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'}) && comPulso && ...
-            strcmp(OrientacaoFerramenta.Value,'superficie') && strcmp(NF.Value,'[0 1 0]') && ...
-            strcmp(XF.Value,'[1 0 0]') && startsWith(ModoPlano.Value,'Vetores') && strcmp(Caminho.Value,'reta') && strcmp(DominioTarefa.Value,'plano') && ...
-            strcmp(Pi.Value,'[0.35 -0.05 0]') && strcmp(Pf.Value,'[0.15 0.20 0]')
+            strcmp(OrientacaoFerramenta.Value,'superficie') && strcmp(DominioTarefa.Value,'plano') && ...
+            startsWith(ModoPlano.Value,'Vetores') && strcmp(Caminho.Value,'reta') && ...
+            isequal(v(NF.Value),[0;1;0]) && isequal(v(XF.Value),[1;0;0]) && ...
+            isequal(v(OF.Value),[0;0;.30]) && isequal(v(Pi.Value),[.35;-.05;0]) && isequal(v(Pf.Value),[.15;.20;0])
         % No plano XZ de demonstracao, -y_F aponta para +Z da base.
         % A reta vertical permite z_TCP tangente no pulso axial e evita
         % atravessar o fim de curso do pulso ZYX do exemplo esferico.

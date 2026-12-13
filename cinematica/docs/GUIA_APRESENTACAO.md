@@ -17,10 +17,10 @@ Abra a pasta que contém `app_robotica_cinematica.m` no MATLAB e execute `app_ro
 
 #### Demonstração rápida do cartesiano
 
-1. Abra **Cadeia aberta com pulso**, selecione **Cartesiano PPP** e clique em **Exemplo de reta vertical**. Em **Espaço de trabalho**, examine o alcance e volte à janela do braço. Clique em **SIMULAR**.
+1. Abra **Cadeia aberta com pulso**, selecione **Cartesiano PPP** com os campos padrão. O app prepara a reta vertical. Se estiver usando outro percurso, o botão **Exemplo de reta vertical** em **Ações e câmera** carrega a demonstração. Em **Espaço de trabalho**, examine o alcance e volte à janela do braço. Clique em **SIMULAR**.
 2. Observe a junta prismática Z. O TCP sobe **10 cm**, de 0,18 m a 0,28 m na base padrão. As outras duas juntas mantêm a posição. Os três trilhos representam os cursos disponíveis. Em **Juntas**, a curva de q3 mostra o deslocamento mesmo quando a perspectiva dificulta vê-lo.
 3. Clique em **PAUSAR**, leia a pose e use **CONTINUAR** para partir dela. **REINICIAR** volta à primeira amostra do resultado calculado. Use **SIMULAR** depois de editar a tarefa.
-4. Para explicar a orientação, selecione **Comparar TCP e desejado**. Com o plano vertical deste exemplo, o eixo vermelho aponta contra a normal e o azul sobe pela reta. Uma reta oblíqua também pode estar ao alcance do PPP em posição, mas seguir sua tangente com o eixo azul exigiria inclinar o pulso. Para demonstrar só o posicionamento, use a cadeia sem pulso.
+4. Para explicar a orientação, selecione **Comparar TCP e desejado**. Com o plano vertical deste exemplo, o eixo vermelho aponta contra a normal e o azul sobe pela reta. Uma reta oblíqua também pode estar ao alcance do PPP em posição, mas seguir sua tangente com o eixo azul exigiria inclinar o pulso. Se aparecer **Orientação do pulso Z**, leia o ângulo pedido em relação a +Z da base. **Manter percurso** conserva seus dados. **Carregar reta vertical** prepara o exemplo de 10 cm para o próximo **SIMULAR**. Para demonstrar só o posicionamento, use a cadeia sem pulso.
 
 ### Como trocar o suporte da trajetória
 

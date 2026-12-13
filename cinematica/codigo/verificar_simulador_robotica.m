@@ -85,6 +85,17 @@ c.tipo='Cartesiano PPP';c.qInicial=zeros(3,1);c.qmin=-ones(3,1);c.qmax=ones(3,1)
 c.plano.normal=[-1;0;-1];c.plano.x=[0;1;0];
 o=planejar_manipuladores_6gl(c);
 assert(~isempty(o.indices_invalidos),'PPP axial aceitou orientacao espacial impossivel.');
+% Caso da janela: mesmas dimensoes de bancada, normal e 101 amostras.
+c=configuracaoTestePulso('Cartesiano PPP');ref=referencias_bancada(c.tipo);
+c.l=ref.l;c.qInicial=ref.qInicial;c.qmin=ref.qmin;c.qmax=ref.qmax;
+c.lPulso=ref.lPulso;c.lEfetuador=ref.lEfetuador;c.orientacaoFerramenta='superficie';
+o=planejar_manipuladores_6gl(c);
+assert(numel(o.indices_invalidos)==101 && all(strcmp(o.status,'orientacao fora dos limites')),...
+    'PPP axial aceitou a reta obliqua de demonstracao em modo de contato.');
+c.piF=[.23;.12;0];c.pfF=[.23;.02;0];o=planejar_manipuladores_6gl(c);
+assert(isempty(o.indices_invalidos) && max(o.erro_orientacao_rad)<1e-6 && ...
+    max(o.erro_posicao)<1e-6 && norm(o.P_TCP(:,end)-o.P_TCP(:,1)-[0;0;.10])<1e-8,...
+    'PPP axial perdeu a reta vertical de 10 cm ou a orientacao de contato.');
 fprintf('[OK] Referencial axial X: normal, tangente, rotacao de base e degeneracao.\n');
 end
 
@@ -2308,8 +2319,10 @@ for k=1:3
         'O tema sobrescreveu a cor da legenda dos eixos.');
 end
 % Trajetoria invalida nao impede a etapa geometrica anterior.
+inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='[.35, -.050, 0]';
 robo=findall(app,'Tag','TipoRobo');robo.Value='Cartesiano PPP';cb=robo.ValueChangedFcn;cb(robo,[]);
-inicio=findall(app,'Tag','InicioTrajetoriaCadeia');inicio.Value='ainda nao definido';
+assert(strcmp(inicio.Value,'[0.23 0.12 0]'),'PPP nao preparou a reta vertical ao selecionar o modelo.');
+inicio.Value='ainda nao definido';
 sim=findall(app,'Tag','SimularCadeia');cb=sim.ButtonPushedFcn;cb(sim,[]);
 ws=getappdata(app,'WorkspaceFigura');limparWS=onCleanup(@()JanelasRobotica.fechar_janela_segura(ws));
 assert(isgraphics(ws) && ~isempty(getappdata(app,'WorkspaceConfiguracao')),...

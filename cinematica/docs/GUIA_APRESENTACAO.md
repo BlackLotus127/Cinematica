@@ -274,12 +274,23 @@ As excentricidades e1/e2/e3 pertencem aos referenciais locais dos respectivos el
 
 - **Cap. 1, seção 1.8:** graus de liberdade. Controlar posição e orientação
   arbitrárias requer capacidades distintas; um pulso axial não oferece três rotações.
+- **Cap. 1, seções 1.10, 1.11 e 1.14:** configurações cartesiana/pórtico (3P),
+  cilíndrica, esférica, articulada e SCARA (rígida em z); referenciais Global,
+  Articulação e Ferramenta; espaço de trabalho obtido varrendo os cursos das
+  juntas. Os desenhos das arquiteturas seguem a Figura 1.5. O livro chama o
+  cilíndrico de PRP pela contagem de juntas; o código o nomeia RPP pela ordem
+  base→ponta, com o mesmo modelo da Equação (2.33).
 - **Cap. 2, seções 2.4–2.5:** vetores coluna, bases ortonormais e produtos de
   transformações homogêneas. A ordem dos produtos importa.
 - **Cap. 2, seção 2.9:** posição em coordenadas cartesianas, cilíndricas e
   esféricas; a cinemática geométrica de cada arquitetura parte dessas relações.
 - **Cap. 2, seções 2.10–2.11:** orientação por rotações sucessivas e combinação
   de posição/orientação. O pulso é resolvido pela rotação relativa `R03ᵀ Rd`.
+- **Cap. 2, seção 2.3 (n, o, a):** o livro chama de **a** (abordagem) o eixo
+  pelo qual a ferramenta chega à peça, de **o** a orientação e de **n = o × a**.
+  No código a ferramenta é axial em X, então `x_TCP = a = −normal`,
+  `z_TCP = o = tangente` e `y_TCP = n = z × x`. É só uma troca cíclica de
+  nomes (`[x y z] = [a n o]`, determinante +1): a base é a mesma do livro.
 - **Cap. 2, seção 2.12:** representação D-H. As tabelas abaixo são equivalentes
   aos modelos nominais do código, não tabelas de um robô industrial.
 - **Cap. 3, seção 3.10:** o Jacobiano é obtido derivando a cinemática em relação

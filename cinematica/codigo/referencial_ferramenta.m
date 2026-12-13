@@ -12,6 +12,8 @@ function R=referencial_ferramenta(tangente,normal,anterior)
 % Produto vetorial completa a base destrógira; o TCP real vem da direta.
 % REFERENCIAL_FERRAMENTA Orientacao em {0}, para ferramenta axial X.
 % x_TCP=-normal (aproximacao); z_TCP=tangente projetada; y=z cross x.
+% Nomes do livro (Cap. 2, n-o-a): x=a (abordagem), z=o (orientacao),
+% y=n=o cross a. Troca ciclica [x y z]=[a n o], continua destrogira.
 % A derivada geometrica e usada mesmo com velocidade temporal nula.
 if nargin<3,anterior=[];end
 validateattributes(normal,{'numeric'},{'real','finite','numel',3});

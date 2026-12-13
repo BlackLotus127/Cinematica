@@ -24,7 +24,7 @@ try
 catch
 end
 
-canvas=JanelasRobotica.area_rolavel_responsiva(fig,[1000 650]);
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[760 500]);
 g=uigridlayout(canvas,[3 1]);
 g.RowHeight={96,'1x',52};
 g.Padding=[18 18 18 18];

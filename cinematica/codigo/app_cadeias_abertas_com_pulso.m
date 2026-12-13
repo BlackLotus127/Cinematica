@@ -42,7 +42,9 @@ f.CloseRequestFcn=@fechar;f.DeleteFcn=@quandoExcluir;
 % sempre radianos depois da conversao centralizada em lerCfg.
 unidadeAngular='rad';
 % Cada janela encerra somente o seu timer em fechar().
-canvas=JanelasRobotica.area_rolavel_responsiva(f,[1080 720]);
+% Minimo menor que um notebook comum (1366x768): as abas de entrada ja
+% rolam por dentro, entao a janela so rola inteira em telas bem pequenas.
+canvas=JanelasRobotica.area_rolavel_responsiva(f,[900 560]);
 g=uigridlayout(canvas,[1 2]);g.ColumnWidth={360,'1x'};g.Padding=[6 6 6 6];
 % Uma unica area lateral: em telas baixas, separar entradas e botoes em
 % dois paineis empilhados deixava os ultimos campos (como Cotovelo) fora
@@ -2149,7 +2151,7 @@ function ajustarLayout(~,~)
     if numel(pJanela)~=4 || pJanela(3)<1 || pJanela(4)<1
         return
     end
-    w=max(1080,pJanela(3)-20);
+    w=max(900,pJanela(3)-20);
     % Mantem a barra utilizavel, sem roubar area demais da cena 3D em
     % monitores estreitos. O conteudo vertical fica acessivel por rolagem.
     % Campos compactos permitem uma lateral um pouco menor, devolvendo

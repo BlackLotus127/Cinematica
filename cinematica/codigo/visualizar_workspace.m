@@ -31,7 +31,7 @@ margem=max(.05,.06*max(hi-lo));lim=[lo-margem hi+margem];centro=M.centro;
 if isempty(centro) || any(~isfinite(centro)),centro=(lo+hi)/2;end
 fig=uifigure('Visible','off','Resize','on','Name',d.titulo,'Position',JanelasRobotica.posicao_janela_segura([1050 700]));
 fig.CloseRequestFcn=@(~,~)JanelasRobotica.fechar_janela_segura(fig);
-canvas=JanelasRobotica.area_rolavel_responsiva(fig,[1040 740]);
+canvas=JanelasRobotica.area_rolavel_responsiva(fig,[900 600]);
 g=uigridlayout(canvas,[4 1]);g.RowHeight={54,86,'1x',96};g.Padding=[12 8 12 8];
 uilabel(g,'Text',{d.titulo;d.subtitulo},'FontSize',14,'FontWeight','bold','WordWrap','on');
 barra=uigridlayout(g,[2 1]);barra.RowHeight={36,38};barra.RowSpacing=6;barra.Padding=[0 0 0 0];

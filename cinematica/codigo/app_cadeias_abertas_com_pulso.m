@@ -238,18 +238,21 @@ selReferenciais=uidropdown(barraVisual,...
     'Items',opcoesRef,'ItemsData',valoresRef,'Value','apresentar','Tag','SeletorReferencial',...
     'Tooltip','Inspecione um referencial por vez. A selecao nao altera juntas nem calculos.',...
     'ValueChangedFcn',proteger(@mudarReferenciais));
-faixaLegenda=uigridlayout(visual,[2 5]);faixaLegenda.Layout.Row=2;
+faixaLegenda=uigridlayout(visual,[2 6]);faixaLegenda.Layout.Row=2;
 faixaLegenda.Tag='LegendaReferenciais';
-faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x'};
+faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x','1x'};
 faixaLegenda.Padding=[6 0 6 0];faixaLegenda.RowSpacing=2;
 legEixos=gobjects(3,1);
 legEixos(1)=uilabel(faixaLegenda,'Text','→ X vermelho','FontColor',[1 .30 .30],'FontWeight','bold');
 legEixos(2)=uilabel(faixaLegenda,'Text','→ Y verde','FontColor',[.25 .90 .35],'FontWeight','bold');
 legEixos(3)=uilabel(faixaLegenda,'Text','→ Z azul','FontColor',[.35 .55 1],'FontWeight','bold');
 verJuntas=uicheckbox(faixaLegenda,'Text','Marcar juntas R/P','Tag','MostrarJuntas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
-verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
+verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Suporte da tarefa, inicio/fim e triade do percurso: t tangente, n normal, n x t.');
+verPoses=uicheckbox(faixaLegenda,'Text','Poses inicial e final','Tag','MostrarPosesExtremas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Silhuetas translucidas do braco no inicio e no fim do percurso.');
 lblReferencial=uilabel(faixaLegenda,'Text','TCP: eixos locais da ferramenta. R = rotacao (circulo); P = translacao (quadrado).',...
-    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 5];
+    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 6];
 bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',proteger(@simular));
 bPausaFoco=uibutton(barraVisual,'Text','PAUSAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@parar));
 bReiniciarFoco=uibutton(barraVisual,'Text','REINICIAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@reiniciar));
@@ -1691,13 +1694,17 @@ function iniciarAnimacao(iniciarTimer)
         planoW=out.TWF(1:3,1:3)*[malha.X(:).';malha.Y(:).';malha.Z(:).']+out.TWF(1:3,4);
         tam=size(malha.X);
         hPlano=surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
-            'FaceColor',[.15 .55 .85],'FaceAlpha',.24,'EdgeAlpha',.16,'DisplayName','Superficie de tarefa');
+            'FaceColor',[.15 .55 .85],'FaceAlpha',.28,'EdgeColor',[.45 .70 .90],'EdgeAlpha',.14,...
+            'FaceLighting','gouraud','AmbientStrength',.55,'DisplayName','Superficie de tarefa');
         hPlano.Tag='SuperficieTarefa3D';
     else
         [planoW,hPlano]=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
     end
     hIdeal=plot3(a,out.P_desejada_W(1,:),out.P_desejada_W(2,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado em {W}');
-    hReal=plot3(a,nan,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');
+    hReal=plot3(a,nan,nan,nan,'m','LineWidth',2.4,'DisplayName','Ponto terminal real');
+    % Inicio e fim do percurso pedido: o sentido do movimento fica legivel
+    % mesmo com a animacao pausada ou depois de terminada.
+    hExtremos=desenharExtremosPercurso(a,out.P_desejada_W);
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
     hGuias=eloSolido(a,[.60 .67 .74],'Guias prismaticas');
@@ -1771,6 +1778,11 @@ function iniciarAnimacao(iniciarTimer)
     if isfield(out,'P_flange_W'),vis=[vis out.P_flange_W];end
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
+    raioElo=min(.018,max(.004,.018*d));
+    hPedestal=desenharPedestal(a,out.TW0,raioElo);
+    hPoses=desenharPosesExtremas(a,out,curso,raioElo);
+    escalaPercurso=.8*min(.07,max(.02,.12*max(lim(:,2)-lim(:,1))));
+    hPercurso=desenharReferencialPercurso(a,out,escalaPercurso);
     b=A{14};limparEixoAnimacao(b);hold(b,'on');grid(b,'on');axis(b,'equal');xlabel(b,'x_w [m]');ylabel(b,'z_w [m]');title(b,'Animacao 2D: projecao x_w-z_w');xlim(b,lim(1,:));ylim(b,lim(3,:));
     desenharSala2D(b,out.cfg.mundo.min,out.cfg.mundo.max);
     hPlano2=gobjects(0);
@@ -1782,6 +1794,7 @@ function iniciarAnimacao(iniciarTimer)
         hPlano2=desenharPlano2D(b,planoW);
     end
     plot(b,out.P_desejada_W(1,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado');
+    hExtremos2=desenharExtremosPercurso(b,out.P_desejada_W([1 3],:));
     hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
 
     % {F} tambem e omitido na projecao 2D para nao sobrepor {1}.
@@ -1814,7 +1827,8 @@ function iniciarAnimacao(iniciarTimer)
     estado.nomesJuntas=nomesJuntas;estado.quadro=1;
     % Margem apenas grafica em metros para identificar trilhos em repouso.
     estado.hMancais=hMancais;estado.hBlocos=hBlocos;
-    estado.curso=curso;estado.raioElo=min(.018,max(.004,.018*d));
+    estado.curso=curso;estado.raioElo=raioElo;
+    estado.hPercurso=[hPercurso(:);hExtremos(:);hExtremos2(:)];estado.hPoses=hPoses;estado.hPedestal=hPedestal;
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
@@ -2167,7 +2181,13 @@ function mudarReferenciais(src,~)
     vis='off';if verJuntas.Value,vis='on';end
     hs=[estado.hRot estado.hPris estado.hFlange];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
     vis='off';if verPlano.Value,vis='on';end
-    hs=[estado.hPlano(:);estado.hPlano2(:)];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    hs=[estado.hPlano(:);estado.hPlano2(:)];
+    if isfield(estado,'hPercurso'),hs=[hs;estado.hPercurso(:)];end
+    hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    if isfield(estado,'hPoses')
+        vis='off';if verPoses.Value,vis='on';end
+        hs=estado.hPoses(isgraphics(estado.hPoses));set(hs,'Visible',vis);
+    end
     if isequal(src,selReferenciais),atualizarQuadro(estado.quadro,animacaoId);end
 end
 function mudarVisualizacao(src,~)
@@ -2396,6 +2416,83 @@ function fechar(~,~)
 end
 end
 
+function h=desenharExtremosPercurso(a,P)
+% Marca o inicio (Pi, verde) e o fim (Pf, vermelho) do percurso pedido.
+% P tem 3 linhas na vista 3D ou 2 linhas (x_W e z_W) na projecao 2D.
+h=gobjects(0);
+ok=find(all(isfinite(P),1));if isempty(ok),return,end
+pontos={P(:,ok(1)),P(:,ok(end))};nomes={'  Pi','  Pf'};
+cores={[.20 .90 .45],[1 .38 .38]};marcas={'o','s'};
+for i=1:2
+    p=pontos{i};
+    if size(P,1)==3
+        h(end+1)=plot3(a,p(1),p(2),p(3),marcas{i},'MarkerSize',8,'LineWidth',1.6,...
+            'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
+        h(end+1)=text(a,p(1),p(2),p(3),nomes{i},'Color',cores{i},'FontWeight','bold',...
+            'FontSize',10,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+    else
+        h(end+1)=plot(a,p(1),p(2),marcas{i},'MarkerSize',7,'LineWidth',1.5,...
+            'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
+        h(end+1)=text(a,p(1),p(2),nomes{i},'Color',cores{i},'FontWeight','bold',...
+            'FontSize',9,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+    end
+end
+end
+
+function h=desenharReferencialPercurso(a,out,escala)
+% Triade do percurso em alguns pontos do caminho pedido: t tangente,
+% n normal do plano/superficie e n x t. E o referencial que a ferramenta
+% deve acompanhar para nao atacar a peca de lado (plano V2, item 4).
+h=gobjects(0);
+P=out.P_desejada_W;
+if isfield(out,'normal_superficie_W') && size(out.normal_superficie_W,2)==size(P,2)
+    normais=out.normal_superficie_W;
+else
+    normais=out.TWF(1:3,3);
+end
+g=PaineisRobotica.referencial_percurso(P,normais,7);
+if isempty(g.indices),return,end
+p=g.p;m=ceil(numel(g.indices)/2);
+dados={'t',g.t,[1 .82 .08];'n',g.n,[.30 .88 1];'n×t',g.b,[.80 .64 1]};
+for i=1:3
+    V=escala*dados{i,2};
+    h(end+1)=quiver3(a,p(1,:),p(2,:),p(3,:),V(1,:),V(2,:),V(3,:),'AutoScale','off',...
+        'Color',dados{i,3},'LineWidth',1.1,'MaxHeadSize',.45,'HandleVisibility','off'); %#ok<AGROW>
+    ponta=p(:,m)+1.18*V(:,m);
+    h(end+1)=text(a,ponta(1),ponta(2),ponta(3),dados{i,1},'Color',dados{i,3},...
+        'FontSize',9,'FontWeight','bold','Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+end
+set(h(1),'Tag','ReferencialPercurso');
+end
+
+function h=desenharPosesExtremas(a,out,curso,raio)
+% Silhuetas translucidas do braco na primeira e na ultima amostra. Usam
+% as mesmas matrizes da animacao; servem para ler o deslocamento total
+% das juntas numa unica imagem (util tambem nas figuras do relatorio).
+h=gobjects(0);N=numel(out.t);segmentos=zeros(3,0);
+for k=unique([1 N])
+    TW01=out.TW0*out.T01(:,:,k);TW02=TW01*out.T12(:,:,k);
+    TW03=out.TW0*out.T03(:,:,k);TWtcp=out.TW0*out.TTCP(:,:,k);
+    c=PaineisRobotica.geometria_braco(out.cfg.tipo,out.cfg.l,out.TW0,TW01,TW02,TW03,curso);
+    final=[TW03(1:3,4) TWtcp(1:3,4)];
+    if isfield(out,'P_flange_W'),final=[TW03(1:3,4) out.P_flange_W(:,k) TWtcp(1:3,4)];end
+    segmentos=[segmentos c.suporte nan(3,1) c.braco nan(3,1) c.distal nan(3,1) final nan(3,1)]; %#ok<AGROW>
+end
+[V,F]=PaineisRobotica.malha_elos(segmentos,.85*raio,12);
+if isempty(F),return,end
+h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.80 .86 .94],'FaceAlpha',.16,...
+    'EdgeColor','none','FaceLighting','none','HandleVisibility','off','Tag','PosesExtremas');
+end
+
+function h=desenharPedestal(a,TW0,raio)
+% Disco abaixo da base {0}, alinhado ao seu eixo z. Apenas ilustrativo:
+% deixa claro onde o robo esta fixado na celula.
+o=TW0(1:3,4);z=TW0(1:3,3);
+[V,F]=PaineisRobotica.malha_elos([o-1.2*raio*z o],3.2*raio,32);
+h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.30 .33 .38],'EdgeColor','none',...
+    'FaceLighting','flat','AmbientStrength',.6,'HandleVisibility','off','Tag','PedestalBase');
+end
+
 function valores=v(s,validar)
 if nargin<2,validar=true;end
 % Nao aceita leitura parcial: sscanf parava silenciosamente no primeiro texto.
@@ -2533,7 +2630,7 @@ if isempty(h.Faces),h.Faces=F;end
 end
 
 function desenharElo(h3,h2,P,raio)
-[V,F]=PaineisRobotica.malha_elos(P,raio);
+[V,F]=PaineisRobotica.malha_elos(P,raio,16);
 % A topologia so muda quando uma junta prismatica passa pelo zero.
 if size(F,1)~=size(h3.Faces,1)
     set(h3,'Faces',zeros(0,3),'Vertices',V);h3.Faces=F;

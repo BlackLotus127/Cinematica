@@ -369,6 +369,45 @@ methods (Static)
     view(ax,[-38 22]);ax.Projection='orthographic';
     end
 
+    %% referencial_percurso
+    function g=referencial_percurso(P,normais,nGlifos)
+    % REFERENCIAL_PERCURSO Triade do percurso em pontos igualmente espacados
+    % pelo comprimento de arco, apenas para o desenho da animacao.
+    % SE O PROFESSOR PERGUNTAR: t e a tangente do caminho (diferenca central
+    % das amostras, projetada no plano tangente), n e a normal da superficie
+    % ou do plano naquela amostra e b = n x t completa a base ortonormal.
+    % As colunas [t b n] sao a matriz do percurso descrita no guia; a
+    % ferramenta das cadeias abertas usa [-n b t] (rotacao fixa em Y).
+    % Entradas: P (3xN) pontos em {W}; normais (3xN ou 3x1) em {W}.
+    % Saida: indices das amostras e vetores unitarios p, t, n, b (3xM).
+    if nargin<3,nGlifos=7;end
+    N=size(P,2);
+    if size(normais,2)==1,normais=repmat(normais,1,N);end
+    g=struct('indices',zeros(1,0),'p',zeros(3,0),'t',zeros(3,0),'n',zeros(3,0),'b',zeros(3,0));
+    if N<2 || size(normais,2)~=N,return,end
+    valido=all(isfinite(P),1) & all(isfinite(normais),1);
+    D=zeros(3,N);
+    D(:,1)=P(:,2)-P(:,1);D(:,N)=P(:,N)-P(:,N-1);
+    if N>2,D(:,2:N-1)=P(:,3:N)-P(:,1:N-2);end
+    passo=sqrt(sum(diff(P,1,2).^2,1));passo(~isfinite(passo))=0;
+    s=[0 cumsum(passo)];
+    if s(end)<1e-9,return,end
+    alvos=linspace(0,s(end),max(2,round(nGlifos)));
+    idx=zeros(1,numel(alvos));
+    for i=1:numel(alvos),[~,idx(i)]=min(abs(s-alvos(i)));end
+    idx=unique(idx);idx=idx(valido(idx));
+    for k=idx
+        n=normais(:,k);nn=norm(n);
+        if nn<1e-12,continue,end
+        n=n/nn;
+        t=D(:,k);t=t-n*(n.'*t);nt=norm(t);
+        if ~isfinite(nt) || nt<1e-12,continue,end
+        t=t/nt;b=cross(n,t);
+        g.indices(end+1)=k;g.p(:,end+1)=P(:,k);
+        g.t(:,end+1)=t;g.n(:,end+1)=n;g.b(:,end+1)=b;
+    end
+    end
+
 end
 end
 function a=numeros(s)

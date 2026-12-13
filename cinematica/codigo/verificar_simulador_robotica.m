@@ -532,6 +532,19 @@ for tipo={'Cartesiano PPP','SCARA RRP'}
     r=planejar_manipuladores_6gl(c);assert(~isempty(r.indices_invalidos),...
         'Pulso axial aceitou uma inclinacao inatingivel da normal.');
 end
+% Triade desenhada sobre o percurso: [t, n x t, n] ortonormal e direta,
+% com t tangente ao arco e n a normal recebida.
+u=linspace(0,pi,61);P=[.3+.1*cos(u);.1*sin(u);.1*ones(1,61)];
+g=PaineisRobotica.referencial_percurso(P,[0;0;2],7);
+assert(numel(g.indices)==7 && g.indices(1)==1 && g.indices(end)==61);
+for k=1:numel(g.indices)
+    R=[g.t(:,k) g.b(:,k) g.n(:,k)];
+    assert(norm(R.'*R-eye(3))<1e-12 && abs(det(R)-1)<1e-12);
+end
+interno=g.indices(2:end-1);
+assert(all(abs(sum(g.t(:,2:end-1).*[-sin(u(interno));cos(u(interno));0*interno]))>1-1e-3));
+g=PaineisRobotica.referencial_percurso(zeros(3,5),[0;0;1]);
+assert(isempty(g.indices),'Percurso parado nao pode gerar tangente.');
 fprintf('[OK] Superficies: cinco geometrias, derivadas, normais, malhas, rejeicoes e PPP 3/4 GL.\n');
 end
 
@@ -2364,9 +2377,18 @@ tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(tcp),'Simular nao criou o TC
 pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarCadeia');
 conferirReproducao(pausa,inicioAnim,@()tcp.UserData);
 suporte=findall(app,'Tag','PlanoTarefa3D');assert(isscalar(suporte));
+percurso=findall(app,'Tag','ReferencialPercurso');silhuetas=findall(app,'Tag','PosesExtremas');
+assert(isscalar(percurso) && isscalar(silhuetas) && isscalar(findall(app,'Tag','PedestalBase')),...
+    'A cena deve mostrar a triade do percurso, as poses extremas e a base.');
+assert(size(percurso.XData,2)>=2,'A triade do percurso precisa de mais de um ponto.');
 cb=plano.ValueChangedFcn;
 for mostrar=[false true]
     plano.Value=mostrar;cb(plano,[]);assert(strcmp(suporte.Visible,'on')==mostrar);
+    assert(strcmp(percurso.Visible,'on')==mostrar,'Triade do percurso nao segue o seletor do suporte.');
+end
+poses=findall(app,'Tag','MostrarPosesExtremas');cb=poses.ValueChangedFcn;
+for mostrar=[false true]
+    poses.Value=mostrar;cb(poses,[]);assert(strcmp(silhuetas.Visible,'on')==mostrar);
 end
 menu=findall(app,'Tag','AbaResultadoCadeia');cb=menu.ValueChangedFcn;
 for i=2:numel(menu.Items)

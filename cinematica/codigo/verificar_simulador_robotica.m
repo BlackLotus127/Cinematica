@@ -121,6 +121,26 @@ for j=1:numel(nomes)
     end
     fprintf('[OK] PPP 4 GL %s: %d poses; cursos [m m m rad]=%s.\n',c.caminho,numel(o.t),mat2str(cursos.',4));
 end
+% SCARA 4 GL: R_base=Rz(q1+q2) e pulso Rz(q4), o mesmo conjunto de
+% orientacoes do PPP. Mesmas montagens fixas e mesmos seis exemplos.
+s=configuracaoTestePulso('SCARA RRP');ref=referencias_bancada(s.tipo);
+s.l=ref.l;s.qInicial=ref.qInicial;s.qmin=ref.qmin;s.qmax=ref.qmax;
+s.lPulso=ref.lPulso;s.lEfetuador=ref.lEfetuador;
+s.orientacaoFerramenta='contato_indexado';s.piF=[.23;.12;0];s.pfF=[.13;.02;0];
+for j=1:numel(nomes)
+    s.caminho=nomes{j};s.superficie=struct;
+    if isfield(exemplos,s.caminho),s.superficie=exemplos.(s.caminho);end
+    o=planejar_manipuladores_6gl(s);
+    assert(numel(o.t)==101 && isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6 && ...
+        max(o.erro_orientacao_rad)<1e-6,'Falhou o contato SCARA 4 GL em %s.',s.caminho);
+    for k=1:numel(o.t)
+        [~,dp,~,n]=caminho_plano(s.caminho,s.piF,s.pfF,s.cF,o.s(k),[],s.superficie);
+        assert(norm(o.R_TCP(:,1,k)+o.R0F*n)<1e-6 && norm(o.R_TCP(:,3,k)-o.R0F*dp/norm(dp))<1e-6);
+    end
+    assert(max(max(abs(diff(o.q,1,2))))<.1,'SCARA 4 GL saltou de ramo em %s.',s.caminho);
+    cursos=max(o.q,[],2)-min(o.q,[],2);
+    fprintf('[OK] SCARA 4 GL %s: %d poses; cursos [rad rad m rad]=%s.\n',s.caminho,numel(o.t),mat2str(cursos.',4));
+end
 % A montagem e rigida tambem em um pedido incompativel.
 c.caminho='reta';c.pfF=c.piF+[0;-.10;0];o=planejar_manipuladores_6gl(c);
 assert(numel(o.indices_invalidos)==101,'A montagem indexada girou sozinha para aceitar outra tangente.');

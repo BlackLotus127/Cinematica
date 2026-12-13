@@ -334,7 +334,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Com pulso: l_p e a distancia do centro do pulso ate a flange; l_e vai da flange ate a extremidade. Os comprimentos iniciais sao PPP=0.05/0.10 m, SCARA=0.02/0.02 m, Cilindrico=0.04/0.06 m, Esferico=0.04/0.06 m e RRR=0.06/0.08 m; eles sao referencias didaticas e podem ser alterados.',...
     'Valores do pulso: o botao Restaurar padrao deste robo repoe comprimentos, angulos iniciais, limites e sequencia do pulso sem modificar as medidas do braco, o plano ou a trajetoria.',...
     'Deslocamento do ponto terminal e [m]: excentricidade adicional local [x y z] apos l_p e l_e. Com e=[0 0 0], a ponta ainda considera l_p+l_e. A sigla tecnica TCP e mantida apenas entre parenteses.',...
-    'Cartesiano 4 GL: Contato PPP usa montagem constante em X, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
+    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. O contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
     'q inicial: configuracao usada como semente e pose inicial visual. As unidades exibidas no rotulo mudam conforme as juntas do modelo.',...
     'q minimo e q maximo: limites fisicos de cada junta. Se a tarefa os ultrapassar, a trajetoria e marcada como reprovada e Comparacao mostra a diferenca.',...
     'Ombro e Cotovelo: disponiveis no RRR de 3 e 6 GL. Automatico prioriza continuidade; direito/esquerdo e acima/abaixo impoem o ramo. Se o ramo nao atende alcance, pulso ou limites, a amostra e reprovada. Com offsets, os nomes seguem a classificacao nominal.',...
@@ -800,7 +800,7 @@ function mudarDominioTarefa(src,~)
     end
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado')
         [~,beta]=Trajetorias.montagemTCP(DominioTarefa.Value);
-        status.Value=sprintf('Contato PPP 4 GL. Montagem do TCP fixa em %.0f graus neste percurso. Clique em SIMULAR.',rad2deg(beta));return
+        status.Value=sprintf('Contato %s 4 GL. Montagem do TCP fixa em %.0f graus neste percurso. Clique em SIMULAR.',siglaPulsoZ(TipoRobo.Value),rad2deg(beta));return
     end
     status.Value='Tipo de tarefa selecionado. Referencial, perfil, tempo e orientacao continuam compartilhados; clique em SIMULAR.';
 end
@@ -878,7 +878,7 @@ function mudarRobo(src,~)
     end
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado')
         [~,beta]=Trajetorias.montagemTCP(DominioTarefa.Value);
-        status.Value=sprintf('Cartesiano 4 GL. TCP com montagem fixa de %.0f graus. Para ver as quatro juntas em movimento, escolha Superficie livre e clique em SIMULAR.',rad2deg(beta));
+        status.Value=sprintf('%s 4 GL. TCP com montagem fixa de %.0f graus. Para ver as quatro juntas em movimento, escolha Superficie livre e clique em SIMULAR.',tipo,rad2deg(beta));
     else
         status.Value=['Modelo selecionado: ' tipo '. Clique em SIMULAR.'];
     end
@@ -1022,14 +1022,17 @@ function mudarOrientacaoFerramenta(src,~)
 end
 function mudarModoGL(src,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
-    cartesiano=comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP');
+    % PPP e SCARA com pulso so giram a ferramenta em Z: R_TCP=Rz(.)*Rx(beta).
+    % Os dois recebem a mesma montagem fixa e os mesmos exemplos de contato.
+    axialZ=comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'});
+    rotuloContato=sprintf('Contato %s: montagem fixa do exemplo',siglaPulsoZ(TipoRobo.Value));
     tinhaMontagem=ismember('contato_indexado',OrientacaoFerramenta.ItemsData);
-    if cartesiano~=tinhaMontagem
+    if axialZ~=tinhaMontagem || (axialZ && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
         rotulos={'Manual: Euler inicial/final','Superficie: normal + tangente'};
         ids={'manual','superficie'};valor=OrientacaoFerramenta.Value;
-        if cartesiano
-            rotulos{end+1}='Contato PPP: montagem fixa do exemplo';ids{end+1}='contato_indexado';
-            valor='contato_indexado';
+        if axialZ
+            rotulos{end+1}=rotuloContato;ids{end+1}='contato_indexado';
+            if ~tinhaMontagem,valor='contato_indexado';end
         elseif strcmp(valor,'contato_indexado')
             valor='superficie';
         end
@@ -1037,10 +1040,13 @@ function mudarModoGL(src,~)
         OrientacaoFerramenta.ItemsData=ids;OrientacaoFerramenta.Value=valor;
         mudarOrientacaoFerramenta([],[]);
     end
-    if cartesiano
+    if axialZ && strcmp(TipoRobo.Value,'SCARA RRP')
+        bCaminhoAfastado.Text='Exemplo SCARA no plano';
+        bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
+    elseif axialZ
         bCaminhoAfastado.Text='Exemplo cartesiano no plano';
         bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
-    elseif strcmp(TipoRobo.Value,'Cartesiano PPP')
+    elseif ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'})
         bCaminhoAfastado.Text='Exemplo de reta vertical';
         bCaminhoAfastado.Tooltip='Carrega a reta vertical de 10 cm.';
     end
@@ -1101,7 +1107,7 @@ function ajustarRetaPadrao()
     elseif comPulso && strcmp(OrientacaoFerramenta.Value,'superficie') && (geral || indexada) && ...
             ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'})
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
-    elseif indexada && ~(comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP'))
+    elseif indexada && ~(comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'}))
         Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
     end
 end
@@ -1317,7 +1323,8 @@ function atualizarResumo(cfgR,temResultado)
         linhas=linhas(:);
         if strcmp(cfgR.orientacaoFerramenta,'contato_indexado')
             [~,beta]=Trajetorias.montagemTCP(cfgR.caminho);
-            linhas{end+1}=sprintf('Montagem fixa do ensaio: R_TCP=Rz(q4)*Rx(%.0f graus). X_TCP contra a normal, Z_TCP na tangente.',rad2deg(beta));
+            giro='q4';if strcmp(cfgR.tipo,'SCARA RRP'),giro='q1+q2+q4';end
+            linhas{end+1}=sprintf('Montagem fixa do ensaio: R_TCP=Rz(%s)*Rx(%.0f graus). X_TCP contra a normal, Z_TCP na tangente.',giro,rad2deg(beta));
         end
         if temResultado && ~isempty(out)
             if isfield(out,'indices_cruzamento_eixo') && ~isempty(out.indices_cruzamento_eixo)
@@ -2493,6 +2500,11 @@ h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.30 .33 .38],'EdgeColor','none',..
     'FaceLighting','flat','AmbientStrength',.6,'HandleVisibility','off','Tag','PedestalBase');
 end
 
+function sigla=siglaPulsoZ(tipo)
+% Nome curto usado nos rotulos do contato com pulso axial Z.
+sigla='PPP';if strcmp(char(tipo),'SCARA RRP'),sigla='SCARA';end
+end
+
 function valores=v(s,validar)
 if nargin<2,validar=true;end
 % Nao aceita leitura parcial: sscanf parava silenciosamente no primeiro texto.
@@ -2561,7 +2573,7 @@ linhas={'TAREFA SOBRE SUPERFICIE';...
     'MODELO CINEMATICO';modelo.transformacoes;modelo.posicao;modelo.jacobiano;modelo.aviso};
 if strcmp(cfg.orientacaoFerramenta,'contato_indexado')
     [~,beta]=Trajetorias.montagemTCP(cfg.caminho);
-    linhas{end+1}=sprintf('Contato PPP: R_TCP=Rz(q4)*Rx(%.0f graus). A montagem fica fixa durante toda a curva UV.',rad2deg(beta));
+    linhas{end+1}=sprintf('Contato %s: R_TCP=Rz(.)*Rx(%.0f graus), com um unico giro de pulso q4 em Z. A montagem fica fixa durante toda a curva UV.',siglaPulsoZ(cfg.tipo),rad2deg(beta));
 end
 end
 

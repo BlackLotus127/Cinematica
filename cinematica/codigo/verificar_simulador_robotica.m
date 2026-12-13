@@ -666,9 +666,17 @@ for i=1:numel(tipos)
             assert(norm(trilhos(:,5)-T1(1:3,4)-R0(:,2)*curso(2,1))<1e-12 && norm(trilhos(:,7)-T2(1:3,4)-R0(:,3)*curso(3,1))<1e-12);
         case 2
             assert(norm(c.juntas(:,2)-T1(1:3,4)-q(2)*T0(1:3,3))<1e-12);
+            % Coluna cobre o carro; braco radial rigido atravessa o carro.
+            assert(T0(1:3,3).'*(c.suporte(:,2)-c.juntas(:,2))>0,'Carro acima do topo da coluna.');
+            radial=c.guias-T2(1:3,4);x3=T3(1:3,1);
+            assert(norm(radial-x3*(x3.'*radial),'fro')<1e-12 && x3.'*radial(:,1)<0 && ...
+                abs(norm(diff(c.guias,1,2))-(max(0,curso(3,2))+.06-q(3)))<1e-12);
         case 3
             assert(norm(diff(c.braco,1,2)-(l(2)+q(3))*T2(1:3,1))<1e-12);
             assert(norm(c.braco(:,end)-T3(1:3,4))<1e-12);
+            % Lanca rigida: trecho atras do pivo A, na direcao da lanca.
+            cauda=c.guias(:,1)-T1(1:3,4);x2=T2(1:3,1);
+            assert(norm(cauda-x2*(x2.'*cauda))<1e-12 && x2.'*cauda<0 && norm(c.guias(:,2)-T1(1:3,4))<1e-12);
         case 4
             assert(abs(norm(diff(c.braco,1,2))-l(2))<1e-12 && abs(norm(diff(c.distal,1,2))-l(3))<1e-12);
             assert(norm(T0(1:3,3).' * [diff(c.braco,1,2) diff(c.distal,1,2)])<1e-12);

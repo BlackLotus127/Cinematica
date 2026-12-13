@@ -37,10 +37,20 @@ methods (Static)
             end
             cena.guias=[cena.guias A+y*curso(2,:) nan(3,1) B+z*curso(3,:) nan(3,1)];
         case 'Cilindrico RPP'
-            cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
-            cena.guias=A+T1(1:3,3)*curso(2,:);cena.juntas=[O B C];
+            % Coluna inteira: cobre a altura l(1) mais o curso de subida,
+            % para o carro B=A+q2*z nunca ficar acima do topo desenhado.
+            z=T1(1:3,3);x=T3(1:3,1);
+            cena.suporte=[O A+z*max(.04,curso(2,2)+.04)];
+            cena.braco=[A B];cena.distal=[B C];
+            % Braco radial rigido: atravessa o carro e sobra atras do eixo.
+            % Comprimento fixo (curso radial maximo + 6 cm); desliza com q3.
+            cena.guias=[C-x*(max(0,curso(3,2))+.06) B];cena.juntas=[O B C];
         case 'Esferico RRP'
             cena.suporte=[O A];cena.braco=[A C];cena.distal=nan(3,1);
+            % Lanca rigida: atravessa o pivo A e sobra atras dele. O
+            % comprimento total fixo e l(2)+curso maximo+6 cm; desliza com q3.
+            x=T2(1:3,1);
+            cena.guias=[C-x*(l(2)+max(0,curso(3,2))+.06) A];
             % B e a origem nominal do curso. Em retracao, B fica alem do
             % centro do pulso C. Desenhar A-B-C faria a haste voltar sobre si.
             cena.juntas=[O A C];

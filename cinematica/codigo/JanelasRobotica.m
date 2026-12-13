@@ -104,14 +104,32 @@ methods (Static)
             ponteiro(2)>=monitores(:,2) & ponteiro(2)<monitores(:,2)+monitores(:,4),1);
         if isempty(idx),idx=1;end
         area=monitores(idx,:);
+        if JanelasRobotica.matlab_online()
+            % No MATLAB Online as janelas ficam dentro do navegador, abaixo
+            % da barra de ferramentas do MATLAB: reserva essa faixa.
+            area(4)=max(320,area(4)-230);
+        end
     end
     if ~isnumeric(tamanho) || ~isreal(tamanho) || numel(tamanho)~=2 || any(~isfinite(tamanho)) || any(tamanho<=0) || ...
             ~isnumeric(area) || ~isreal(area) || numel(area)~=4 || any(~isfinite(area)) || any(area(3:4)<=0)
         error('Informe tamanho positivo [largura altura] e area finita [x y largura altura].');
     end
     mx=min(20,max(0,(area(3)-1)/4));my=min(60,max(0,(area(4)-1)/4));
-    largura=min(tamanho(1),.92*(area(3)-2*mx));altura=min(tamanho(2),.92*(area(4)-2*my));
+    % Abre menor que a area util: a janela nao cobre a tela inteira e os
+    % controles continuam acessiveis pela rolagem quando faltar espaco.
+    largura=min(tamanho(1),.85*(area(3)-2*mx));altura=min(tamanho(2),.82*(area(4)-2*my));
     posicao=[area(1)+(area(3)-largura)/2 area(2)+(area(4)-altura)/2 largura altura];
+    end
+
+    %% matlab_online
+    function sim=matlab_online()
+    % Indica se o programa roda no MATLAB Online (navegador). Funcao interna
+    % do MATLAB consultada com protecao: versoes sem ela retornam falso.
+    sim=false;
+    try
+        sim=logical(matlab.internal.environment.context.isMATLABOnline);
+    catch
+    end
     end
 
     %% registrar_erro_simulador

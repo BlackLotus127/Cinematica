@@ -171,7 +171,7 @@ central=lerFonte(raiz,'app_simulador_robotica.m');
 assert(~contains(abertas,"WindowState='maximized'") && ~contains(stewart,"WindowState='maximized'") && ~contains(central,"WindowState='maximized'"),...
     'Janelas voltaram a maximizar automaticamente.');
 workspace=lerFonte(raiz,'visualizar_workspace.m');
-assert(contains(workspace,'JanelasRobotica.posicao_janela_segura([1050 700])') && contains(workspace,'JanelasRobotica.area_rolavel_responsiva(fig,[1040 740])') && ...
+assert(contains(workspace,'JanelasRobotica.posicao_janela_segura([1050 700])') && contains(workspace,'JanelasRobotica.area_rolavel_responsiva(fig,[900 600])') && ...
     ~contains(workspace,'canvas.SizeChangedFcn='),...
     'Workspace perdeu limite inicial ou vistas lado a lado com rolagem.');
 
@@ -657,17 +657,36 @@ for i=1:numel(tipos)
     if i==1,assert(isempty(F),'Deslocamento zero gerou elo ficticio.');end
     switch i
         case 1
-            trilhos=c.guias(:,all(isfinite(c.guias),1));
-            assert(norm(trilhos(:,2:2:6)-trilhos(:,1:2:5)-T0(1:3,1:3)*diag(diff(curso,1,2)),'fro')<1e-12);
+            % Portico: dois trilhos X nas bordas do curso de Y, ponte Y
+            % passando pelo carro X e coluna Z sobre o carro Y.
+            trilhos=c.guias(:,all(isfinite(c.guias),1));R0=T0(1:3,1:3);d=diff(curso,1,2);
+            assert(size(trilhos,2)==8 && norm(trilhos(:,2:2:8)-trilhos(:,1:2:7)-R0*[d(1) d(1) 0 0;0 0 d(2) 0;0 0 0 d(3)],'fro')<1e-12);
+            assert(norm(trilhos(:,1)-T0(1:3,4)-R0*[curso(1,1);curso(2,1);0])<1e-12 && ...
+                norm(trilhos(:,3)-T0(1:3,4)-R0*[curso(1,1);curso(2,2);0])<1e-12,'Trilhos X fora das bordas do curso de Y.');
+            assert(norm(trilhos(:,5)-T1(1:3,4)-R0(:,2)*curso(2,1))<1e-12 && norm(trilhos(:,7)-T2(1:3,4)-R0(:,3)*curso(3,1))<1e-12);
         case 2
             assert(norm(c.juntas(:,2)-T1(1:3,4)-q(2)*T0(1:3,3))<1e-12);
+            % Coluna cobre o carro; braco radial rigido atravessa o carro.
+            assert(T0(1:3,3).'*(c.suporte(:,2)-c.juntas(:,2))>0,'Carro acima do topo da coluna.');
+            radial=c.guias-T2(1:3,4);x3=T3(1:3,1);
+            assert(norm(radial-x3*(x3.'*radial),'fro')<1e-12 && x3.'*radial(:,1)<0 && ...
+                abs(norm(diff(c.guias,1,2))-(max(0,curso(3,2))+.06-q(3)))<1e-12);
         case 3
             assert(norm(diff(c.braco,1,2)-(l(2)+q(3))*T2(1:3,1))<1e-12);
             assert(norm(c.braco(:,end)-T3(1:3,4))<1e-12);
+            % Lanca rigida: trecho atras do pivo A, na direcao da lanca.
+            cauda=c.guias(:,1)-T1(1:3,4);x2=T2(1:3,1);
+            assert(norm(cauda-x2*(x2.'*cauda))<1e-12 && x2.'*cauda<0 && norm(c.guias(:,2)-T1(1:3,4))<1e-12);
         case 4
             assert(abs(norm(diff(c.braco,1,2))-l(2))<1e-12 && abs(norm(diff(c.distal,1,2))-l(3))<1e-12);
             assert(norm(T0(1:3,3).' * [diff(c.braco,1,2) diff(c.distal,1,2)])<1e-12);
-            assert(norm(diff(c.guias,1,2)-q(3)*T0(1:3,3))<1e-12);
+            % Haste rigida: mesmo comprimento em qualquer q3, passa pela
+            % ponta B do segundo elo e acompanha o centro do pulso C.
+            z0=T0(1:3,3);eixo=c.guias-T2(1:3,4);
+            assert(norm(c.guias(:,1)-T3(1:3,4)+z0*max(0,curso(3,2)))<1e-12 && ...
+                norm(c.guias(:,2)-T3(1:3,4)-z0*(diff(curso(3,:))+.06))<1e-12);
+            assert(norm(eixo-z0*(z0.'*eixo),'fro')<1e-12 && z0.'*eixo(:,1)<=0 && z0.'*eixo(:,2)>0,...
+                'Haste do SCARA nao atravessa a ponta do segundo elo.');
         case 5
             assert(norm(c.juntas-[T0(1:3,4) T1(1:3,4) T2(1:3,4)],'fro')<1e-12);
     end
@@ -2362,7 +2381,7 @@ assert(juntas.Value && plano.Value,...
 for k=1:size(tamanhos,1)
     app.Position=JanelasRobotica.posicao_janela_segura(tamanhos(k,:));drawnow;
     conteudo=findall(app,'Tag','CanvasResponsivo');conteudo=conteudo(1);
-    assert(conteudo.Position(3)>=1080 && conteudo.Position(4)>=720);
+    assert(conteudo.Position(3)>=900 && conteudo.Position(4)>=560);
     assert(strcmp(conteudo.Parent.Scrollable,'on'));
     assert(faixa.Position(4)>=50 && sel.Position(3)>=260,...
         'Faixa da legenda ou seletor comprimidos; usar rolagem em telas pequenas.');
@@ -2398,8 +2417,8 @@ pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarC
 conferirReproducao(pausa,inicioAnim,@()tcp.UserData);
 suporte=findall(app,'Tag','PlanoTarefa3D');assert(isscalar(suporte));
 percurso=findall(app,'Tag','ReferencialPercurso');silhuetas=findall(app,'Tag','PosesExtremas');
-assert(isscalar(percurso) && isscalar(silhuetas) && isscalar(findall(app,'Tag','PedestalBase')),...
-    'A cena deve mostrar a triade do percurso, as poses extremas e a base.');
+assert(isscalar(percurso) && isscalar(silhuetas) && isempty(findall(app,'Tag','PedestalBase')),...
+    'A cena do PPP deve ter a triade do percurso e as poses extremas, sem disco de coluna.');
 assert(size(percurso.XData,2)>=2,'A triade do percurso precisa de mais de um ponto.');
 cb=plano.ValueChangedFcn;
 for mostrar=[false true]

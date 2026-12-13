@@ -27,25 +27,42 @@ methods (Static)
     switch char(tipo)
         case 'Cartesiano PPP'
             cena.braco=[O A nan(3,1) B C];cena.distal=[A B];
-            % Trilhos esquematicos cobrem a excursao do ensaio. Quando q=0
-            % as extremidades do trecho de deslocamento coincidem.
-            origens=[O A B];
-            for j=1:3
-                trilho=origens(:,j)+T0(1:3,j)*curso(j,:);
-                cena.guias=[cena.guias trilho nan(3,1)]; %#ok<AGROW>
+            % Portico esquematico sobre a excursao do ensaio: dois trilhos X
+            % paralelos nas bordas do curso de Y sustentam a ponte (trilho Y),
+            % que leva a coluna Z. Apenas desenho; a FK continua X, Y e Z.
+            % Quando q=0 as extremidades do trecho de deslocamento coincidem.
+            x=T0(1:3,1);y=T0(1:3,2);z=T0(1:3,3);
+            for lado=curso(2,:)
+                cena.guias=[cena.guias O+y*lado+x*curso(1,:) nan(3,1)]; %#ok<AGROW>
             end
+            cena.guias=[cena.guias A+y*curso(2,:) nan(3,1) B+z*curso(3,:) nan(3,1)];
         case 'Cilindrico RPP'
-            cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
-            cena.guias=A+T1(1:3,3)*curso(2,:);cena.juntas=[O B C];
+            % Coluna inteira: cobre a altura l(1) mais o curso de subida,
+            % para o carro B=A+q2*z nunca ficar acima do topo desenhado.
+            z=T1(1:3,3);x=T3(1:3,1);
+            cena.suporte=[O A+z*max(.04,curso(2,2)+.04)];
+            cena.braco=[A B];cena.distal=[B C];
+            % Braco radial rigido: atravessa o carro e sobra atras do eixo.
+            % Comprimento fixo (curso radial maximo + 6 cm); desliza com q3.
+            cena.guias=[C-x*(max(0,curso(3,2))+.06) B];cena.juntas=[O B C];
         case 'Esferico RRP'
             cena.suporte=[O A];cena.braco=[A C];cena.distal=nan(3,1);
+            % Lanca rigida: atravessa o pivo A e sobra atras dele. O
+            % comprimento total fixo e l(2)+curso maximo+6 cm; desliza com q3.
+            x=T2(1:3,1);
+            cena.guias=[C-x*(l(2)+max(0,curso(3,2))+.06) A];
             % B e a origem nominal do curso. Em retracao, B fica alem do
             % centro do pulso C. Desenhar A-B-C faria a haste voltar sobre si.
             cena.juntas=[O A C];
         case 'SCARA RRP'
             topo=T0*[0;0;l(1);1];topo=topo(1:3);
             cena.suporte=[O topo];cena.braco=[topo A];cena.distal=[A B];
-            cena.guias=[B C];cena.juntas=[topo A C];
+            % Haste Z rigida, como no SCARA real: atravessa a ponta do
+            % segundo elo e desliza com q3. Termina embaixo no centro do
+            % pulso C=B+q3*z; o comprimento fixo cobre o curso mais 6 cm.
+            z=T0(1:3,3);
+            cena.guias=C+z*[-max(0,curso(3,2)) diff(curso(3,:))+.06];
+            cena.juntas=[topo A C];
         otherwise
             cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];
             cena.juntas=[O A B];

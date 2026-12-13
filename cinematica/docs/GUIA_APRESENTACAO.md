@@ -91,10 +91,10 @@ A animação abre com **J1, J2, J3 e TCP**. X é vermelho, Y é verde e Z é azu
 
 | Modelo | O que observar |
 |---|---|
-| Cartesiano | Cada uma das três juntas prismáticas permite translação em um eixo (q1 em X, q2 em Y e q3 em Z). Quando o deslocamento de uma junta é zero, as extremidades do trecho colorido coincidem. As linhas cinza indicam as direções de translação. |
-| Cilíndrico | A segunda junta é prismática e desloca o braço ao longo da coluna. A altura do braço em relação à base é `l(1)+q2`. Quando q2 diminui, o braço desce. A terceira junta, q3, produz o deslocamento radial. |
-| Esférico | A distância radial assinada do pivô ao centro do pulso é `l(2)+q3`. O braço termina nesse centro. A extensão laranja segue a orientação do pulso até o TCP. |
-| SCARA | Na base do robô, os dois elos azul e ciano ficam à mesma altura e giram no plano XY. A haste final desliza em Z. Isso vale para as duas versões. A de quatro juntas acrescenta a rotação do pulso em Z. A vista inicial mais alta facilita distinguir os dois elos quando o cotovelo dobra. |
+| Cartesiano | Cada uma das três juntas prismáticas permite translação em um eixo (q1 em X, q2 em Y e q3 em Z). Quando o deslocamento de uma junta é zero, as extremidades do trecho colorido coincidem. O desenho segue um pórtico: dois trilhos cinza em X, nas bordas do curso de Y, sustentam a ponte (trilho Y), que leva a coluna Z. É só ilustração; a cinemática continua sendo X, Y e Z. |
+| Cilíndrico | A segunda junta é prismática e desloca o braço ao longo da coluna. A altura do braço em relação à base é `l(1)+q2`. Quando q2 diminui, o braço desce. A terceira junta, q3, produz o deslocamento radial. A coluna cinza cobre todo o curso vertical. O braço radial é uma barra de comprimento fixo que atravessa o carro: a parte que sobra atrás do eixo aumenta quando q3 diminui. |
+| Esférico | A distância radial assinada do pivô ao centro do pulso é `l(2)+q3`. O braço termina nesse centro. A lança é uma barra de comprimento fixo que atravessa o pivô; a parte cinza atrás dele aumenta quando q3 diminui. A extensão laranja segue a orientação do pulso até o TCP. |
+| SCARA | Na base do robô, os dois elos azul e ciano ficam à mesma altura e giram no plano XY. A haste final é uma barra de comprimento fixo que atravessa a ponta do segundo elo e desliza em Z com q3; sua extremidade inferior é o centro do pulso. Isso vale para as duas versões. Se um elo parecer inclinado, é a perspectiva: os dois elos ficam sempre na altura do topo da coluna. A de quatro juntas acrescenta a rotação do pulso em Z. A vista inicial mais alta facilita distinguir os dois elos quando o cotovelo dobra. |
 
 No antropomórfico, um cruzamento na imagem pode ser efeito da vista. A inversa verifica em 3D se a linha central do elo entre cotovelo e pulso atravessa o interior da coluna nas poses amostradas. Se o ramo for imposto e a pose for rejeitada, consulte o resumo. A espessura desenhada é ilustrativa.
 
@@ -274,12 +274,23 @@ As excentricidades e1/e2/e3 pertencem aos referenciais locais dos respectivos el
 
 - **Cap. 1, seção 1.8:** graus de liberdade. Controlar posição e orientação
   arbitrárias requer capacidades distintas; um pulso axial não oferece três rotações.
+- **Cap. 1, seções 1.10, 1.11 e 1.14:** configurações cartesiana/pórtico (3P),
+  cilíndrica, esférica, articulada e SCARA (rígida em z); referenciais Global,
+  Articulação e Ferramenta; espaço de trabalho obtido varrendo os cursos das
+  juntas. Os desenhos das arquiteturas seguem a Figura 1.5. O livro chama o
+  cilíndrico de PRP pela contagem de juntas; o código o nomeia RPP pela ordem
+  base→ponta, com o mesmo modelo da Equação (2.33).
 - **Cap. 2, seções 2.4–2.5:** vetores coluna, bases ortonormais e produtos de
   transformações homogêneas. A ordem dos produtos importa.
 - **Cap. 2, seção 2.9:** posição em coordenadas cartesianas, cilíndricas e
   esféricas; a cinemática geométrica de cada arquitetura parte dessas relações.
 - **Cap. 2, seções 2.10–2.11:** orientação por rotações sucessivas e combinação
   de posição/orientação. O pulso é resolvido pela rotação relativa `R03ᵀ Rd`.
+- **Cap. 2, seção 2.3 (n, o, a):** o livro chama de **a** (abordagem) o eixo
+  pelo qual a ferramenta chega à peça, de **o** a orientação e de **n = o × a**.
+  No código a ferramenta é axial em X, então `x_TCP = a = −normal`,
+  `z_TCP = o = tangente` e `y_TCP = n = z × x`. É só uma troca cíclica de
+  nomes (`[x y z] = [a n o]`, determinante +1): a base é a mesma do livro.
 - **Cap. 2, seção 2.12:** representação D-H. As tabelas abaixo são equivalentes
   aos modelos nominais do código, não tabelas de um robô industrial.
 - **Cap. 3, seção 3.10:** o Jacobiano é obtido derivando a cinemática em relação

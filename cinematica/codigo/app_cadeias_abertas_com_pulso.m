@@ -42,7 +42,9 @@ f.CloseRequestFcn=@fechar;f.DeleteFcn=@quandoExcluir;
 % sempre radianos depois da conversao centralizada em lerCfg.
 unidadeAngular='rad';
 % Cada janela encerra somente o seu timer em fechar().
-canvas=JanelasRobotica.area_rolavel_responsiva(f,[1080 720]);
+% Minimo menor que um notebook comum (1366x768): as abas de entrada ja
+% rolam por dentro, entao a janela so rola inteira em telas bem pequenas.
+canvas=JanelasRobotica.area_rolavel_responsiva(f,[900 560]);
 g=uigridlayout(canvas,[1 2]);g.ColumnWidth={360,'1x'};g.Padding=[6 6 6 6];
 % Uma unica area lateral: em telas baixas, separar entradas e botoes em
 % dois paineis empilhados deixava os ultimos campos (como Cotovelo) fora
@@ -1792,7 +1794,10 @@ function iniciarAnimacao(iniciarTimer)
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
     raioElo=min(.018,max(.004,.018*d));
-    hPedestal=desenharPedestal(a,out.TW0,raioElo);
+    % O cartesiano se apoia nos trilhos do portico; o disco so vale para
+    % os bracos montados sobre uma coluna.
+    hPedestal=gobjects(0);
+    if ~strcmp(out.cfg.tipo,'Cartesiano PPP'),hPedestal=desenharPedestal(a,out.TW0,raioElo);end
     hPoses=desenharPosesExtremas(a,out,curso,raioElo);
     escalaPercurso=.8*min(.07,max(.02,.12*max(lim(:,2)-lim(:,1))));
     hPercurso=desenharReferencialPercurso(a,out,escalaPercurso);
@@ -2089,6 +2094,9 @@ function enquadrar(~,~)
     lim=A{1}.UserData;
     a=A{1};
     view(a,[-42 25]);
+    % Mesma vista alta da abertura: os dois elos horizontais do SCARA nao
+    % parecem inclinados quando apontam para a camera.
+    if strcmp(out.cfg.tipo,'SCARA RRP'),view(a,[-42 52]);end
     try
         camproj(a,'perspective');
     catch
@@ -2149,7 +2157,7 @@ function ajustarLayout(~,~)
     if numel(pJanela)~=4 || pJanela(3)<1 || pJanela(4)<1
         return
     end
-    w=max(1080,pJanela(3)-20);
+    w=max(900,pJanela(3)-20);
     % Mantem a barra utilizavel, sem roubar area demais da cena 3D em
     % monitores estreitos. O conteudo vertical fica acessivel por rolagem.
     % Campos compactos permitem uma lateral um pouco menor, devolvendo

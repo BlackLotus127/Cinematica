@@ -169,7 +169,9 @@ function cfg=normalizarCfg(cfg)
 if ~isfield(cfg,'superficie'),cfg.superficie=struct;end
 if ~isfield(cfg,'orientacaoFerramenta'),cfg.orientacaoFerramenta='manual';end
 cfg.RmontagemTCP=eye(3);
-if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && strcmp(cfg.tipo,'Cartesiano PPP')
+if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ismember(char(cfg.tipo),{'Cartesiano PPP','SCARA RRP'})
+    % PPP e SCARA: R_base=Rz(.) e pulso Rz(q4); a montagem Rx(beta) fixa
+    % inclina a ferramenta uma unica vez, como no ensaio do cartesiano.
     cfg.RmontagemTCP=Trajetorias.montagemTCP(cfg.caminho);
 elseif ~ismember(cfg.orientacaoFerramenta,{'manual','superficie'})
     error('robotica:OrientacaoInvalida','Orientacao deve ser manual ou superficie.');

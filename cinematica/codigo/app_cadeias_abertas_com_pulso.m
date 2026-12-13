@@ -238,18 +238,21 @@ selReferenciais=uidropdown(barraVisual,...
     'Items',opcoesRef,'ItemsData',valoresRef,'Value','apresentar','Tag','SeletorReferencial',...
     'Tooltip','Inspecione um referencial por vez. A selecao nao altera juntas nem calculos.',...
     'ValueChangedFcn',proteger(@mudarReferenciais));
-faixaLegenda=uigridlayout(visual,[2 5]);faixaLegenda.Layout.Row=2;
+faixaLegenda=uigridlayout(visual,[2 6]);faixaLegenda.Layout.Row=2;
 faixaLegenda.Tag='LegendaReferenciais';
-faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x'};
+faixaLegenda.RowHeight={24,26};faixaLegenda.ColumnWidth={90,90,90,'1x','1x','1x'};
 faixaLegenda.Padding=[6 0 6 0];faixaLegenda.RowSpacing=2;
 legEixos=gobjects(3,1);
 legEixos(1)=uilabel(faixaLegenda,'Text','→ X vermelho','FontColor',[1 .30 .30],'FontWeight','bold');
 legEixos(2)=uilabel(faixaLegenda,'Text','→ Y verde','FontColor',[.25 .90 .35],'FontWeight','bold');
 legEixos(3)=uilabel(faixaLegenda,'Text','→ Z azul','FontColor',[.35 .55 1],'FontWeight','bold');
 verJuntas=uicheckbox(faixaLegenda,'Text','Marcar juntas R/P','Tag','MostrarJuntas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
-verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais));
+verPlano=uicheckbox(faixaLegenda,'Text','Plano / superficie','Tag','MostrarPlano','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Suporte da tarefa, inicio/fim e triade do percurso: t tangente, n normal, n x t.');
+verPoses=uicheckbox(faixaLegenda,'Text','Poses inicial e final','Tag','MostrarPosesExtremas','Value',true,'ValueChangedFcn',proteger(@mudarReferenciais),...
+    'Tooltip','Silhuetas translucidas do braco no inicio e no fim do percurso.');
 lblReferencial=uilabel(faixaLegenda,'Text','TCP: eixos locais da ferramenta. R = rotacao (circulo); P = translacao (quadrado).',...
-    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 5];
+    'WordWrap','on','FontSize',11);lblReferencial.Layout.Row=2;lblReferencial.Layout.Column=[1 6];
 bSimFoco=uibutton(barraVisual,'Text','SIMULAR','Visible','off','ButtonPushedFcn',proteger(@simular));
 bPausaFoco=uibutton(barraVisual,'Text','PAUSAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@parar));
 bReiniciarFoco=uibutton(barraVisual,'Text','REINICIAR','Enable','off','Visible','off','ButtonPushedFcn',proteger(@reiniciar));
@@ -331,7 +334,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Com pulso: l_p e a distancia do centro do pulso ate a flange; l_e vai da flange ate a extremidade. Os comprimentos iniciais sao PPP=0.05/0.10 m, SCARA=0.02/0.02 m, Cilindrico=0.04/0.06 m, Esferico=0.04/0.06 m e RRR=0.06/0.08 m; eles sao referencias didaticas e podem ser alterados.',...
     'Valores do pulso: o botao Restaurar padrao deste robo repoe comprimentos, angulos iniciais, limites e sequencia do pulso sem modificar as medidas do braco, o plano ou a trajetoria.',...
     'Deslocamento do ponto terminal e [m]: excentricidade adicional local [x y z] apos l_p e l_e. Com e=[0 0 0], a ponta ainda considera l_p+l_e. A sigla tecnica TCP e mantida apenas entre parenteses.',...
-    'Cartesiano 4 GL: Contato PPP usa montagem constante em X, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
+    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. O contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
     'q inicial: configuracao usada como semente e pose inicial visual. As unidades exibidas no rotulo mudam conforme as juntas do modelo.',...
     'q minimo e q maximo: limites fisicos de cada junta. Se a tarefa os ultrapassar, a trajetoria e marcada como reprovada e Comparacao mostra a diferenca.',...
     'Ombro e Cotovelo: disponiveis no RRR de 3 e 6 GL. Automatico prioriza continuidade; direito/esquerdo e acima/abaixo impoem o ramo. Se o ramo nao atende alcance, pulso ou limites, a amostra e reprovada. Com offsets, os nomes seguem a classificacao nominal.',...
@@ -797,7 +800,7 @@ function mudarDominioTarefa(src,~)
     end
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado')
         [~,beta]=Trajetorias.montagemTCP(DominioTarefa.Value);
-        status.Value=sprintf('Contato PPP 4 GL. Montagem do TCP fixa em %.0f graus neste percurso. Clique em SIMULAR.',rad2deg(beta));return
+        status.Value=sprintf('Contato %s 4 GL. Montagem do TCP fixa em %.0f graus neste percurso. Clique em SIMULAR.',siglaPulsoZ(TipoRobo.Value),rad2deg(beta));return
     end
     status.Value='Tipo de tarefa selecionado. Referencial, perfil, tempo e orientacao continuam compartilhados; clique em SIMULAR.';
 end
@@ -875,7 +878,7 @@ function mudarRobo(src,~)
     end
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado')
         [~,beta]=Trajetorias.montagemTCP(DominioTarefa.Value);
-        status.Value=sprintf('Cartesiano 4 GL. TCP com montagem fixa de %.0f graus. Para ver as quatro juntas em movimento, escolha Superficie livre e clique em SIMULAR.',rad2deg(beta));
+        status.Value=sprintf('%s 4 GL. TCP com montagem fixa de %.0f graus. Para ver as quatro juntas em movimento, escolha Superficie livre e clique em SIMULAR.',tipo,rad2deg(beta));
     else
         status.Value=['Modelo selecionado: ' tipo '. Clique em SIMULAR.'];
     end
@@ -1019,14 +1022,17 @@ function mudarOrientacaoFerramenta(src,~)
 end
 function mudarModoGL(src,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
-    cartesiano=comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP');
+    % PPP e SCARA com pulso so giram a ferramenta em Z: R_TCP=Rz(.)*Rx(beta).
+    % Os dois recebem a mesma montagem fixa e os mesmos exemplos de contato.
+    axialZ=comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'});
+    rotuloContato=sprintf('Contato %s: montagem fixa do exemplo',siglaPulsoZ(TipoRobo.Value));
     tinhaMontagem=ismember('contato_indexado',OrientacaoFerramenta.ItemsData);
-    if cartesiano~=tinhaMontagem
+    if axialZ~=tinhaMontagem || (axialZ && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
         rotulos={'Manual: Euler inicial/final','Superficie: normal + tangente'};
         ids={'manual','superficie'};valor=OrientacaoFerramenta.Value;
-        if cartesiano
-            rotulos{end+1}='Contato PPP: montagem fixa do exemplo';ids{end+1}='contato_indexado';
-            valor='contato_indexado';
+        if axialZ
+            rotulos{end+1}=rotuloContato;ids{end+1}='contato_indexado';
+            if ~tinhaMontagem,valor='contato_indexado';end
         elseif strcmp(valor,'contato_indexado')
             valor='superficie';
         end
@@ -1034,10 +1040,13 @@ function mudarModoGL(src,~)
         OrientacaoFerramenta.ItemsData=ids;OrientacaoFerramenta.Value=valor;
         mudarOrientacaoFerramenta([],[]);
     end
-    if cartesiano
+    if axialZ && strcmp(TipoRobo.Value,'SCARA RRP')
+        bCaminhoAfastado.Text='Exemplo SCARA no plano';
+        bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
+    elseif axialZ
         bCaminhoAfastado.Text='Exemplo cartesiano no plano';
         bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
-    elseif strcmp(TipoRobo.Value,'Cartesiano PPP')
+    elseif ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'})
         bCaminhoAfastado.Text='Exemplo de reta vertical';
         bCaminhoAfastado.Tooltip='Carrega a reta vertical de 10 cm.';
     end
@@ -1098,7 +1107,7 @@ function ajustarRetaPadrao()
     elseif comPulso && strcmp(OrientacaoFerramenta.Value,'superficie') && (geral || indexada) && ...
             ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'})
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
-    elseif indexada && ~(comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP'))
+    elseif indexada && ~(comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'}))
         Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
     end
 end
@@ -1314,7 +1323,8 @@ function atualizarResumo(cfgR,temResultado)
         linhas=linhas(:);
         if strcmp(cfgR.orientacaoFerramenta,'contato_indexado')
             [~,beta]=Trajetorias.montagemTCP(cfgR.caminho);
-            linhas{end+1}=sprintf('Montagem fixa do ensaio: R_TCP=Rz(q4)*Rx(%.0f graus). X_TCP contra a normal, Z_TCP na tangente.',rad2deg(beta));
+            giro='q4';if strcmp(cfgR.tipo,'SCARA RRP'),giro='q1+q2+q4';end
+            linhas{end+1}=sprintf('Montagem fixa do ensaio: R_TCP=Rz(%s)*Rx(%.0f graus). X_TCP contra a normal, Z_TCP na tangente.',giro,rad2deg(beta));
         end
         if temResultado && ~isempty(out)
             if isfield(out,'indices_cruzamento_eixo') && ~isempty(out.indices_cruzamento_eixo)
@@ -1691,13 +1701,17 @@ function iniciarAnimacao(iniciarTimer)
         planoW=out.TWF(1:3,1:3)*[malha.X(:).';malha.Y(:).';malha.Z(:).']+out.TWF(1:3,4);
         tam=size(malha.X);
         hPlano=surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
-            'FaceColor',[.15 .55 .85],'FaceAlpha',.24,'EdgeAlpha',.16,'DisplayName','Superficie de tarefa');
+            'FaceColor',[.15 .55 .85],'FaceAlpha',.28,'EdgeColor',[.45 .70 .90],'EdgeAlpha',.14,...
+            'FaceLighting','gouraud','AmbientStrength',.55,'DisplayName','Superficie de tarefa');
         hPlano.Tag='SuperficieTarefa3D';
     else
         [planoW,hPlano]=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
     end
     hIdeal=plot3(a,out.P_desejada_W(1,:),out.P_desejada_W(2,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado em {W}');
-    hReal=plot3(a,nan,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');
+    hReal=plot3(a,nan,nan,nan,'m','LineWidth',2.4,'DisplayName','Ponto terminal real');
+    % Inicio e fim do percurso pedido: o sentido do movimento fica legivel
+    % mesmo com a animacao pausada ou depois de terminada.
+    hExtremos=desenharExtremosPercurso(a,out.P_desejada_W);
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
     hGuias=eloSolido(a,[.60 .67 .74],'Guias prismaticas');
@@ -1771,6 +1785,11 @@ function iniciarAnimacao(iniciarTimer)
     if isfield(out,'P_flange_W'),vis=[vis out.P_flange_W];end
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
+    raioElo=min(.018,max(.004,.018*d));
+    hPedestal=desenharPedestal(a,out.TW0,raioElo);
+    hPoses=desenharPosesExtremas(a,out,curso,raioElo);
+    escalaPercurso=.8*min(.07,max(.02,.12*max(lim(:,2)-lim(:,1))));
+    hPercurso=desenharReferencialPercurso(a,out,escalaPercurso);
     b=A{14};limparEixoAnimacao(b);hold(b,'on');grid(b,'on');axis(b,'equal');xlabel(b,'x_w [m]');ylabel(b,'z_w [m]');title(b,'Animacao 2D: projecao x_w-z_w');xlim(b,lim(1,:));ylim(b,lim(3,:));
     desenharSala2D(b,out.cfg.mundo.min,out.cfg.mundo.max);
     hPlano2=gobjects(0);
@@ -1782,6 +1801,7 @@ function iniciarAnimacao(iniciarTimer)
         hPlano2=desenharPlano2D(b,planoW);
     end
     plot(b,out.P_desejada_W(1,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado');
+    hExtremos2=desenharExtremosPercurso(b,out.P_desejada_W([1 3],:));
     hReal2=plot(b,nan,nan,'m','LineWidth',1.8,'DisplayName','Ponto terminal real');hRob2=plot(b,nan,nan,'-','Color',[.05 .35 .85],'LineWidth',3,'MarkerFaceColor',[.05 .35 .85],'DisplayName',out.cfg.tipo);hTcp2=plot(b,nan,nan,'ro','MarkerFaceColor','r','DisplayName','Ponto terminal (TCP)');
 
     % {F} tambem e omitido na projecao 2D para nao sobrepor {1}.
@@ -1814,7 +1834,8 @@ function iniciarAnimacao(iniciarTimer)
     estado.nomesJuntas=nomesJuntas;estado.quadro=1;
     % Margem apenas grafica em metros para identificar trilhos em repouso.
     estado.hMancais=hMancais;estado.hBlocos=hBlocos;
-    estado.curso=curso;estado.raioElo=min(.018,max(.004,.018*d));
+    estado.curso=curso;estado.raioElo=raioElo;
+    estado.hPercurso=[hPercurso(:);hExtremos(:);hExtremos2(:)];estado.hPoses=hPoses;estado.hPedestal=hPedestal;
     estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
@@ -2167,7 +2188,13 @@ function mudarReferenciais(src,~)
     vis='off';if verJuntas.Value,vis='on';end
     hs=[estado.hRot estado.hPris estado.hFlange];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
     vis='off';if verPlano.Value,vis='on';end
-    hs=[estado.hPlano(:);estado.hPlano2(:)];hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    hs=[estado.hPlano(:);estado.hPlano2(:)];
+    if isfield(estado,'hPercurso'),hs=[hs;estado.hPercurso(:)];end
+    hs=hs(isgraphics(hs));set(hs,'Visible',vis);
+    if isfield(estado,'hPoses')
+        vis='off';if verPoses.Value,vis='on';end
+        hs=estado.hPoses(isgraphics(estado.hPoses));set(hs,'Visible',vis);
+    end
     if isequal(src,selReferenciais),atualizarQuadro(estado.quadro,animacaoId);end
 end
 function mudarVisualizacao(src,~)
@@ -2396,6 +2423,88 @@ function fechar(~,~)
 end
 end
 
+function h=desenharExtremosPercurso(a,P)
+% Marca o inicio (Pi, verde) e o fim (Pf, vermelho) do percurso pedido.
+% P tem 3 linhas na vista 3D ou 2 linhas (x_W e z_W) na projecao 2D.
+h=gobjects(0);
+ok=find(all(isfinite(P),1));if isempty(ok),return,end
+pontos={P(:,ok(1)),P(:,ok(end))};nomes={'  Pi','  Pf'};
+cores={[.20 .90 .45],[1 .38 .38]};marcas={'o','s'};
+for i=1:2
+    p=pontos{i};
+    if size(P,1)==3
+        h(end+1)=plot3(a,p(1),p(2),p(3),marcas{i},'MarkerSize',8,'LineWidth',1.6,...
+            'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
+        h(end+1)=text(a,p(1),p(2),p(3),nomes{i},'Color',cores{i},'FontWeight','bold',...
+            'FontSize',10,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+    else
+        h(end+1)=plot(a,p(1),p(2),marcas{i},'MarkerSize',7,'LineWidth',1.5,...
+            'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
+        h(end+1)=text(a,p(1),p(2),nomes{i},'Color',cores{i},'FontWeight','bold',...
+            'FontSize',9,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+    end
+end
+end
+
+function h=desenharReferencialPercurso(a,out,escala)
+% Triade do percurso em alguns pontos do caminho pedido: t tangente,
+% n normal do plano/superficie e n x t. E o referencial que a ferramenta
+% deve acompanhar para nao atacar a peca de lado (plano V2, item 4).
+h=gobjects(0);
+P=out.P_desejada_W;
+if isfield(out,'normal_superficie_W') && size(out.normal_superficie_W,2)==size(P,2)
+    normais=out.normal_superficie_W;
+else
+    normais=out.TWF(1:3,3);
+end
+g=PaineisRobotica.referencial_percurso(P,normais,7);
+if isempty(g.indices),return,end
+p=g.p;m=ceil(numel(g.indices)/2);
+dados={'t',g.t,[1 .82 .08];'n',g.n,[.30 .88 1];'n×t',g.b,[.80 .64 1]};
+for i=1:3
+    V=escala*dados{i,2};
+    h(end+1)=quiver3(a,p(1,:),p(2,:),p(3,:),V(1,:),V(2,:),V(3,:),'AutoScale','off',...
+        'Color',dados{i,3},'LineWidth',1.1,'MaxHeadSize',.45,'HandleVisibility','off'); %#ok<AGROW>
+    ponta=p(:,m)+1.18*V(:,m);
+    h(end+1)=text(a,ponta(1),ponta(2),ponta(3),dados{i,1},'Color',dados{i,3},...
+        'FontSize',9,'FontWeight','bold','Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+end
+set(h(1),'Tag','ReferencialPercurso');
+end
+
+function h=desenharPosesExtremas(a,out,curso,raio)
+% Silhuetas translucidas do braco na primeira e na ultima amostra. Usam
+% as mesmas matrizes da animacao; servem para ler o deslocamento total
+% das juntas numa unica imagem (util tambem nas figuras do relatorio).
+h=gobjects(0);N=numel(out.t);segmentos=zeros(3,0);
+for k=unique([1 N])
+    TW01=out.TW0*out.T01(:,:,k);TW02=TW01*out.T12(:,:,k);
+    TW03=out.TW0*out.T03(:,:,k);TWtcp=out.TW0*out.TTCP(:,:,k);
+    c=PaineisRobotica.geometria_braco(out.cfg.tipo,out.cfg.l,out.TW0,TW01,TW02,TW03,curso);
+    final=[TW03(1:3,4) TWtcp(1:3,4)];
+    if isfield(out,'P_flange_W'),final=[TW03(1:3,4) out.P_flange_W(:,k) TWtcp(1:3,4)];end
+    segmentos=[segmentos c.suporte nan(3,1) c.braco nan(3,1) c.distal nan(3,1) final nan(3,1)]; %#ok<AGROW>
+end
+[V,F]=PaineisRobotica.malha_elos(segmentos,.85*raio,12);
+if isempty(F),return,end
+h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.80 .86 .94],'FaceAlpha',.16,...
+    'EdgeColor','none','FaceLighting','none','HandleVisibility','off','Tag','PosesExtremas');
+end
+
+function h=desenharPedestal(a,TW0,raio)
+% Disco abaixo da base {0}, alinhado ao seu eixo z. Apenas ilustrativo:
+% deixa claro onde o robo esta fixado na celula.
+o=TW0(1:3,4);z=TW0(1:3,3);
+[V,F]=PaineisRobotica.malha_elos([o-1.2*raio*z o],3.2*raio,32);
+h=patch(a,'Vertices',V,'Faces',F,'FaceColor',[.30 .33 .38],'EdgeColor','none',...
+    'FaceLighting','flat','AmbientStrength',.6,'HandleVisibility','off','Tag','PedestalBase');
+end
+
+function sigla=siglaPulsoZ(tipo)
+% Nome curto usado nos rotulos do contato com pulso axial Z.
+sigla='PPP';if strcmp(char(tipo),'SCARA RRP'),sigla='SCARA';end
+end
+
 function valores=v(s,validar)
 if nargin<2,validar=true;end
 % Nao aceita leitura parcial: sscanf parava silenciosamente no primeiro texto.
@@ -2464,7 +2573,7 @@ linhas={'TAREFA SOBRE SUPERFICIE';...
     'MODELO CINEMATICO';modelo.transformacoes;modelo.posicao;modelo.jacobiano;modelo.aviso};
 if strcmp(cfg.orientacaoFerramenta,'contato_indexado')
     [~,beta]=Trajetorias.montagemTCP(cfg.caminho);
-    linhas{end+1}=sprintf('Contato PPP: R_TCP=Rz(q4)*Rx(%.0f graus). A montagem fica fixa durante toda a curva UV.',rad2deg(beta));
+    linhas{end+1}=sprintf('Contato %s: R_TCP=Rz(.)*Rx(%.0f graus), com um unico giro de pulso q4 em Z. A montagem fica fixa durante toda a curva UV.',siglaPulsoZ(cfg.tipo),rad2deg(beta));
 end
 end
 
@@ -2533,7 +2642,7 @@ if isempty(h.Faces),h.Faces=F;end
 end
 
 function desenharElo(h3,h2,P,raio)
-[V,F]=PaineisRobotica.malha_elos(P,raio);
+[V,F]=PaineisRobotica.malha_elos(P,raio,16);
 % A topologia so muda quando uma junta prismatica passa pelo zero.
 if size(F,1)~=size(h3.Faces,1)
     set(h3,'Faces',zeros(0,3),'Vertices',V);h3.Faces=F;

@@ -121,6 +121,26 @@ for j=1:numel(nomes)
     end
     fprintf('[OK] PPP 4 GL %s: %d poses; cursos [m m m rad]=%s.\n',c.caminho,numel(o.t),mat2str(cursos.',4));
 end
+% SCARA 4 GL: R_base=Rz(q1+q2) e pulso Rz(q4), o mesmo conjunto de
+% orientacoes do PPP. Mesmas montagens fixas e mesmos seis exemplos.
+s=configuracaoTestePulso('SCARA RRP');ref=referencias_bancada(s.tipo);
+s.l=ref.l;s.qInicial=ref.qInicial;s.qmin=ref.qmin;s.qmax=ref.qmax;
+s.lPulso=ref.lPulso;s.lEfetuador=ref.lEfetuador;
+s.orientacaoFerramenta='contato_indexado';s.piF=[.23;.12;0];s.pfF=[.13;.02;0];
+for j=1:numel(nomes)
+    s.caminho=nomes{j};s.superficie=struct;
+    if isfield(exemplos,s.caminho),s.superficie=exemplos.(s.caminho);end
+    o=planejar_manipuladores_6gl(s);
+    assert(numel(o.t)==101 && isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6 && ...
+        max(o.erro_orientacao_rad)<1e-6,'Falhou o contato SCARA 4 GL em %s.',s.caminho);
+    for k=1:numel(o.t)
+        [~,dp,~,n]=caminho_plano(s.caminho,s.piF,s.pfF,s.cF,o.s(k),[],s.superficie);
+        assert(norm(o.R_TCP(:,1,k)+o.R0F*n)<1e-6 && norm(o.R_TCP(:,3,k)-o.R0F*dp/norm(dp))<1e-6);
+    end
+    assert(max(max(abs(diff(o.q,1,2))))<.1,'SCARA 4 GL saltou de ramo em %s.',s.caminho);
+    cursos=max(o.q,[],2)-min(o.q,[],2);
+    fprintf('[OK] SCARA 4 GL %s: %d poses; cursos [rad rad m rad]=%s.\n',s.caminho,numel(o.t),mat2str(cursos.',4));
+end
 % A montagem e rigida tambem em um pedido incompativel.
 c.caminho='reta';c.pfF=c.piF+[0;-.10;0];o=planejar_manipuladores_6gl(c);
 assert(numel(o.indices_invalidos)==101,'A montagem indexada girou sozinha para aceitar outra tangente.');
@@ -532,6 +552,19 @@ for tipo={'Cartesiano PPP','SCARA RRP'}
     r=planejar_manipuladores_6gl(c);assert(~isempty(r.indices_invalidos),...
         'Pulso axial aceitou uma inclinacao inatingivel da normal.');
 end
+% Triade desenhada sobre o percurso: [t, n x t, n] ortonormal e direta,
+% com t tangente ao arco e n a normal recebida.
+u=linspace(0,pi,61);P=[.3+.1*cos(u);.1*sin(u);.1*ones(1,61)];
+g=PaineisRobotica.referencial_percurso(P,[0;0;2],7);
+assert(numel(g.indices)==7 && g.indices(1)==1 && g.indices(end)==61);
+for k=1:numel(g.indices)
+    R=[g.t(:,k) g.b(:,k) g.n(:,k)];
+    assert(norm(R.'*R-eye(3))<1e-12 && abs(det(R)-1)<1e-12);
+end
+interno=g.indices(2:end-1);
+assert(all(abs(sum(g.t(:,2:end-1).*[-sin(u(interno));cos(u(interno));0*interno]))>1-1e-3));
+g=PaineisRobotica.referencial_percurso(zeros(3,5),[0;0;1]);
+assert(isempty(g.indices),'Percurso parado nao pode gerar tangente.');
 fprintf('[OK] Superficies: cinco geometrias, derivadas, normais, malhas, rejeicoes e PPP 3/4 GL.\n');
 end
 
@@ -2364,9 +2397,18 @@ tcp=findall(app,'Tag','TcpAnimado');assert(isscalar(tcp),'Simular nao criou o TC
 pausa=findall(app,'Tag','PausarCadeia');inicioAnim=findall(app,'Tag','ReiniciarCadeia');
 conferirReproducao(pausa,inicioAnim,@()tcp.UserData);
 suporte=findall(app,'Tag','PlanoTarefa3D');assert(isscalar(suporte));
+percurso=findall(app,'Tag','ReferencialPercurso');silhuetas=findall(app,'Tag','PosesExtremas');
+assert(isscalar(percurso) && isscalar(silhuetas) && isscalar(findall(app,'Tag','PedestalBase')),...
+    'A cena deve mostrar a triade do percurso, as poses extremas e a base.');
+assert(size(percurso.XData,2)>=2,'A triade do percurso precisa de mais de um ponto.');
 cb=plano.ValueChangedFcn;
 for mostrar=[false true]
     plano.Value=mostrar;cb(plano,[]);assert(strcmp(suporte.Visible,'on')==mostrar);
+    assert(strcmp(percurso.Visible,'on')==mostrar,'Triade do percurso nao segue o seletor do suporte.');
+end
+poses=findall(app,'Tag','MostrarPosesExtremas');cb=poses.ValueChangedFcn;
+for mostrar=[false true]
+    poses.Value=mostrar;cb(poses,[]);assert(strcmp(silhuetas.Visible,'on')==mostrar);
 end
 menu=findall(app,'Tag','AbaResultadoCadeia');cb=menu.ValueChangedFcn;
 for i=2:numel(menu.Items)

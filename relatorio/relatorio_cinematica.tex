@@ -70,7 +70,7 @@ Este trabalho apresenta a cinemática dos manipuladores cartesiano, cilíndrico,
 
 Foi adotado o procedimento utilizado em aula para o antropomórfico. Primeiro são definidos os referenciais de cada elo e as transformações entre eles. Em seguida, obtém-se a posição da ponta em função das juntas. Para executar uma trajetória, a ordem de cálculo começa pelo caminho desejado. A inversa determina as juntas de cada amostra e a direta reconstrói a pose que essas juntas produzem. Nos braços de três graus de liberdade, a tarefa pede a posição do TCP. A orientação obtida decorre das juntas. Nos ensaios de contato com pulso e na Stewart, verifica-se também se os eixos da ferramenta acompanham a normal e a tangente pedidas.
 
-A primeira entrega trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro e separa o que segue a teoria do que foi escolha do projeto. A Seção~\ref{sec:din} apresenta a formulação que liga esta etapa à dinâmica e identifica os resultados de simulação que o plano V2 reserva para a entrega final. A Seção~\ref{sec:v2} confere cada item do plano V2.
+A primeira entrega trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro e separa o que segue a teoria do que foi escolha do projeto. A Seção~\ref{sec:din} apresenta a formulação que liga esta etapa à dinâmica e identifica os resultados de simulação que o professor pediu para a entrega final. A Seção~\ref{sec:v2} confere cada item pedido pelo professor.
 
 \section{Desenvolvimento}
 \subsection{Referenciais e montagem das transformações}
@@ -271,7 +271,7 @@ Esta seção separa, para cada manipulador, o que foi feito, o que coincide com 
 
 O livro chama de $n$, $o$ e $a$ os eixos da mão (Seç.~2.3). O eixo $a$, de abordagem, é aquele ao longo do qual a ferramenta chega à peça. O eixo $o$ é a orientação e $n=o\times a$. Na ferramenta dos braços, $x_T=-n_{\mathrm{sup}}$ é a abordagem, $z_T=t$ é a orientação e $y_T=z_T\times x_T$ é o eixo $n$ do livro. Trata-se apenas de uma troca cíclica de nomes, $[x_T\ y_T\ z_T]=[a\ n\ o]$, que mantém $\det R_T=+1$. A tangente $t$ vem da derivada do caminho, como nos movimentos diferenciais do Cap.~3.
 
-\textbf{Escolha do projeto.} Modelar a ferramenta comprida ao longo de $x$, e não de $z$ como no livro. Na Stewart, $z_T$ coincide com a normal da superfície e a abordagem ocorre ao longo de $-z_T$. Construir o referencial a partir da tangente e da normal atende ao item de prioridade do plano V2, p.~3.
+\textbf{Escolha do projeto.} Modelar a ferramenta comprida ao longo de $x$, e não de $z$ como no livro. Na Stewart, $z_T$ coincide com a normal da superfície e a abordagem ocorre ao longo de $-z_T$. Construir o referencial a partir da tangente e da normal atende ao item que o professor indicou como prioridade.
 
 \subsection{Trajetórias e Jacobiano}
 \textbf{Segue o livro.} A distinção entre percurso (geometria) e trajetória (tempo) é a do Cap.~5, Seç.~5.2. Os perfis cúbico, de quinta ordem, de sétima ordem e LSPB são os polinômios da Seç.~5.4. Para seguir um caminho cartesiano, a Seç.~5.6 divide o percurso em pequenos trechos e aplica a inversa em cada ponto intermediário. O programa faz exatamente isso em cada amostra. O Jacobiano de posição é obtido derivando a cinemática, como na Seç.~3.10.
@@ -279,9 +279,9 @@ O livro chama de $n$, $o$ e $a$ os eixos da mão (Seç.~2.3). O eixo $a$, de abo
 \textbf{Escolha do projeto.} Aplicar um único perfil temporal ao parâmetro $s$ do caminho, em vez de um perfil por junta. O número de amostras e o refinamento quando há salto entre amostras. A forma geométrica das colunas do Jacobiano, $u_i\times(p-o_i)$ para junta rotativa e $u_i$ para prismática, dá o mesmo resultado que derivar as equações, mas evita derivar expressões longas. O amortecimento perto de singularidades e os limiares de alerta também são escolhas numéricas.
 
 \subsection{Plataforma de Stewart}
-\textbf{Segue o livro.} Os Capítulos 1 a 5 citam os manipuladores paralelos (Cap.~2, Seç.~2.2, Figura~2.3), mas não desenvolvem sua cinemática. Da teoria dos capítulos vêm as ferramentas usadas no modelo: transformação homogênea do prato, rotação $R_z(\psi)R_y(\theta)R_x(\phi)$ igual à da Eq.~(2.37) e derivação dos comprimentos para obter o Jacobiano das pernas, como no Cap.~3. A dinâmica com multiplicadores de Lagrange segue o Cap.~4 e o plano V2 (Seção~\ref{sec:din}).
+\textbf{Segue o livro.} Os Capítulos 1 a 5 citam os manipuladores paralelos (Cap.~2, Seç.~2.2, Figura~2.3), mas não desenvolvem sua cinemática. Da teoria dos capítulos vêm as ferramentas usadas no modelo: transformação homogênea do prato, rotação $R_z(\psi)R_y(\theta)R_x(\phi)$ igual à da Eq.~(2.37) e derivação dos comprimentos para obter o Jacobiano das pernas, como no Cap.~3. A dinâmica com multiplicadores de Lagrange segue o Cap.~4 e o que o professor pediu (Seção~\ref{sec:din}).
 
-\textbf{Escolha do projeto.} O modelo de fechamento vetorial, as seis restrições da Eq.~\eqref{eq:fechamento} e a solução da direta por Gauss--Newton amortecido. A geometria: raios de $0{,}40$ e $0{,}32$ m, meios ângulos de $20^\circ$ e $15^\circ$, ordem $6,1,2,3,4,5$ das ancoragens, $L_{0i}=0$ e cursos de $0{,}28$ a $0{,}72$ m. Esses valores atendem à correção pedida no plano V2 para os discos e as pernas. Na pose centrada, as pernas ficam a cerca de $23^\circ$ da vertical e o número de condição do Jacobiano é $3{,}5$. Pernas totalmente verticais deixariam a rotação em torno de $z$ sem rigidez, por isso se manteve uma inclinação. O TCP com $z_T$ na normal e o caminho padrão reduzido, que limita a inclinação da pior perna a cerca de $32^\circ$ ao longo da reta de exemplo, também são escolhas.
+\textbf{Escolha do projeto.} O modelo de fechamento vetorial, as seis restrições da Eq.~\eqref{eq:fechamento} e a solução da direta por Gauss--Newton amortecido. A geometria: raios de $0{,}40$ e $0{,}32$ m, meios ângulos de $20^\circ$ e $15^\circ$, ordem $6,1,2,3,4,5$ das ancoragens, $L_{0i}=0$ e cursos de $0{,}28$ a $0{,}72$ m. Esses valores atendem à correção que o professor pediu para os discos e as pernas. Na pose centrada, as pernas ficam a cerca de $23^\circ$ da vertical e o número de condição do Jacobiano é $3{,}5$. Pernas totalmente verticais deixariam a rotação em torno de $z$ sem rigidez, por isso se manteve uma inclinação. O TCP com $z_T$ na normal e o caminho padrão reduzido, que limita a inclinação da pior perna a cerca de $32^\circ$ ao longo da reta de exemplo, também são escolhas.
 
 \subsection{Escolhas apenas de visualização}
 Algumas decisões mudam só o desenho e não entram em nenhum cálculo: o pórtico do cartesiano, a haste do SCARA, os tocos dos braços cilíndrico e esférico, o prato semitransparente da Stewart, as setas de sentido do percurso e o deslocamento de 3 mm das linhas do caminho ao longo da normal, para que não fiquem escondidas dentro da superfície. As superfícies de exemplo da interface têm raios de 10, 8 e 6 cm nos braços e de 15, 12 e 9 cm na Stewart, para que o percurso fique visível. Os ensaios da Seção~\ref{sec:ensaios} usam os semieixos de 5, 4 e 3 cm indicados ali.
@@ -315,7 +315,7 @@ Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, 
 \section{Ensaios e resultados cinemáticos}
 \label{sec:ensaios}
 \subsection{Plano inclinado, elipsoide e superfície livre}
-Os ensaios do plano V2 foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas.
+Os ensaios pedidos pelo professor foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas.
 
 Para o RRR foram usados $h=0{,}30$ m, $a=0{,}45$ m, $b=0{,}35$ m e distância de $0{,}14$ m entre o centro do pulso e o TCP. Na Stewart foram usados os raios descritos anteriormente, $L_{0i}=0$, comprimentos entre $0{,}28$ e $0{,}72$ m e TCP no centro do prato. O referencial da tarefa foi inclinado de $0{,}12$ rad em torno de $y$. Sua origem na base foi $(0{,}38,0,0{,}29)$ m no RRR e $(0,0,0{,}416)$ m na Stewart. As três tarefas foram avaliadas em 41 poses por robô.
 
@@ -353,9 +353,9 @@ No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. No SCARA ela é
 
 Cada mecanismo percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_T=-n$ e $z_T=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. No SCARA, a mesma hélice exigiu $(0{,}6268\ {\mathrm{rad}},0{,}1992\ {\mathrm{rad}},0{,}0910\ {\mathrm{m}},0{,}5740\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas de cada mecanismo participam do movimento. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
 
-\section{Relação com a etapa de dinâmica do plano V2}
+\section{Relação com a etapa de dinâmica}
 \label{sec:din}
-O simulador desta entrega calcula posições, orientações e suas derivadas. A formulação de dinâmica e controle apresentada a seguir pertence à próxima etapa do V2. A versão de código utilizada nos ensaios encerra o cálculo na reconstrução cinemática da trajetória. Para comparar a referência com a resposta de um sistema acionado, o V2 prevê a modelagem de forças, o controlador e a integração das equações do movimento. As expressões desta seção apresentam a base para essa etapa, conforme o Capítulo 4.
+O simulador desta entrega calcula posições, orientações e suas derivadas. A formulação de dinâmica e controle apresentada a seguir pertence à próxima etapa do trabalho. A versão de código utilizada nos ensaios encerra o cálculo na reconstrução cinemática da trajetória. Para comparar a referência com a resposta de um sistema acionado, o professor pediu a modelagem de forças, o controlador e a integração das equações do movimento. As expressões desta seção apresentam a base para essa etapa, conforme o Capítulo 4.
 
 \subsection{Euler--Lagrange para o antropomórfico}
 Para cada elo $i$, seja $T_i={}^0T_i(q)$ e seja $\bar r=(r_x,r_y,r_z,1)\transp$ um ponto material em coordenadas homogêneas locais. Sua velocidade linear é dada pelas três primeiras componentes de $\sum_j U_{ij}\bar r\dot q_j$, com $U_{ij}=\partial T_i/\partial q_j$. Diferencia-se o fator correspondente à junta $j$ no produto de transformações. Uma junta posterior ao elo dá $U_{ij}=0$.
@@ -388,23 +388,23 @@ Com $A=\partial\Phi/\partial y$, o fechamento em velocidade e aceleração forne
 Aqui $Q$ contém as forças aplicadas, $h_y$ reúne termos de velocidade e gravidade, e os seis multiplicadores $\lambda_i$ representam as reações associadas ao fechamento. As forças dos atuadores entram nas coordenadas prismáticas. Para obter a resposta temporal, devem ser especificadas as inércias do prato e das partes móveis e condições iniciais que satisfaçam tanto $\Phi=0$ como $A\dot y=0$.
 
 \subsection{Controle e resultados previstos para a entrega final}
-O V2 pede que o antropomórfico execute no Simulink o planejamento, a cinemática inversa, o controlador, a dinâmica por Euler--Lagrange e o integrador, com visualização por modelo CAD. Para a Stewart, a integração pode ser feita no MATLAB. Um exemplo de dimensionamento, sob compensação ideal da dinâmica, usa $e=q_d-q$, $v_c=\ddot q_d+K_d\dot e+K_p e$ e torque $\tau=Mv_c+C\dot q+G$. Para um eixo desacoplado com resposta de segunda ordem, $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Uma estimativa usual para o critério de acomodação $\epsilon$ e o tempo $t_s$ é $\zeta\omega_n\approx-\ln(\epsilon)/t_s$. O critério escolhido, de $2\%$ ou $5\%$, deve ser conferido na curva integrada.
+O professor pediu que o antropomórfico execute no Simulink o planejamento, a cinemática inversa, o controlador, a dinâmica por Euler--Lagrange e o integrador, com visualização por modelo CAD. Para a Stewart, a integração pode ser feita no MATLAB. Um exemplo de dimensionamento, sob compensação ideal da dinâmica, usa $e=q_d-q$, $v_c=\ddot q_d+K_d\dot e+K_p e$ e torque $\tau=Mv_c+C\dot q+G$. Para um eixo desacoplado com resposta de segunda ordem, $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Uma estimativa usual para o critério de acomodação $\epsilon$ e o tempo $t_s$ é $\zeta\omega_n\approx-\ln(\epsilon)/t_s$. O critério escolhido, de $2\%$ ou $5\%$, deve ser conferido na curva integrada.
 
 Para concluir a etapa final ainda são necessários os parâmetros do modelo físico, a rotina de ganhos, os registros do integrador e os gráficos por junta de $q,\dot q,\ddot q$ desejados e obtidos, do erro $e_j(t)$ e dos torques de controle. A comparação entre o torque do Simulink e a soma das parcelas inercial, quadrática e gravitacional deve usar os mesmos parâmetros e instantes. O erro de fechamento cinemático da Tabela~\ref{tab:ensaios} mede outra grandeza e, por isso, é apresentado separadamente.
 
 %=========================================================================
-\section{Atendimento ao plano V2}
+\section{Atendimento ao que o professor pediu}
 \label{sec:v2}
-A Tabela~\ref{tab:v2} confere cada exigência do plano V2. A coluna \emph{Situação} indica se o item foi atendido nesta entrega de cinemática ou se pertence à etapa de dinâmica e controle.
+A Tabela~\ref{tab:v2} confere cada exigência feita pelo professor. A coluna \emph{Situação} indica se o item foi atendido nesta entrega de cinemática ou se pertence à etapa de dinâmica e controle.
 
 {\small
 \begin{longtable}{L{5.1cm}L{3.1cm}L{6.3cm}}
-\caption{Itens do plano V2 e onde são atendidos.}\label{tab:v2}\\
+\caption{Itens pedidos pelo professor e onde são atendidos.}\label{tab:v2}\\
 \toprule
-Item do plano V2 & Situação & Onde\\\midrule
+Item pedido & Situação & Onde\\\midrule
 \endfirsthead
 \toprule
-Item do plano V2 & Situação & Onde\\\midrule
+Item pedido & Situação & Onde\\\midrule
 \endhead
 \bottomrule
 \endfoot
@@ -430,7 +430,7 @@ O ponto de entrada é \arq{app_robotica_cinematica.m}. A central abre os braços
 \item[Percurso e ferramenta.] \arq{caminho_plano.m} e \arq{caminho_superficie.m} fornecem o ponto e as derivadas geométricas. \arq{referencial_ferramenta.m} constrói a tríade do TCP dos braços.
 \item[Espaço de trabalho e Stewart.] \arq{GeometriaWorkspace.m} e \arq{visualizar_workspace.m} tratam da geometria e de sua exibição. \arq{funcoes_stewart.m} reúne ancoragens, comprimentos, solução da pose e Jacobiano das pernas.
 \item[Dimensões de bancada.] \arq{referencias_bancada.m} guarda as dimensões e os cursos didáticos de cada braço.
-\item[Verificação.] \arq{verificar_simulador_robotica.m} reúne os ensaios. O modo \arq{'ensaios'} reproduz os três percursos do V2 nos dois mecanismos. A verificação numérica também inclui os percursos de contato do cartesiano e do SCARA.
+\item[Verificação.] \arq{verificar_simulador_robotica.m} reúne os ensaios. O modo \arq{'ensaios'} reproduz os três percursos pedidos nos dois mecanismos. A verificação numérica também inclui os percursos de contato do cartesiano e do SCARA.
 \end{description}
 
 \section{Conclusão}
@@ -438,14 +438,14 @@ Nos cinco braços, partir dos referenciais de cada junta permitiu obter a posiç
 
 A comparação com os capítulos mostrou que as equações de posição, a representação D--H, a solução do pulso por $\atdois$, o Jacobiano por derivação e o planejamento por pontos do caminho coincidem com o livro. As diferenças estão nas convenções de ângulo, na ordem dos eixos do pulso, na geometria das ancoragens da Stewart e nos métodos numéricos, que foram declaradas como escolhas do projeto.
 
-Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $8\times10^{-9}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle prevista no plano V2.
+Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $8\times10^{-9}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
 \noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.
 
 \medskip\noindent ANOTAÇÕES DE AULA. \textit{Transformações entre referenciais, exemplo do braço antropomórfico e referencial da trajetória}. Registros de quadro da disciplina de Robótica.
 
-\medskip\noindent \textit{Plano de atualização do projeto de robótica}. Checklist técnico e roteiro de entrega, versão 2, p.~1--4. Material da disciplina.
+\medskip\noindent ORIENTAÇÕES DO PROFESSOR. \textit{Requisitos do projeto de robótica}: escopo por manipulador, superfícies de teste e itens do relatório. Disciplina de Robótica.
 
 \medskip\noindent BRUM, Ester Ribeiro. \textit{Simulador de cinemática dos manipuladores e da plataforma de Stewart}. Código-fonte MATLAB e guia de apresentação. Repositório Cinematica, versão principal após as correções de visualização e da geometria da Stewart.
 \end{document}

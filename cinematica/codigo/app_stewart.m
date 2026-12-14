@@ -772,9 +772,9 @@ end
             d=dados.d;R=rotZYX(dados.Xdir(4,k),dados.Xdir(5,k),dados.Xdir(6,k));
             geo=funcoes_stewart('cena',dados.Xdir(:,k),d);
             A=geo.A;movel=geo.disco;centro=geo.centro;tcp=geo.tcp;
-            atualizarTriade(cena.real,tcp,d.RW0*R,.12);
+            atualizarTriade(cena.real,tcp,d.RW0*R,.07);
             Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
-            atualizarTriade(cena.pedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.15);
+            atualizarTriade(cena.pedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
             set(cena.movel,'Vertices',verticesDisco(movel,d.RW0*R(:,3),.055*d.rp));
             set(cena.corpo,'Vertices',verticesTubos(geo.B,geo.transicao,.055*d.rp));
             set(cena.haste,'Vertices',verticesTubos(geo.transicao,A,.03*d.rp));
@@ -872,9 +872,9 @@ end
         tcpReal=centroMovelW+d.RW0*R*d.e;
         hTcp=plot3(ax,tcpReal(1),tcpReal(2),tcpReal(3),'ro','MarkerFaceColor','r','DisplayName','TCP');
         hReal=criarTriade(ax,'-');hPedida=criarTriade(ax,'--');
-        atualizarTriade(hReal,tcpReal,d.RW0*R,.12);
+        atualizarTriade(hReal,tcpReal,d.RW0*R,.07);
         Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
-        atualizarTriade(hPedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.15);
+        atualizarTriade(hPedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
         % Offset fisico entre centro movel e ponto terminal, se houver.
         hOffset=plot3(ax,[centroMovelW(1) tcpReal(1)],[centroMovelW(2) tcpReal(2)], ...
             [centroMovelW(3) tcpReal(3)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
@@ -1427,7 +1427,7 @@ if nargin<2,estilo='-';end
 h=gobjects(3,1);cores=eye(3);
 for j=1:3
     h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),'LineStyle',estilo,...
-        'LineWidth',2.4,'AutoScale','off','HandleVisibility','off');
+        'LineWidth',1.6,'AutoScale','off','HandleVisibility','off');
 end
 end
 function atualizarTriade(h,o,R,tamanho)

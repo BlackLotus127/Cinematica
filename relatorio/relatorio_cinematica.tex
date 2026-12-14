@@ -17,14 +17,6 @@
 \newcommand{\arq}[1]{\nolinkurl{#1}}
 \setlength{\emergencystretch}{3em}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-% Figura exportada do MATLAB. Enquanto o arquivo nao existir, aparece um
-% quadro com o nome esperado, para o documento compilar sem a imagem.
-\newcommand{\figuraprograma}[3]{%
-\begin{figure}[htbp]\centering
-\IfFileExists{#1}{\includegraphics[width=0.85\textwidth]{#1}}{%
-\fbox{\parbox[c][4cm][c]{0.8\textwidth}{\centering\small Inserir imagem: \arq{#1}}}}
-\caption{#2}\label{#3}
-\end{figure}}
 \begin{document}
 
 %=========================
@@ -338,15 +330,6 @@ Superfície livre & $1{,}57\times10^{-16}$ & $2{,}22\times10^{-16}$ & $2{,}10\ti
 
 A direta do RRR recompõe um produto de transformações depois da inversa analítica. Os desvios obtidos ficaram próximos do arredondamento numérico. A direta da Stewart termina quando o processo iterativo satisfaz sua tolerância, o que ajuda a explicar a diferença entre as duas ordens de erro. Nas três tarefas, os seis atuadores permaneceram nos cursos testados e a solução da pose convergiu em todas as amostras. Esses valores caracterizam o modelo ideal nos trechos escolhidos. A precisão de um mecanismo físico envolveria também folgas, calibração e sensores.
 
-% Figuras do programa: exporte do MATLAB (botao de exportar do grafico ou
-% exportgraphics) e salve com estes nomes na pasta Figuras. Enquanto a
-% imagem nao existir, aparece um quadro com o nome esperado.
-As Figuras~\ref{fig:ws}, \ref{fig:rrrelip} e \ref{fig:stelip} mostram, na interface, o espaço de trabalho calculado antes da tarefa e os percursos pedido e realizado sobre o elipsoide.
-
-\figuraprograma{Figuras/workspace_rrr.png}{Espaço de trabalho do antropomórfico, calculado pela geometria e pelos cursos antes da definição da trajetória.}{fig:ws}
-\figuraprograma{Figuras/esferico_elipsoide.png}{Braço com pulso sobre o elipsoide: percurso pedido (amarelo), realizado (magenta) e eixos da ferramenta no TCP.}{fig:rrrelip}
-\figuraprograma{Figuras/stewart_elipsoide.png}{Plataforma de Stewart sobre o elipsoide, com o prato semitransparente e a legenda dos eixos da ferramenta.}{fig:stelip}
-
 \subsection{Contato no cartesiano e no SCARA de quatro graus de liberdade}
 \label{sec:axial}
 No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. No SCARA ela é $R_z(q_1+q_2+q_4)R_x(\beta)$. O ângulo $\beta$ descreve uma montagem fixa da ferramenta, escolhida antes de iniciar o ensaio. Com a montagem indexada dos exemplos, o plano e a hélice usam $\beta=45^\circ$. Os percursos da esfera, calota, elipsoide e toroide usam $\beta=90^\circ$. O modelo continua com quatro juntas. A montagem limita o conjunto de tangentes e normais que podem ser acompanhadas em cada execução.
@@ -409,7 +392,7 @@ Item pedido & Situação & Onde\\\midrule
 \bottomrule
 \endfoot
 Cinemática direta e inversa dos manipuladores simples & Atendido & Seções 2.2 a 2.7 e \ref{sec:livro}\\
-Espaço de trabalho calculado antes da trajetória, com fronteira limpa e legenda das margens & Atendido no programa & Seção~\ref{sec:contato} e Figura~\ref{fig:ws}\\
+Espaço de trabalho calculado antes da trajetória, com fronteira limpa e legenda das margens & Atendido no programa & Seção~\ref{sec:contato}\\
 Referencial da ferramenta pela tangente, pela normal e pelo produto vetorial, sem atacar a superfície de lado & Atendido & Seção~\ref{sec:contato}; verificado na Tabela~\ref{tab:ensaios} e na Seção~\ref{sec:axial}\\
 Trajetórias em plano inclinado, elipsoide e superfície qualquer para o antropomórfico e a Stewart & Atendido na cinemática & Seção~\ref{sec:ensaios} e Tabela~\ref{tab:ensaios}\\
 Stewart: posição dos discos e alinhamento das pernas & Atendido & Seções~\ref{sec:stewart} e \ref{sec:livro}\\

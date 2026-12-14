@@ -12,7 +12,7 @@ switch modo
         conferirEnsaiosV2();return
     case 'geometria'
         conferirGeometriaDesenho();conferirCascasArquiteturas();conferirPlanoRecortado();
-        [B,P]=geometriaPadrao(.40,.24,pi/9,pi/18);
+        [B,P]=geometriaPadrao(.40,.32,pi/9,pi/12);
         par=struct('B',B,'P',P,'L0',zeros(6,1));
         conferirCenaRigida(par);conferirTarefaSuperficie(par);
         fprintf('[OK] Elos, interseccoes 3D, cortes do workspace e orientacao da ferramenta.\n');
@@ -607,7 +607,7 @@ c=configuracaoTestePulso('Antropomorfico RRR');c.intervalos=40;
 c.orientacaoFerramenta='superficie';c.plano.origem=[.38;0;.29];
 ang=.12;c.plano.normal=[sin(ang);0;cos(ang)];c.plano.x=[cos(ang);0;-sin(ang)];
 c.piF=[0;0;0];c.pfF=[.035;0;0];c.cF=[0;0;0];c.pontosF=[];
-[B,P]=geometriaPadrao(.40,.24,pi/9,pi/18);par=struct('B',B,'P',P,'L0',zeros(6,1));
+[B,P]=geometriaPadrao(.40,.32,pi/9,pi/12);par=struct('B',B,'P',P,'L0',zeros(6,1));
 d=par;d.OF=[0;0;.416];d.R0F=[c.plano.x [0;1;0] c.plano.normal];
 d.PiF=c.piF;d.PfF=c.pfF;d.CF=c.cF;d.pontosF=[];d.orientacaoFerramenta='superficie';
 for caminho={'reta','superficie_elipsoide','superficie_livre'}
@@ -1972,7 +1972,7 @@ function verificar_stewart(incluirTesteGrafico)
 % true acrescenta regressao grafica com uma unica janela oculta.
 if nargin<1,incluirTesteGrafico=false;end
 validateattributes(incluirTesteGrafico,{'logical'},{'scalar'});
-[B,P]=geometriaPadrao(.40,.24,deg2rad(20),deg2rad(10));
+[B,P]=geometriaPadrao(.40,.32,deg2rad(20),deg2rad(15));
 par=struct('B',B,'P',P,'L0',zeros(6,1));
 X=[-.08;-.064;.416;0;0;0];
 q=funcoes_stewart('inversa',X,par);
@@ -2046,8 +2046,8 @@ delta=atan2(sin(atan2(P(2,:),P(1,:))-atan2(B(2,:),B(1,:))),...
     cos(atan2(P(2,:),P(1,:))-atan2(B(2,:),B(1,:))));
 assert(all(delta(1:2:6)<0) && all(delta(2:2:6)>0),...
     'As pernas devem alternar o sentido azimutal na geometria padrao.');
-assert(max(abs(abs(delta)-pi/6))<1e-12,...
-    'Com ab=20 e ap=10 graus, desvios devem ser +/-30 graus.');
+assert(max(abs(abs(delta)-(pi/3-ab-ap)))<1e-12,...
+    'Cada perna deve girar 60-ab-ap graus em azimute (25 graus no padrao).');
 end
 
 function conferirRecuperacaoIndependente(par)
@@ -2222,7 +2222,7 @@ fprintf('[OK] Stewart: dominio do workspace independente da trajetoria.\n');
 end
 
 function conferirCenaRigida(par)
-d=par;d.rp=.24;d.qmin=.28*ones(6,1);d.e=[.01;-.005;.02];
+d=par;d.rp=norm(par.P(:,1));d.qmin=.28*ones(6,1);d.e=[.01;-.005;.02];
 d.RW0=funcoes_stewart('rotacao',.1,-.2,.3);d.OW0=[.2;-.1;.05];
 for u=linspace(0,1,31)
     X=[-.08+.10*u;-.064+.05*u;.416;.08*u;-.06*u;.10*u];

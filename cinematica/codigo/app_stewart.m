@@ -201,9 +201,9 @@ end
         g=uigridlayout(p,[10 2]); g.RowHeight=repmat({24},1,10); g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
         campo('Tipo','Stewart 6-UPS (6P)',false);
         campo('Raio da base [m]','0.40',true,'rb');
-        campo('Raio móvel [m]','0.24',true,'rp');
+        campo('Raio móvel [m]','0.32',true,'rp');
         campo('Par base [graus]','20',true,'ab');
-        campo('Par móvel [graus]','10',true,'ap');
+        campo('Par móvel [graus]','15',true,'ap');
         campo('Offset L0 [m]','[0 0 0 0 0 0]',true,'l0');
         campo('Excentricidade TCP [m]','[0 0 0]',true,'ecc');
         campo('Massa base [kg]','8',true,'mBase');
@@ -281,7 +281,7 @@ end
 
     function valoresPadrao(varargin)
         ui.orientacao.Value='superficie';
-        ui.rb.Value='0.40'; ui.rp.Value='0.24'; ui.ab.Value='20'; ui.ap.Value='10'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
+        ui.rb.Value='0.40'; ui.rp.Value='0.32'; ui.ab.Value='20'; ui.ap.Value='15'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
         ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
         ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
         ui.qmin.Value='[0.28 0.28 0.28 0.28 0.28 0.28]'; ui.qmax.Value='[0.72 0.72 0.72 0.72 0.72 0.72]';
@@ -831,6 +831,9 @@ end
         facesDisco=facesTubos(size(base,2)-1,1);
         desenharSolido(ax,verticesDisco(base,d.RW0(:,3),.06*d.rb),facesDisco,[.40 .46 .53],'DiscoFixoStewart');
         hMovel=desenharSolido(ax,verticesDisco(movel,d.RW0*R(:,3),.055*d.rp),facesDisco,[.12 .43 .61],'DiscoMovelStewart');
+        % Prato movel semitransparente: a trajetoria e a superficie ficam
+        % sob ele (o TCP esta no centro da face superior) e sumiam.
+        set(hMovel,'FaceAlpha',.45);
         centroMovelW=geo.centro;
         hCentro=plot3(ax,centroMovelW(1),centroMovelW(2),centroMovelW(3),'.','Color',[.85 .91 .94]);
         % Um conjunto de seis cilindros por malha. A camisa vai de B ate
@@ -846,7 +849,13 @@ end
         % Com excentricidade eTCP=[0 0 0], ela coincide com o centro da
         % plataforma móvel; com eTCP diferente de zero, o deslocamento é
         % físico e vem de p_TCP=p_plataforma+R*eTCP.
-        trajVis=dados.Xtcp_W(1:3,:);
+        % So no desenho: 3 mm ao longo da normal da tarefa, para a linha nao
+        % ficar dentro da superficie nem coincidir com a face do prato.
+        trajVis=dados.Xtcp_W(1:3,:);afastamento=zeros(size(trajVis));
+        if isfield(dados,'normal_superficie_0') && size(dados.normal_superficie_0,2)==size(trajVis,2)
+            nW=d.RW0*dados.normal_superficie_0;afastamento=.003*nW./max(vecnorm(nW),1e-12);
+        end
+        trajVis=trajVis+afastamento;
         hTraj=plot3(ax,trajVis(1,:),trajVis(2,:),trajVis(3,:),'--','Color',[1 .78 .05], ...
             'LineWidth',2.8,'DisplayName','Trajetória TCP desejada');
         plot3(ax,trajVis(1,1),trajVis(2,1),trajVis(3,1),'o','Color',[1 .78 .05], ...
@@ -858,6 +867,7 @@ end
             Rj=rotZYX(dados.Xdir(4,j),dados.Xdir(5,j),dados.Xdir(6,j));
             tcpDireta(:,j)=d.RW0*(dados.Xdir(1:3,j)+Rj*d.e)+d.OW0;
         end
+        tcpDireta=tcpDireta+afastamento;
         hDireta=plot3(ax,tcpDireta(1,:),tcpDireta(2,:),tcpDireta(3,:),'m-','LineWidth',1.5,'DisplayName','TCP (direta)');
         tcpReal=centroMovelW+d.RW0*R*d.e;
         hTcp=plot3(ax,tcpReal(1),tcpReal(2),tcpReal(3),'ro','MarkerFaceColor','r','DisplayName','TCP');

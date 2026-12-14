@@ -206,8 +206,10 @@ methods (Static)
     function exemplos=exemplos_superficie(centro,eixoFerramenta)
     % Trechos locais para a montagem de bancada. A normal e a tangente pedem
     % orientacoes diferentes ao longo de cada superficie; os cursos valem sempre.
-    c=struct('centro',centro(:),'raios',[.05;.04;.03],'abertura',pi/3,...
-        'uvInicial',[0;.12],'uvFinal',[0;.48],'dominio',[-.1 .1;-.1 .1],...
+    % Raios dobrados e meridiano mais longo (0,10 a 0,70 rad): com raios de
+    % 5 cm o caminho tinha cerca de 2 cm e nao aparecia na animacao.
+    c=struct('centro',centro(:),'raios',[.10;.08;.06],'abertura',pi/3,...
+        'uvInicial',[0;.10],'uvFinal',[0;.70],'dominio',[-.1 .1;-.1 .1],...
         'expressoes',{{'u','v','u^2+v^2'}});
     exemplos=struct('superficie_esfera',c,'superficie_calota',c,'superficie_elipsoide',c);
     c.uvInicial=[0;1.55];c.uvFinal=[0;1.18];exemplos.superficie_toroide=c;
@@ -219,6 +221,17 @@ methods (Static)
         c.uvInicial=[0;0];c.uvFinal=[.04;0];
     end
     exemplos.superficie_livre=c;
+    if nargin>=2 && strcmp(eixoFerramenta,'Z')
+        % Stewart: superficies 3x maiores. Com raios de 5 cm o caminho tinha
+        % so 1,8 cm e sumia sob o prato. Meridiano u=0 (sem giro em z) de
+        % 6 cm; a inclinacao maxima (0,45 rad) respeita os cursos das pernas.
+        c=struct('centro',centro(:),'raios',[.15;.12;.09],'abertura',pi/3,...
+            'uvInicial',[0;.05],'uvFinal',[0;.45],'dominio',[-.1 .1;-.1 .1],...
+            'expressoes',{{'u','v','u^2+v^2'}});
+        exemplos.superficie_esfera=c;exemplos.superficie_calota=c;exemplos.superficie_elipsoide=c;
+        c.uvInicial=[0;1.55];c.uvFinal=[0;1.18];exemplos.superficie_toroide=c;
+        c.uvInicial=[-.06;0];c.uvFinal=[.06;0];exemplos.superficie_livre=c;
+    end
     if nargin>=2 && strcmp(eixoFerramenta,'PPP')
         % No suporte vertical padrao, (x_F,y_F,z_F) corresponde a (X,-Z,Y).
         % u=0 corta as quadricas num plano horizontal. O pulso segue a normal.

@@ -233,12 +233,12 @@ end
         uilabel(g,'Text','P1 do plano em {0} [m]');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','P2 do plano em {0} [m]');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
         uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
-        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.08 -0.064 0]');
-        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.096 0.08 0]');
+        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
+        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
         uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
         ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
         uilabel(g,'Text','Euler inicial / corte [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.08 -0.06 0.10]');
+        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
         uilabel(g,'Text','Percurso no plano');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
         uilabel(g,'Text','Perfil temporal'); ui.perfil=uidropdown(g,...
@@ -247,8 +247,8 @@ end
         uilabel(g,'Text','Tempo [s]'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
         uilabel(g,'Text','Amostras'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
         uilabel(g,'Text','Velocidade animação'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
-        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.144 0]');
-        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.08 -0.064 0;0 0 0;0.096 0.08 0]');
+        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
+        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
         uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosPlano));
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
@@ -282,7 +282,7 @@ end
     function valoresPadrao(varargin)
         ui.orientacao.Value='superficie';
         ui.rb.Value='0.40'; ui.rp.Value='0.32'; ui.ab.Value='20'; ui.ap.Value='15'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
-        ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
+        ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.04 -0.032 0]';ui.pff.Value='[0.048 0.04 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.04 -0.03 0.05]';ui.ctrl.Value='[0 0.072 0]';
         ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
         ui.qmin.Value='[0.28 0.28 0.28 0.28 0.28 0.28]'; ui.qmax.Value='[0.72 0.72 0.72 0.72 0.72 0.72]';
         ui.status.Value='Escala didatica de bancada carregada (80% da geometria anterior). Confira a viabilidade ao editar TCP, orientacao ou cursos.';
@@ -871,7 +871,7 @@ end
         hDireta=plot3(ax,tcpDireta(1,:),tcpDireta(2,:),tcpDireta(3,:),'m-','LineWidth',1.5,'DisplayName','TCP (direta)');
         tcpReal=centroMovelW+d.RW0*R*d.e;
         hTcp=plot3(ax,tcpReal(1),tcpReal(2),tcpReal(3),'ro','MarkerFaceColor','r','DisplayName','TCP');
-        hReal=criarTriade(ax);hPedida=criarTriade(ax);
+        hReal=criarTriade(ax,'-');hPedida=criarTriade(ax,'--');
         atualizarTriade(hReal,tcpReal,d.RW0*R,.07);
         Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
         atualizarTriade(hPedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
@@ -879,18 +879,24 @@ end
         hOffset=plot3(ax,[centroMovelW(1) tcpReal(1)],[centroMovelW(2) tcpReal(2)], ...
             [centroMovelW(3) tcpReal(3)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
         grid(ax,'on'); axis(ax,'equal'); xlabel(ax,'x_W [m]'); ylabel(ax,'y_W [m]'); zlabel(ax,'z_W [m]'); title(ax,sprintf('Plataforma de Stewart 6-UPS na celula W — t = %.2f s',dados.t(k))); view(ax,vista);camlight(ax,'headlight');
-        if enquadrar
-            leg=legend(ax,[hTraj hDireta hTcp],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)'}, ...
-                'Location','southoutside','Orientation','horizontal');leg.FontSize=10;
-            leg.AutoUpdate='off';
-            try
-                leg.Color=[.08 .08 .08];leg.TextColor=[.94 .94 .94];leg.EdgeColor=[.65 .65 .65];
-                leg.Visible='on';
-            catch
-            end
-            if isprop(leg,'PickableParts'), leg.PickableParts='none'; end
-            if isprop(leg,'HitTest'), leg.HitTest='off'; end
+        % Legenda sempre recriada: um redesenho sem ela deixava a legenda
+        % antiga apontando para objetos apagados, e ela sumia.
+        % Linhas vazias so para a legenda explicar as cores das triades.
+        legX=plot3(ax,nan,nan,nan,'-','Color',[1 0 0],'LineWidth',1.6);
+        legY=plot3(ax,nan,nan,nan,'-','Color',[0 1 0],'LineWidth',1.6);
+        legZ=plot3(ax,nan,nan,nan,'-','Color',[0 0 1],'LineWidth',1.6);
+        legPedido=plot3(ax,nan,nan,nan,'--','Color',[.80 .80 .80],'LineWidth',1.6);
+        leg=legend(ax,[hTraj hDireta hTcp legX legY legZ legPedido],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)',...
+            'x da ferramenta','y da ferramenta','z da ferramenta (normal)','Triade pedida (tracejada)'}, ...
+            'Location','southoutside','Orientation','horizontal','NumColumns',4);leg.FontSize=9;
+        leg.AutoUpdate='off';
+        try
+            leg.Color=[.08 .08 .08];leg.TextColor=[.94 .94 .94];leg.EdgeColor=[.65 .65 .65];
+            leg.Visible='on';
+        catch
         end
+        if isprop(leg,'PickableParts'), leg.PickableParts='none'; end
+        if isprop(leg,'HitTest'), leg.HitTest='off'; end
         if enquadrar
             P=[B A base movel dados.Xtcp_W(1:3,:)]; lo=min(P,[],2)-.12; hi=max(P,[],2)+.12;
             xlim(ax,[lo(1) hi(1)]); ylim(ax,[lo(2) hi(2)]); zlim(ax,[min(0,lo(3)) hi(3)]);
@@ -1415,10 +1421,12 @@ theta=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
 if abs(cos(theta))>1e-10,e=[atan2(R(3,2),R(3,3));theta;atan2(R(2,1),R(1,1))];else,e=[0;theta;atan2(-R(1,2),R(2,2))];end
 end
 
-function h=criarTriade(ax)
+function h=criarTriade(ax,estilo)
+% Cheia: referencial real da ferramenta. Tracejada: referencial pedido.
+if nargin<2,estilo='-';end
 h=gobjects(3,1);cores=eye(3);
 for j=1:3
-    h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),...
+    h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),'LineStyle',estilo,...
         'LineWidth',1.6,'AutoScale','off','HandleVisibility','off');
 end
 end

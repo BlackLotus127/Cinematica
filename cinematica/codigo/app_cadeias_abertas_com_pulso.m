@@ -1709,17 +1709,20 @@ function iniciarAnimacao(iniciarTimer)
         planoW=out.TWF(1:3,1:3)*[malha.X(:).';malha.Y(:).';malha.Z(:).']+out.TWF(1:3,4);
         tam=size(malha.X);
         hPlano=surf(a,reshape(planoW(1,:),tam),reshape(planoW(2,:),tam),reshape(planoW(3,:),tam),...
-            'FaceColor',[.15 .55 .85],'FaceAlpha',.28,'EdgeColor',[.45 .70 .90],'EdgeAlpha',.14,...
+            'FaceColor',[.15 .55 .85],'FaceAlpha',.22,'EdgeColor',[.45 .70 .90],'EdgeAlpha',.08,...
             'FaceLighting','gouraud','AmbientStrength',.55,'DisplayName','Superficie de tarefa');
         hPlano.Tag='SuperficieTarefa3D';
     else
         [planoW,hPlano]=desenharPlano(a,out.TWF,out.pF,out.cfg.mundo.min,out.cfg.mundo.max);
     end
-    hIdeal=plot3(a,out.P_desejada_W(1,:),out.P_desejada_W(2,:),out.P_desejada_W(3,:),'--','Color',[1 .82 .08],'LineWidth',1.4,'DisplayName','Caminho desejado em {W}');
-    hReal=plot3(a,nan,nan,nan,'m','LineWidth',2.4,'DisplayName','Ponto terminal real');
+    % As linhas ficam 3 mm acima da superficie (so no desenho) para nao
+    % sumirem dentro da malha semitransparente; os calculos nao mudam.
+    PdVisual=afastarDaSuperficie(out,out.P_desejada_W);
+    hIdeal=plot3(a,PdVisual(1,:),PdVisual(2,:),PdVisual(3,:),'--','Color',[1 .82 .08],'LineWidth',2.0,'DisplayName','Caminho desejado em {W}');
+    hReal=plot3(a,nan,nan,nan,'m','LineWidth',2.6,'DisplayName','Ponto terminal real');
     % Inicio e fim do percurso pedido: o sentido do movimento fica legivel
     % mesmo com a animacao pausada ou depois de terminada.
-    hExtremos=desenharExtremosPercurso(a,out.P_desejada_W);
+    hExtremos=desenharExtremosPercurso(a,PdVisual);
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
     hGuias=eloSolido(a,[.60 .67 .74],'Guias prismaticas');
@@ -1847,7 +1850,7 @@ function iniciarAnimacao(iniciarTimer)
     estado.hMancais=hMancais;estado.hBlocos=hBlocos;
     estado.curso=curso;estado.raioElo=raioElo;
     estado.hExtremos=[hExtremos(:);hExtremos2(:)];estado.hPercurso=hPercurso;estado.hPoses=hPoses;estado.hPedestal=hPedestal;
-    estado.tr=out.P_TCP_W;estado.tr(:,out.indices_invalidos)=nan;
+    estado.tr=afastarDaSuperficie(out,out.P_TCP_W);estado.tr(:,out.indices_invalidos)=nan;
     estado.ultimoTexto=-inf;
     mudarReferenciais([],[]);
     atualizarQuadro(1,token);
@@ -2444,9 +2447,11 @@ end
 function h=desenharExtremosPercurso(a,P)
 % Marca o inicio (Pi, verde) e o fim (Pf, vermelho) do percurso pedido.
 % P tem 3 linhas na vista 3D ou 2 linhas (x_W e z_W) na projecao 2D.
+% Pi fica rotulado a esquerda e Pf a direita: em caminhos que dao uma volta
+% (toroide, esfera) os dois pontos ficam proximos e os textos se sobrepunham.
 h=gobjects(0);
 ok=find(all(isfinite(P),1));if isempty(ok),return,end
-pontos={P(:,ok(1)),P(:,ok(end))};nomes={'  Pi','  Pf'};
+pontos={P(:,ok(1)),P(:,ok(end))};nomes={'Pi  ','  Pf'};lados={'right','left'};
 cores={[.20 .90 .45],[1 .38 .38]};marcas={'o','s'};
 for i=1:2
     p=pontos{i};
@@ -2454,14 +2459,43 @@ for i=1:2
         h(end+1)=plot3(a,p(1),p(2),p(3),marcas{i},'MarkerSize',8,'LineWidth',1.6,...
             'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
         h(end+1)=text(a,p(1),p(2),p(3),nomes{i},'Color',cores{i},'FontWeight','bold',...
-            'FontSize',10,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+            'FontSize',10,'Interpreter','none','HorizontalAlignment',lados{i},'HandleVisibility','off'); %#ok<AGROW>
     else
         h(end+1)=plot(a,p(1),p(2),marcas{i},'MarkerSize',7,'LineWidth',1.5,...
             'Color',cores{i},'MarkerFaceColor',.55*cores{i},'HandleVisibility','off'); %#ok<AGROW>
         h(end+1)=text(a,p(1),p(2),nomes{i},'Color',cores{i},'FontWeight','bold',...
-            'FontSize',9,'Interpreter','none','HandleVisibility','off'); %#ok<AGROW>
+            'FontSize',9,'Interpreter','none','HorizontalAlignment',lados{i},'HandleVisibility','off'); %#ok<AGROW>
     end
 end
+% Setas amarelas a 1/3 e 2/3 do caminho indicam o sentido do movimento.
+Q=P(:,ok);L=[0 cumsum(vecnorm(diff(Q,1,2)))];
+if numel(ok)<3 || L(end)<1e-9,return,end
+for f=[1/3 2/3]
+    k=find(L>=f*L(end),1);k=min(max(k,2),numel(ok)-1);
+    d=Q(:,k+1)-Q(:,k-1);if norm(d)<1e-12,continue,end
+    d=d/norm(d)*.06*L(end);d=d/max(1,norm(d)/.03);o=Q(:,k)-d/2;
+    if size(P,1)==3
+        h(end+1)=quiver3(a,o(1),o(2),o(3),d(1),d(2),d(3),0,'Color',[1 .82 .08],...
+            'LineWidth',2,'MaxHeadSize',3,'HandleVisibility','off','Tag','SentidoPercurso'); %#ok<AGROW>
+    else
+        h(end+1)=quiver(a,o(1),o(2),d(1),d(2),0,'Color',[1 .82 .08],...
+            'LineWidth',2,'MaxHeadSize',3,'HandleVisibility','off','Tag','SentidoPercurso'); %#ok<AGROW>
+    end
+end
+end
+
+function P=afastarDaSuperficie(out,P)
+% Apenas desenho: desloca 3 mm ao longo da normal da superficie/plano para a
+% linha nao ficar escondida dentro da malha. Erros e graficos usam out.
+if isfield(out,'normal_superficie_W') && size(out.normal_superficie_W,2)==size(P,2)
+    N=out.normal_superficie_W;
+elseif isfield(out,'TWF')
+    N=repmat(out.TWF(1:3,3),1,size(P,2));
+else
+    return
+end
+N=N./max(vecnorm(N),1e-12);
+P=P+.003*N;
 end
 
 function h=desenharReferencialPercurso(a,out,escala)

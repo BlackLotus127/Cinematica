@@ -180,11 +180,17 @@ O prato superior tem espessura e acompanha a pose recuperada pela direta. Cada u
 <details>
 <summary>Ancoragens, geometria e equações de fechamento</summary>
 
-O modelo didático utiliza raios de 0,40/0,24 m e meios ângulos de pares
-20°/10°. As ancoragens superiores são associadas na ordem `[6 1 2 3 4 5]`
+O modelo didático utiliza raios de 0,40/0,32 m e meios ângulos de pares
+20°/15°. As ancoragens superiores são associadas na ordem `[6 1 2 3 4 5]`
 da lista angular, formando pernas com desvios azimutais alternados de
-−30° e +30° na pose neutra. As medidas são hipóteses de bancada, não
-cotas de fabricação fornecidas pelo professor.
+−25° e +25° (60° − 20° − 15°) na pose neutra. Na altura nominal de
+0,416 m as pernas ficam a cerca de 23° da vertical (antes eram 29°, com
+prato de 0,24 m e pares de 10°). O número de condição do Jacobiano na pose
+neutra passa de 3,1 para 3,5: a plataforma continua longe da singularidade,
+mas as pernas ficam mais em pé. Pernas totalmente verticais deixariam a
+rotação em torno de z sem rigidez, por isso se mantém uma inclinação.
+As medidas são hipóteses de bancada, não cotas de fabricação fornecidas
+pelo professor.
 
 Cada disco é um único objeto gráfico, com face preenchida e borda integradas. A base é fixa em
 `{0}` e o disco móvel é centrado em `p_plataforma`, com rotação R. Não se usa
@@ -382,7 +388,7 @@ Selecione o modo do plano **Vetores**. Nos dois robôs use normal `[0.119712 0 0
 | Campo | Antropomórfico com pulso X–Y–X | Plataforma de Stewart |
 |---|---|---|
 | Origem do plano em relação à base | `[0.38 0 0.29]` | `[0 0 0.416]` |
-| Geometria usada no ensaio | Altura 0,30 e elos 0,45 e 0,35. Pulso 0,06 e efetuador 0,08. Excentricidades nulas. | Raios 0,40 e 0,24. Pares 20° e 10°. L0 e excentricidade do TCP nulos. |
+| Geometria usada no ensaio | Altura 0,30 e elos 0,45 e 0,35. Pulso 0,06 e efetuador 0,08. Excentricidades nulas. | Raios 0,40 e 0,32. Pares 20° e 15°. L0 e excentricidade do TCP nulos. |
 | Juntas e cursos | Semente do braço `[0 -1.012647 2.258702]` rad. Pulso inicialmente em zero. Cursos de −π a π nas seis juntas. | Cursos de 0,28 a 0,72 nas seis pernas. Base fixa na origem. |
 
 | Tarefa | Campos da trajetória em {F} | O que mostrar |

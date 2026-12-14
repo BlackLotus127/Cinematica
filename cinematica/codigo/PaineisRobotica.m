@@ -42,26 +42,26 @@ methods (Static)
             z=T1(1:3,3);x=T3(1:3,1);
             cena.suporte=[O A+z*max(.04,curso(2,2)+.04)];
             cena.braco=[A B];cena.distal=[B C];
-            % Braco radial rigido: atravessa o carro e sobra atras do eixo.
-            % Comprimento fixo (curso radial maximo + 6 cm); desliza com q3.
-            cena.guias=[C-x*(max(0,curso(3,2))+.06) B];cena.juntas=[O B C];
+            % Braco radial: atravessa o carro e sobra so um toco de 4 cm
+            % atras do eixo (a sobra do curso inteiro parecia uma peca solta).
+            cena.guias=[B-x*.04 B];cena.juntas=[O B C];
         case 'Esferico RRP'
             cena.suporte=[O A];cena.braco=[A C];cena.distal=nan(3,1);
-            % Lanca rigida: atravessa o pivo A e sobra atras dele. O
-            % comprimento total fixo e l(2)+curso maximo+6 cm; desliza com q3.
+            % Lanca: atravessa o pivo A e sobra so um toco de 4 cm atras
+            % dele, como contrapeso esquematico.
             x=T2(1:3,1);
-            cena.guias=[C-x*(l(2)+max(0,curso(3,2))+.06) A];
+            cena.guias=[A-x*.04 A];
             % B e a origem nominal do curso. Em retracao, B fica alem do
             % centro do pulso C. Desenhar A-B-C faria a haste voltar sobre si.
             cena.juntas=[O A C];
         case 'SCARA RRP'
             topo=T0*[0;0;l(1);1];topo=topo(1:3);
             cena.suporte=[O topo];cena.braco=[topo A];cena.distal=[A B];
-            % Haste Z rigida, como no SCARA real: atravessa a ponta do
-            % segundo elo e desliza com q3. Termina embaixo no centro do
-            % pulso C=B+q3*z; o comprimento fixo cobre o curso mais 6 cm.
+            % Haste Z: sai do centro do pulso C=B+q3*z, atravessa a ponta B
+            % do segundo elo e sobra so 3 cm acima dele. A haste de
+            % comprimento fixo (curso inteiro) ficava como um poste solto.
             z=T0(1:3,3);
-            cena.guias=C+z*[-max(0,curso(3,2)) diff(curso(3,:))+.06];
+            cena.guias=[C B+z*(max(0,z.'*(C-B))+.03)];
             cena.juntas=[topo A C];
         otherwise
             cena.suporte=[O A];cena.braco=[A B];cena.distal=[B C];

@@ -871,7 +871,7 @@ end
         hDireta=plot3(ax,tcpDireta(1,:),tcpDireta(2,:),tcpDireta(3,:),'m-','LineWidth',1.5,'DisplayName','TCP (direta)');
         tcpReal=centroMovelW+d.RW0*R*d.e;
         hTcp=plot3(ax,tcpReal(1),tcpReal(2),tcpReal(3),'ro','MarkerFaceColor','r','DisplayName','TCP');
-        hReal=criarTriade(ax);hPedida=criarTriade(ax);
+        hReal=criarTriade(ax,'-');hPedida=criarTriade(ax,'--');
         atualizarTriade(hReal,tcpReal,d.RW0*R,.07);
         Rpedido=rotZYX(dados.Xtcp(4,k),dados.Xtcp(5,k),dados.Xtcp(6,k));
         atualizarTriade(hPedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
@@ -879,18 +879,24 @@ end
         hOffset=plot3(ax,[centroMovelW(1) tcpReal(1)],[centroMovelW(2) tcpReal(2)], ...
             [centroMovelW(3) tcpReal(3)],'Color',[1 .30 .30],'LineStyle',':','LineWidth',1.5,'HandleVisibility','off');
         grid(ax,'on'); axis(ax,'equal'); xlabel(ax,'x_W [m]'); ylabel(ax,'y_W [m]'); zlabel(ax,'z_W [m]'); title(ax,sprintf('Plataforma de Stewart 6-UPS na celula W — t = %.2f s',dados.t(k))); view(ax,vista);camlight(ax,'headlight');
-        if enquadrar
-            leg=legend(ax,[hTraj hDireta hTcp],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)'}, ...
-                'Location','southoutside','Orientation','horizontal');leg.FontSize=10;
-            leg.AutoUpdate='off';
-            try
-                leg.Color=[.08 .08 .08];leg.TextColor=[.94 .94 .94];leg.EdgeColor=[.65 .65 .65];
-                leg.Visible='on';
-            catch
-            end
-            if isprop(leg,'PickableParts'), leg.PickableParts='none'; end
-            if isprop(leg,'HitTest'), leg.HitTest='off'; end
+        % Legenda sempre recriada: um redesenho sem ela deixava a legenda
+        % antiga apontando para objetos apagados, e ela sumia.
+        % Linhas vazias so para a legenda explicar as cores das triades.
+        legX=plot3(ax,nan,nan,nan,'-','Color',[1 0 0],'LineWidth',1.6);
+        legY=plot3(ax,nan,nan,nan,'-','Color',[0 1 0],'LineWidth',1.6);
+        legZ=plot3(ax,nan,nan,nan,'-','Color',[0 0 1],'LineWidth',1.6);
+        legPedido=plot3(ax,nan,nan,nan,'--','Color',[.80 .80 .80],'LineWidth',1.6);
+        leg=legend(ax,[hTraj hDireta hTcp legX legY legZ legPedido],{'Pedido (amarelo)','Direta (magenta)','TCP (vermelho)',...
+            'x da ferramenta','y da ferramenta','z da ferramenta (normal)','Triade pedida (tracejada)'}, ...
+            'Location','southoutside','Orientation','horizontal','NumColumns',4);leg.FontSize=9;
+        leg.AutoUpdate='off';
+        try
+            leg.Color=[.08 .08 .08];leg.TextColor=[.94 .94 .94];leg.EdgeColor=[.65 .65 .65];
+            leg.Visible='on';
+        catch
         end
+        if isprop(leg,'PickableParts'), leg.PickableParts='none'; end
+        if isprop(leg,'HitTest'), leg.HitTest='off'; end
         if enquadrar
             P=[B A base movel dados.Xtcp_W(1:3,:)]; lo=min(P,[],2)-.12; hi=max(P,[],2)+.12;
             xlim(ax,[lo(1) hi(1)]); ylim(ax,[lo(2) hi(2)]); zlim(ax,[min(0,lo(3)) hi(3)]);
@@ -1415,10 +1421,12 @@ theta=atan2(-R(3,1),hypot(R(1,1),R(2,1)));
 if abs(cos(theta))>1e-10,e=[atan2(R(3,2),R(3,3));theta;atan2(R(2,1),R(1,1))];else,e=[0;theta;atan2(-R(1,2),R(2,2))];end
 end
 
-function h=criarTriade(ax)
+function h=criarTriade(ax,estilo)
+% Cheia: referencial real da ferramenta. Tracejada: referencial pedido.
+if nargin<2,estilo='-';end
 h=gobjects(3,1);cores=eye(3);
 for j=1:3
-    h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),...
+    h(j)=quiver3(ax,0,0,0,0,0,0,'Color',cores(j,:),'LineStyle',estilo,...
         'LineWidth',1.6,'AutoScale','off','HandleVisibility','off');
 end
 end

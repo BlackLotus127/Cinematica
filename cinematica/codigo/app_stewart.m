@@ -233,12 +233,12 @@ end
         uilabel(g,'Text','P1 do plano em {0} [m]');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','P2 do plano em {0} [m]');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
         uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
-        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.08 -0.064 0]');
-        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.096 0.08 0]');
+        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
+        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
         uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
         ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
         uilabel(g,'Text','Euler inicial / corte [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.08 -0.06 0.10]');
+        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
         uilabel(g,'Text','Percurso no plano');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
         uilabel(g,'Text','Perfil temporal'); ui.perfil=uidropdown(g,...
@@ -247,8 +247,8 @@ end
         uilabel(g,'Text','Tempo [s]'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
         uilabel(g,'Text','Amostras'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
         uilabel(g,'Text','Velocidade animação'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
-        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.144 0]');
-        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.08 -0.064 0;0 0 0;0.096 0.08 0]');
+        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
+        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
         uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosPlano));
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
@@ -282,7 +282,7 @@ end
     function valoresPadrao(varargin)
         ui.orientacao.Value='superficie';
         ui.rb.Value='0.40'; ui.rp.Value='0.32'; ui.ab.Value='20'; ui.ap.Value='15'; ui.l0.Value='[0 0 0 0 0 0]'; ui.ecc.Value='[0 0 0]';ui.mBase.Value='8';ui.mPlataforma.Value='4';
-        ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.08 -0.064 0]';ui.pff.Value='[0.096 0.08 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.08 -0.06 0.10]';ui.ctrl.Value='[0 0.144 0]';
+        ui.of.Value='[0 0 0.416]';ui.modoPlano.Value='Vetores (normal e x_F)';ui.eulerPlano.Value='[0 0 0]';ui.nf.Value='[0 0 1]';ui.xfPlano.Value='[1 0 0]';ui.p1.Value='[0 0 0.416]';ui.p2.Value='[1 0 0.416]';ui.p3.Value='[0 1 0.416]';ui.pif.Value='[-0.04 -0.032 0]';ui.pff.Value='[0.048 0.04 0]';ui.eulerI.Value='[0 0 0]';ui.eulerF.Value='[0.04 -0.03 0.05]';ui.ctrl.Value='[0 0.072 0]';
         ui.ow0.Value='[0 0 0]';ui.ew0.Value='[0 0 0]';ui.wmin.Value='[-1 -1 0]';ui.wmax.Value='[1 1 1.12]';
         ui.qmin.Value='[0.28 0.28 0.28 0.28 0.28 0.28]'; ui.qmax.Value='[0.72 0.72 0.72 0.72 0.72 0.72]';
         ui.status.Value='Escala didatica de bancada carregada (80% da geometria anterior). Confira a viabilidade ao editar TCP, orientacao ou cursos.';

@@ -1771,11 +1771,11 @@ function iniciarAnimacao(iniciarTimer)
     refsJuntas=criarReferenciaisJuntas3D(a,numJuntas+3);
     visibilidadeReferenciais(refsJuntas,selReferenciais.Value,isfield(out,'R_desejada'));
     % Proxies da legenda preservam a explicacao tambem ao exportar o eixo.
-    lx=plot3(a,nan,nan,nan,'->','Color',[1 .30 .30],'LineWidth',1.4);
-    ly=plot3(a,nan,nan,nan,'->','Color',[.25 .90 .35],'LineWidth',1.4);
-    lz=plot3(a,nan,nan,nan,'->','Color',[.35 .55 1],'LineWidth',1.4);
+    lx=plot3(a,nan,nan,nan,'-','Color',[1 .30 .30],'LineWidth',2.2);
+    ly=plot3(a,nan,nan,nan,'-','Color',[.25 .90 .35],'LineWidth',2.2);
+    lz=plot3(a,nan,nan,nan,'-','Color',[.35 .55 1],'LineWidth',2.2);
     legCena=legend(a,[hIdeal hReal hRob hTcp lx ly lz],...
-        {'Pedido','Realizado','Braco','TCP','→ X local','→ Y local','→ Z local'},...
+        {'Pedido','Realizado','Braco','TCP','Eixo X (vermelho)','Eixo Y (verde)','Eixo Z (azul)'},...
         'Location','southoutside','NumColumns',4);legCena.AutoUpdate='off';legCena.FontSize=10;
     % A camera considera TCP, reta E TODAS as juntas em cada amostra. Isso
     % impede que um elo saia da tela mesmo quando a ponta estiver no plano.
@@ -1923,7 +1923,9 @@ function atualizarQuadro(k,token)
     Rd=TWtcp(1:3,1:3);
     if isfield(out,'R_desejada'),Rd=out.TW0(1:3,1:3)*out.R_desejada(:,:,k);end
     TWd=[Rd out.P_desejada_W(:,k);0 0 0 1];
-    escalaRef=min(.07,max(.02,.12*max(estado.lim(:,2)-estado.lim(:,1))));
+    % Eixos maiores que os mancais (raio 2,2*raioElo): com 7 cm eles ficavam
+    % quase inteiros dentro dos cilindros das juntas e nao apareciam.
+    escalaRef=max(5*estado.raioElo,min(.16,max(.05,.11*max(estado.lim(:,2)-estado.lim(:,1)))));
     atualizarReferencialJunta3D(estado.refsJuntas(6),out.TW0,escalaRef,'Base {0}');
     atualizarReferencialJunta2D(estado.refsJuntas2D(6),out.TW0,.75*escalaRef,'Base {0}');
     atualizarReferencialJunta3D(estado.refsJuntas(4),TWtcp,escalaRef,'TCP');
@@ -2715,11 +2717,11 @@ function refs=criarReferenciaisJuntas3D(a,n)
 modelo=struct('hx',gobjects(1),'hy',gobjects(1),'hz',gobjects(1),'rotulo',gobjects(1));
 refs=repmat(modelo,1,n);
 for i=1:n
-    refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
-    refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
-    refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',1.2,'MaxHeadSize',.55,'AutoScale','off','HandleVisibility','off');
+    refs(i).hx=quiver3(a,0,0,0,0,0,0,'Color',[1 .30 .30],'LineWidth',2.2,'MaxHeadSize',.45,'AutoScale','off','HandleVisibility','off');
+    refs(i).hy=quiver3(a,0,0,0,0,0,0,'Color',[.25 .90 .35],'LineWidth',2.2,'MaxHeadSize',.45,'AutoScale','off','HandleVisibility','off');
+    refs(i).hz=quiver3(a,0,0,0,0,0,0,'Color',[.35 .55 1],'LineWidth',2.2,'MaxHeadSize',.45,'AutoScale','off','HandleVisibility','off');
     refs(i).rotulo=text(a,0,0,0,'','FontWeight','bold','FontSize',10,'Color',[1 1 1],...
-        'BackgroundColor','none','EdgeColor','none','Margin',1,...
+        'BackgroundColor',[.08 .10 .14],'EdgeColor','none','Margin',1,...
         'Interpreter','none','HandleVisibility','off');
 end
 end
@@ -2762,7 +2764,7 @@ for j=1:numel(refs)
     if ismember(modo,{'todos','fisicas'}),set(refs(j).rotulo,'Visible','off');end
     estilo='-';if j==5,estilo='--';end
     hs=[refs(j).hx refs(j).hz];if isfield(refs(j),'hy'),hs=[hs refs(j).hy];end
-    set(hs,'LineStyle',estilo,'LineWidth',1.2);
+    set(hs,'LineStyle',estilo,'LineWidth',2.2);
 end
 end
 

@@ -163,7 +163,7 @@ tabV=uitab(subPonto,'Title','Velocidade');
 tabA=uitab(subPonto,'Title','Aceleracao');
 tabPose=uitab(subPonto,'Title','Pose / Euler');
 tabEstrutura=uitab(tg,'Title','Pontos e massas'); subEstrutura=criarGrupoSubabas(tabEstrutura);
-tabPontos=uitab(subEstrutura,'Title','Pontos B/A');
+tabPontos=uitab(subEstrutura,'Title','Pontos B/P');
 tabCM=uitab(subEstrutura,'Title','Centro de massa');
 tabAnalise=uitab(tg,'Title','Analise'); subAnalise=criarGrupoSubabas(tabAnalise);
 tabS=uitab(subAnalise,'Title','Singularidade');
@@ -180,7 +180,7 @@ ax3=criarEixo(tab3);estilizarEixoDoApp(ax3);ax3.Tag='EixoStewart3D'; ui.ax3=ax3;
 gPontos=uigridlayout(tabPontos,[2 1]);gPontos.RowHeight={34,'1x'};gPontos.Padding=[8 8 8 8];
 topPontos=uigridlayout(gPontos,[1 2]);topPontos.Padding=[0 0 0 0];topPontos.RowHeight={'1x'};topPontos.ColumnWidth={150,'1x'};
 uilabel(topPontos,'Text','Ponto para exibir');
-ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
+ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma P1','Plataforma P2','Plataforma P3','Plataforma P4','Plataforma P5','Plataforma P6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
 
 gCM=uigridlayout(tabCM,[2 1]);gCM.RowHeight={34,'1x'};gCM.Padding=[8 8 8 8];
 topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={150,'1x'};
@@ -1073,8 +1073,9 @@ end
                 axPose=eixos(1);axEuler=eixos(2);
                 cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
                 cla(axEuler);hold(axEuler,'on');
-                hDesejada=plot(axEuler,t,rad2deg(dados.Xtcp(4:6,:)).','--','LineWidth',1.2);
-                hDireta=plot(axEuler,t,rad2deg(dados.Xdir(4:6,:)).','LineWidth',1.0);
+                % unwrap remove saltos de 2*pi que sao so da representacao atan2.
+                hDesejada=plot(axEuler,t,rad2deg(unwrap(dados.Xtcp(4:6,:),[],2)).','--','LineWidth',1.2);
+                hDireta=plot(axEuler,t,rad2deg(unwrap(dados.Xdir(4:6,:),[],2)).','LineWidth',1.0);
                 grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
                 legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
             case tabS
@@ -1121,7 +1122,7 @@ end
         if indice<=6
             serie=repmat(dados.B_W(:,indice),1,numel(dados.t));nome=sprintf('Ponto da base B_%d',indice);
         elseif indice<=12
-            serie=squeeze(dados.A_W(:,indice-6,:));nome=sprintf('Ponto da plataforma A_%d',indice-6);
+            serie=squeeze(dados.A_W(:,indice-6,:));nome=sprintf('Ponto da plataforma P_%d (relatorio: p+R*P_i)',indice-6);
         elseif indice==13
             serie=dados.P_centro_W;nome='Centro da plataforma movel';
         else

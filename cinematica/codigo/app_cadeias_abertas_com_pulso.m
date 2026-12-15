@@ -1655,8 +1655,8 @@ function desenharGraficos()
     qEx=dadosJuntasExibicao(out.q);dqEx=dadosJuntasExibicao(out.dq);ddqEx=dadosJuntasExibicao(out.ddq);
     if isfield(out,'modoPulso') && out.modoPulso
         plJuntas(A{2},out.t,qEx,['Posicao articular q - ' out.cfg.tipo],unQ);
-        plJuntas(A{3},out.t,dqEx,'Velocidade articular dq',unDQ);
-        plJuntas(A{4},out.t,ddqEx,'Aceleracao articular ddq',unDDQ);
+        plJuntas(A{3},out.t,dqEx,'Velocidade articular dq',unDQ,'dq');
+        plJuntas(A{4},out.t,ddqEx,'Aceleracao articular ddq',unDDQ,'ddq');
     else
         [rotulosQ,rotulosDQ,rotulosDDQ]=rotulosJuntas(out.cfg.tipo);
         pl3(A{2},out.t,qEx,['Posicao articular q - ' out.cfg.tipo],unQ,rotulosQ);pl3(A{3},out.t,dqEx,'Velocidade articular dq',unDQ,rotulosDQ);pl3(A{4},out.t,ddqEx,'Aceleracao articular ddq',unDDQ,rotulosDDQ);
@@ -1707,8 +1707,10 @@ end
 function desenharEuler()
     a=A{10};cla(a);hold(a,'on');cores=lines(3);
     for i=1:3
-        plot(a,out.t,dadosAngularesExibicao(out.euler_desejado_ZYX(i,:)),'--','Color',cores(i,:),'LineWidth',1.1);
-        plot(a,out.t,dadosAngularesExibicao(out.euler_ZYX(i,:)),'-','Color',cores(i,:),'LineWidth',1.8);
+        % atan2 devolve angulos em (-pi,pi]; unwrap remove saltos de 2*pi
+        % que sao so da representacao, nao do movimento.
+        plot(a,out.t,dadosAngularesExibicao(desenrolarAngulo(out.euler_desejado_ZYX(i,:))),'--','Color',cores(i,:),'LineWidth',1.1);
+        plot(a,out.t,dadosAngularesExibicao(desenrolarAngulo(out.euler_ZYX(i,:))),'-','Color',cores(i,:),'LineWidth',1.8);
     end
     grid(a,'on');
     if isfield(out,'modoPulso') && out.modoPulso
@@ -3113,7 +3115,22 @@ for k=1:N
     T03(:,:,k)=T01(:,:,k)*T12(:,:,k)*T23(:,:,k);
     TTCP(:,:,k)=base.T_TCP(:,:,k);
 end
-Vframes=der6(Pframes,base.t);Aframes=der6(Vframes,base.t);
+% Velocidade e aceleracao de cada ponto pelo Jacobiano geometrico do
+% ponto (secao 2.1): v=J*dq e a=J*ddq+dJ*dq. Os pontos 1 a 4 dependem so
+% das juntas do braco; o ponto terminal usa o J completo do planejador.
+JLp=zeros(3,3,5,N);
+for k=1:N
+    JLp(:,:,:,k)=jacobiano_pontos_cadeia(base.cfg.tipo,base.q(1:3,k),base.cfg.l,zeros(3,1),base.cfg);
+end
+JLpDot=reshape(der6(reshape(JLp,9,5,N),base.t),3,3,5,N);
+Vframes=zeros(3,5,N);Aframes=Vframes;
+for k=1:N
+    for r=1:4
+        Vframes(:,r,k)=RW0*JLp(:,:,r,k)*base.dq(1:3,k);
+        Aframes(:,r,k)=RW0*(JLp(:,:,r,k)*base.ddq(1:3,k)+JLpDot(:,:,r,k)*base.dq(1:3,k));
+    end
+    Vframes(:,5,k)=RW0*base.v_linear(:,k);Aframes(:,5,k)=RW0*base.a_linear(:,k);
+end
 Wframes=zeros(3,5,N);AlphaFrames=Wframes;
 for k=1:N
     Wframes(:,1:4,k)=RW0*base.omega_braco(:,:,k);
@@ -3169,15 +3186,22 @@ D(:,:,N)=(Y(:,:,N)-Y(:,:,N-1))/(t(N)-t(N-1));
 for k=2:N-1,D(:,:,k)=(Y(:,:,k+1)-Y(:,:,k-1))/(t(k+1)-t(k-1));end
 end
 
+function y=desenrolarAngulo(y)
+% Remove saltos de 2*pi so nas amostras validas; NaN marca amostra reprovada.
+ok=isfinite(y);if nnz(ok)>1,y(ok)=unwrap(y(ok));end
+end
+
 function e=eulerZYX6(R)
 e=[atan2(R(3,2),R(3,3));atan2(-R(3,1),hypot(R(1,1),R(2,1)));atan2(R(2,1),R(1,1))];
 end
 
-function plJuntas(a,t,Y,titulo,unidade)
+function plJuntas(a,t,Y,titulo,unidade,prefixo)
+% prefixo da legenda: 'q', 'dq' ou 'ddq', conforme a grandeza do grafico.
+if nargin<6,prefixo='q';end
 cla(a);hold(a,'on');n=size(Y,1);cores=lines(n);
 for i=1:n,plot(a,t,Y(i,:),'LineWidth',1.5,'Color',cores(i,:));end
 grid(a,'on');title(a,titulo,'Interpreter','none');xlabel(a,'tempo [s]');ylabel(a,unidade);
-legend(a,arrayfun(@(i)sprintf('q%d',i),1:n,'UniformOutput',false),'Location','best');
+legend(a,arrayfun(@(i)sprintf('%s%d',prefixo,i),1:n,'UniformOutput',false),'Location','best');
 end
 
 function liberarCalculoInterface(fig,bSim,bSimFoco)

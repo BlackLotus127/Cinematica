@@ -1900,6 +1900,8 @@ for j=4:numel(q)
     end
     T=T*[R zeros(3,1);0 0 0 1];
 end
+% SCARA do livro: garra vertical fixa G depois do giro em z.
+if strcmp(char(c.tipo),'SCARA RRP'),T=T*[Trajetorias.garraSCARA() zeros(3,1);0 0 0 1];end
 d=[c.lPulso+c.lEfetuador;0;0]+c.eTCP(:);T=T*[eye(3) d;0 0 0 1];
 end
 

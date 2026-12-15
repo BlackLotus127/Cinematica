@@ -267,7 +267,7 @@ end
 %% Direta pelas seis restricoes de comprimento
 function [X,info]=resolver_direta_stewart(q,X0,par,tol,lambda,maxIter)
 % PAPEL DESTE ARQUIVO: Recupera localmente seis coordenadas de pose a partir das pernas.
-% SE O PROFESSOR PERGUNTAR: Resolve seis residuos de comprimento por Newton com passo DLS e
+% SE O PROFESSOR PERGUNTAR: Resolve seis residuos de comprimento por Newton-Raphson (metodo numerico, nao mecanica de Newton) com passo DLS e
 % busca de passo (secoes 5.2 e 9.3 do relatorio). Pode haver varios modos de montagem; convergencia nao prova unicidade.
 % LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
 % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na

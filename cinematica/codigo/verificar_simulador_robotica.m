@@ -973,6 +973,29 @@ function conferirPerfisTemporais(tipos)
 % isoladas. Assim s/sdot/sdd/jerk, IK e graficos recebem o mesmo contrato.
 perfis={'cubica','quinta','setima','reta_parabola_reta'};
 tol=1e-9;
+% 1) Formulas isoladas: cada derivada deve ser a derivada numerica da
+% anterior, e as condicoes de contorno devem ser as de cada perfil.
+% Picos esperados com T=1 (relatorio, secao da lei temporal).
+T=2;h=1e-5;tt=linspace(0,T,4001);
+picos=struct('cubica',[1.5 6],'quinta',[15/8 10/sqrt(3)],'setima',[35/16 7.5132],'reta_parabola_reta',[4/3 16/3]);
+for iPerfil=1:numel(perfis)
+    nome=perfis{iPerfil};S=zeros(4,numel(tt));
+    for k=1:numel(tt),[S(1,k),S(2,k),S(3,k),S(4,k)]=Trajetorias.perfil(nome,tt(k),T);end
+    assert(abs(S(1,1))<tol && abs(S(1,end)-1)<tol && abs(S(2,1))<tol && abs(S(2,end))<tol,['Contorno de s/sd errado: ' nome]);
+    for k=2:numel(tt)-1
+        tk=tt(k);
+        if strcmp(nome,'reta_parabola_reta') && min(abs(tk-[T/4 3*T/4]))<2*h,continue,end
+        [a0,b0,c0]=Trajetorias.perfil(nome,tk-h,T);[a1,b1,c1]=Trajetorias.perfil(nome,tk+h,T);
+        assert(abs((a1-a0)/(2*h)-S(2,k))<1e-6 && abs((b1-b0)/(2*h)-S(3,k))<1e-5 && abs((c1-c0)/(2*h)-S(4,k))<1e-4,...
+            ['Derivada do perfil inconsistente: ' nome]);
+    end
+    esperado=picos.(nome)./[T T^2];
+    assert(all(abs([max(abs(S(2,:))) max(abs(S(3,:)))]-esperado)<1e-3*max(esperado)),['Pico de velocidade/aceleracao inesperado: ' nome]);
+    if ismember(nome,{'quinta','setima'}),assert(abs(S(3,1))<tol && abs(S(3,end))<tol,['sdd deve ser nula nas pontas: ' nome]);end
+    if strcmp(nome,'setima'),assert(abs(S(4,1))<tol && abs(S(4,end))<tol,'jerk deve ser nulo nas pontas no perfil de 7a ordem.');end
+    if ismember(nome,{'cubica','reta_parabola_reta'}),assert(abs(S(3,1))>1,['O perfil ' nome ' deveria partir com aceleracao nao nula (salto).']);end
+end
+% 2) No proprio planejador.
 for iTipo=1:numel(tipos)
     for iPerfil=1:numel(perfis)
         cfg=configuracaoTesteBracos(tipos{iTipo});cfg.perfil=perfis{iPerfil};

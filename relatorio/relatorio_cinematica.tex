@@ -199,8 +199,76 @@ Quando a velocidade temporal é nula no início ou no fim, a derivada geométric
 \]
 Na Stewart, a montagem usa $x_T=t$ e $z_T=n$, com $y_T=n\times t$. Em ambos os casos, deve valer $R_T\transp R_T=I$ e $\det R_T=+1$. Verificar apenas as coordenadas da ponta aceitaria também uma ferramenta seguindo a trajetória de lado.
 
+\subsection{Lei temporal: cúbica, quinta e sétima ordens e LSPB}
+\label{sec:perfil}
+O percurso diz \emph{por onde} a ponta passa, e a lei temporal diz \emph{quando} (Cap.~5, Seç.~5.2). O programa aplica um único perfil ao avanço $s\in[0,1]$ do caminho, e não a cada junta. Com $\xi=t/T$, $0\leq\xi\leq1$, escreve-se $s(\xi)=\sum_i a_i\xi^i$. As derivadas físicas são
+\[
+ \dot s=\frac{s'(\xi)}{T},\qquad \ddot s=\frac{s''(\xi)}{T^2},\qquad \dddot s=\frac{s'''(\xi)}{T^3},
+\]
+pois $d\xi/dt=1/T$. Os coeficientes saem das condições de contorno $s(0)=0$ e $s(1)=1$, com as derivadas indicadas nulas nos dois extremos. Cada condição dá uma equação linear nos $a_i$, e o grau mínimo do polinômio é o número de condições menos um.
+
+\textbf{Cúbica (4 condições).} Com $s(0)=s'(0)=0$ resulta $a_0=a_1=0$. As duas condições em $\xi=1$ dão
+\[
+ a_2+a_3=1,\qquad 2a_2+3a_3=0\ \Rightarrow\ a_2=3,\ a_3=-2,
+\]
+\[
+ s=3\xi^2-2\xi^3,\quad s'=6\xi-6\xi^2,\quad s''=6-12\xi,\quad s'''=-12.
+\]
+
+\textbf{Quinta ordem (6 condições).} Com $s=s'=s''=0$ em $\xi=0$ resulta $a_0=a_1=a_2=0$. Em $\xi=1$:
+\[
+ \begin{aligned}
+ a_3+a_4+a_5&=1\\ 3a_3+4a_4+5a_5&=0\\ 6a_3+12a_4+20a_5&=0
+ \end{aligned}
+ \ \Rightarrow\ a_3=10,\ a_4=-15,\ a_5=6,
+\]
+\[
+ \begin{aligned}
+ s&=10\xi^3-15\xi^4+6\xi^5, & s'&=30\xi^2-60\xi^3+30\xi^4,\\
+ s''&=60\xi-180\xi^2+120\xi^3, & s'''&=60-360\xi+360\xi^2.
+ \end{aligned}
+\]
+
+\textbf{Sétima ordem (8 condições).} Acrescentando $s'''=0$ nos extremos, $a_0=\dots=a_3=0$ e, em $\xi=1$,
+\[
+ \begin{aligned}
+ a_4+a_5+a_6+a_7&=1\\ 4a_4+5a_5+6a_6+7a_7&=0\\ 12a_4+20a_5+30a_6+42a_7&=0\\ 24a_4+60a_5+120a_6+210a_7&=0
+ \end{aligned}
+ \ \Rightarrow\ (a_4,a_5,a_6,a_7)=(35,-84,70,-20),
+\]
+\[
+ \begin{aligned}
+ s&=35\xi^4-84\xi^5+70\xi^6-20\xi^7, & s'&=140\xi^3-420\xi^4+420\xi^5-140\xi^6,\\
+ s''&=420\xi^2-1680\xi^3+2100\xi^4-840\xi^5, & s'''&=840\xi-5040\xi^2+8400\xi^3-4200\xi^4.
+ \end{aligned}
+\]
+
+\textbf{Parábola--reta--parábola (LSPB).} O programa usa trechos de aceleração simétricos com $t_b=T/4$. A área sob a velocidade trapezoidal deve valer 1, logo
+\[
+ v=\frac{1}{T-t_b}=\frac{4}{3T},\qquad a=\frac{v}{t_b}=\frac{16}{3T^2},
+\]
+\[
+ s=\begin{cases} a t^2/2, & 0\leq t\leq t_b,\\ v\,(t-t_b/2), & t_b\leq t\leq T-t_b,\\ 1-a(T-t)^2/2, & T-t_b\leq t\leq T.\end{cases}
+\]
+A velocidade é contínua. A aceleração salta entre $0$ e $\pm a$ nos instantes $0$, $t_b$, $T-t_b$ e $T$.
+
+\textbf{Comparação.} A Tabela~\ref{tab:perfis} resume os quatro perfis para a mesma duração $T$. Os picos foram obtidos das derivadas acima: o de $\dot s$ ocorre em $\xi=\tfrac12$; o de $|\ddot s|$ ocorre nos extremos na cúbica e em $\xi=\tfrac12\mp\tfrac{\sqrt3}{6}$ na quinta ordem.
+\begin{table}[htbp]\centering\small
+\caption{Perfis temporais com $s(0)=0$ e $s(T)=1$.}\label{tab:perfis}
+\begin{tabular}{lcccc}\toprule
+Perfil & Nulas nos extremos & $\max\dot s\cdot T$ & $\max|\ddot s|\cdot T^2$ & $\ddot s$ na partida\\\midrule
+Cúbica & $\dot s$ & $1{,}500$ & $6{,}000$ & $6/T^2$ (salto)\\
+Quinta ordem & $\dot s,\ \ddot s$ & $1{,}875$ & $5{,}774$ & $0$\\
+Sétima ordem & $\dot s,\ \ddot s,\ \dddot s$ & $2{,}188$ & $7{,}513$ & $0$\\
+LSPB ($t_b=T/4$) & $\dot s$ & $1{,}333$ & $5{,}333$ & $16/(3T^2)$ (salto)\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{Por que a quinta ordem é o padrão.} O robô parte do repouso e para em repouso. Pela seção seguinte, as acelerações das juntas vêm de $J\ddot q=\dot V_d-\dot J\dot q$, e $\dot V_d$ contém o termo $p'(s)\ddot s$. Na cúbica e na LSPB, $\ddot s$ salta de zero para um valor finito no instante da partida. A aceleração pedida às juntas também salta e o arranque (jerk) é impulsivo, o que excita vibrações. A quinta ordem é o polinômio de \emph{menor grau} que zera velocidade e aceleração nos dois extremos (seis condições, seis coeficientes). Assim a aceleração é contínua em todo o movimento e o arranque fica limitado, $|\dddot s|\leq60/T^3$. Seu pico de aceleração é ainda um pouco menor que o da cúbica. A sétima ordem também zera o arranque nos extremos, mas, para a mesma duração, exige velocidade cerca de $17\,\%$ maior e aceleração cerca de $30\,\%$ maior que a quinta ordem. A LSPB tem o menor pico de velocidade, mas a aceleração salta quatro vezes. Por isso a quinta ordem é o padrão, e os outros três perfis ficam disponíveis para comparação na aba \emph{Perfil / arranque}.
+
+\textbf{Verificação.} O arquivo \arq{verificar_simulador_robotica.m} confere, para os quatro perfis: $s(0)=0$, $s(T)=1$ e $\dot s=0$ nos extremos; $\ddot s=0$ nos extremos na quinta e na sétima ordens, e $\dddot s=0$ na sétima; cada derivada contra a diferença central da grandeza anterior (fora dos instantes de troca da LSPB); e os picos da Tabela~\ref{tab:perfis}. Depois executa os quatro perfis nos cinco braços e confere que $s$ é monótono e que a trajetória é aprovada. Com $T=1$ e $2\times10^5$ intervalos, as maiores diferenças entre as derivadas analíticas e as numéricas ficaram entre $10^{-11}$ e $10^{-7}$.
+
 \subsection{Velocidade, aceleração e singularidades}
-Conforme os Capítulos 3 e 5, o perfil temporal define quando cada ponto é atingido. Para duração $T$, um perfil de quinta ordem usa $\xi=t_{\mathrm{tempo}}/T$ e $s=10\xi^3-15\xi^4+6\xi^5$. A velocidade e a aceleração desejadas resultam de $\dot p=p'(s)\dot s$ e $\ddot p=p''(s)\dot s^2+p'(s)\ddot s$. Mesmo em um trecho percorrido com $\dot s$ constante, a curvatura pode produzir aceleração.
+Conforme os Capítulos 3 e 5, o perfil temporal da Seção~\ref{sec:perfil} define quando cada ponto é atingido. A velocidade e a aceleração desejadas resultam de $\dot p=p'(s)\dot s$ e $\ddot p=p''(s)\dot s^2+p'(s)\ddot s$. Mesmo em um trecho percorrido com $\dot s$ constante, a curvatura pode produzir aceleração.
 
 O Jacobiano geométrico relaciona $\dot q$ ao vetor $(v,\omega)$. Para uma junta rotativa, de eixo unitário $u_i$ que passa por $o_i$, a coluna é $[u_i\times(p_{\mathrm{TCP}}-o_i);\,u_i]$. Para uma junta prismática é $[u_i;\,0]$. Todos os vetores devem estar no mesmo referencial. Resulta $(\dot p,\omega)=J\dot q$ e $(\ddot p,\dot\omega)=J\ddot q+\dot J\dot q$. Em todos os planejadores dos braços, a posição de cada amostra vem da inversa e as referências articulares vêm de
 \[

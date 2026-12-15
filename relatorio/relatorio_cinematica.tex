@@ -116,14 +116,19 @@ A primeira junta escolhe o plano vertical em que o braço trabalha. O ombro e o 
 \[
  {}^0T_3=R_z(q_1)T_z(h)R_y(q_2)T_x(a)R_y(q_3)T_x(b).
 \]
-A mesma pose pode ser obtida pela convenção clássica de Denavit--Hartenberg do Capítulo 2, com $A_i=R_z(\theta_i)T_z(d_i)T_x(a_i)R_x(\alpha_i)$ e os parâmetros da Tabela~\ref{tab:dh}.
-\begin{table}[htbp]\centering
-\caption{Parâmetros D--H nominais do braço antropomórfico até o pulso.}\label{tab:dh}
-\begin{tabular}{ccccc}\toprule Elo & $\theta_i$ & $d_i$ & $a_i$ & $\alpha_i$\\\midrule
-1 & $q_1$ & $h$ & 0 & $-\pi/2$\\
-2 & $q_2$ & 0 & $a$ & 0\\
-3 & $q_3$ & 0 & $b$ & $\pi/2$\\\bottomrule
+A mesma pose pode ser obtida pela convenção clássica de Denavit--Hartenberg do Capítulo 2, com $A_i=R_z(\theta_i)T_z(d_i)T_x(a_i)R_x(\alpha_i)$ e ${}^0T_{n+1}=A_1\cdots A_n\,{}^nT_{n+1}$, em que $\{n+1\}$ é o referencial da ferramenta. A Tabela~\ref{tab:dh} reúne as linhas usadas pelo programa em \arq{modelo_simbolico_cadeia_aberta.m} para todos os braços, na ordem $(\theta_i,d_i,a_i,\alpha_i)$. Nos três modelos com pulso esférico, os eixos D--H finais são $(-z,y,x)$ do referencial terminal da descrição $X$--$Y$--$X$; isso equivale à rotação constante $K=R_y(\pi/2)$, e a montagem terminal ${}^nT_{n+1}$ tem rotação $K\transp$. No antropomórfico, a origem D--H 3 fica no cotovelo para manter $z_3$ sobre o eixo da junta 4, e $d_4=b$ leva a origem ao centro do pulso. No cilíndrico e no esférico, a junta radial já leva a origem 3 ao centro do pulso. O programa compara essas tabelas com a direta por produto de transformações, inclusive com excentricidades e pulso, e a diferença fica no nível do arredondamento.
+\begin{table}[htbp]\centering\small
+\caption{Parâmetros D--H $(\theta_i,d_i,a_i,\alpha_i)$ usados no programa. As linhas 4 a 6 só existem nas versões com pulso.}\label{tab:dh}
+\begin{tabular}{cccc}\toprule $i$ & Antropomórfico & Esférico & Cilíndrico\\\midrule
+1 & $(q_1,h,d_r,-\pi/2)$ & $(q_1,h,0,-\pi/2)$ & $(q_1,h,0,0)$\\
+2 & $(q_2-\delta,0,L_*,0)$ & $(q_2+\pi/2,0,0,\pi/2)$ & $(\pi/2,q_2,0,\pi/2)$\\
+3 & $(q_3+\delta+\pi/2,0,0,\pi/2)$ & $(0,a+q_3,0,0)$ & $(-\pi/2,q_3,0,0)$\\
+4 & $(q_4,b,0,-\pi/2)$ & $(q_4,0,0,-\pi/2)$ & $(q_4,0,0,-\pi/2)$\\
+5 & $(q_5,0,0,\pi/2)$ & $(q_5,0,0,\pi/2)$ & $(q_5,0,0,\pi/2)$\\
+6 & $(q_6,0,0,0)$ & $(q_6,0,0,0)$ & $(q_6,0,0,0)$\\\bottomrule
 \end{tabular}\end{table}
+
+No antropomórfico, $L_*=\sqrt{a^2+d_v^2}$ e $\delta=\atdois(d_v,a)$; no braço alinhado ($d_r=d_v=0$) resultam $L_*=a$ e $\delta=0$. Sem pulso, a terceira linha é seguida de um deslocamento fixo $b$ até o centro do pulso. No SCARA as linhas são $(q_1,h,a,0)$, $(q_2,0,b,0)$, $(0,q_3,0,0)$ e, com pulso, $(q_4,0,0,0)$, seguidas da garra fixa $G$. No cartesiano usa-se uma base auxiliar com eixos $(y_0,z_0,x_0)$, isto é, $S=[e_y\ e_z\ e_x]$, e as linhas $(\pi/2,q_1,0,\pi/2)$, $(\pi/2,q_2,0,\pi/2)$, $(0,q_3,0,0)$; as duas torções levam o eixo prismático de $x_0$ para $y_0$ e depois para $z_0$. No PPPR acrescenta-se $(q_4,0,0,0)$. No cilíndrico a extensão radial começa no eixo da coluna ($r_0=0$) e no esférico a parte fixa da lança é $r_0=a$.
 
 Definem-se as componentes radial e vertical no plano do braço por
 \[
@@ -135,7 +140,18 @@ A posição é $(\rho\cos q_1,\rho\sin q_1,h-V)$. Com $q_2=q_3=0$ o braço fica 
  q_3=\atdois(\pm\sqrt{1-D^2},D),\\
  q_2&=\atdois(h-z,\rho)-\atdois(b\sin q_3,a+b\cos q_3).
 \end{align*}
-Podem resultar até quatro configurações antes da aplicação dos limites. Em uma sequência de pontos, a proximidade das juntas em relação à amostra anterior ajuda a manter o mesmo ramo. No antropomórfico de três graus de liberdade, as soluções geométricas servem de estimativa inicial. A rotina avalia a direta com os deslocamentos locais dos elos e do TCP. Quando resta erro de posição, corrige as juntas por mínimos quadrados amortecidos e verifica os limites, a continuidade e o cruzamento entre o elo distal e a coluna.
+Podem resultar até quatro configurações antes da aplicação dos limites. Em uma sequência de pontos, a proximidade das juntas em relação à amostra anterior ajuda a manter o mesmo ramo.
+
+\textbf{Casos de excentricidade.} Seguindo a tabela de casos dos croquis, $d_r$ é o deslocamento horizontal fixo do eixo da base até o eixo do ombro e $d_v$ é o degrau vertical do elo do ombro. No programa, $d_r$ é a primeira componente de $e_1$ e $d_v$ é a terceira componente de $e_2$. O caso A é o braço alinhado ($d_r=d_v=0$), o caso B tem só $d_r\neq0$ e o caso C tem $d_r\neq0$ e $d_v\neq0$; a interface tem um botão para cada caso. A direta passa a ser
+\[
+ S=a\cos q_2+d_v\sin q_2+b\cos(q_2+q_3),\quad Z=a\sin q_2-d_v\cos q_2+b\sin(q_2+q_3),\quad r=d_r+S,
+\]
+com o centro do pulso em $(r\cos q_1,\,r\sin q_1,\,h-Z)$. Para a inversa, escolhe-se $(r,q_1)=(\rho,\atdois(y,x))$ ou $(-\rho,\atdois(y,x)+\pi)$, com $\rho=\sqrt{x^2+y^2}$, e definem-se $S=r-d_r$, $Z=h-z$, $\theta=q_2-\delta$ e $\beta=q_3+\delta$. Como $S+iZ=e^{i\theta}(L_*+b\,e^{i\beta})$, a lei dos cossenos dá
+\begin{align*}
+ c_\beta&=\frac{S^2+Z^2-L_*^2-b^2}{2L_*b},\qquad \beta=\atdois(\pm\sqrt{1-c_\beta^2},c_\beta),\\
+ \theta&=\atdois(Z,S)-\atdois(b\sin\beta,L_*+b\cos\beta),\qquad q_2=\theta+\delta,\qquad q_3=\beta-\delta.
+\end{align*}
+Com $d_r=d_v=0$ essas expressões coincidem com as anteriores. Nos casos A, B e C o programa usa exatamente essa forma fechada, em \arq{GeometriaWorkspace.inversa_rrr}, para os dois ombros e os dois cotovelos. Só quando os deslocamentos $e_i$ ou o TCP saem desses casos as soluções fechadas passam a ser estimativas iniciais, corrigidas pelo passo DLS da Seção~\ref{sec:dls} sobre o erro de posição. Em todos os casos a rotina verifica os limites, a continuidade e o cruzamento entre o elo distal e a coluna.
 
 Para obter o Jacobiano de posição, deriva-se cada coordenada em relação às três juntas. Com $c_1=\cos q_1$, $s_1=\sin q_1$, $c_{23}=\cos(q_2+q_3)$ e $s_{23}=\sin(q_2+q_3)$, resulta
 \[
@@ -145,7 +161,7 @@ Para obter o Jacobiano de posição, deriva-se cada coordenada em relação às 
  0&-\rho&-bc_{23}
  \end{bmatrix},\qquad \det J_p=ab\rho\sin q_3.
 \]
-A singularidade ocorre quando o cotovelo está esticado ou dobrado, ou quando o centro do pulso está sobre o eixo da base. Na segunda situação, a rotação da primeira junta perde efeito sobre a posição desse centro.
+Com excentricidades, o módulo do determinante passa a $|r\,L_*\,b\sin(q_3+\delta)|$: o caso B desloca a condição radial para $r=0$ e o caso C muda o alinhamento efetivo do cotovelo para $q_3+\delta=k\pi$. A singularidade ocorre quando o cotovelo está esticado ou dobrado, ou quando o centro do pulso está sobre o eixo da base. Na segunda situação, a rotação da primeira junta perde efeito sobre a posição desse centro.
 
 \subsection{Do centro do pulso à ponta da ferramenta}
 \label{sec:pulso}
@@ -156,19 +172,15 @@ O TCP pode estar afastado do ponto de encontro dos eixos do pulso. Seja $d$ o ve
 \]
 A inversa das primeiras três juntas usa $p_c$. Em seguida, a orientação restante $R_{\mathrm{rel}}$ fornece as juntas do pulso. Na direta, a mesma distância é somada de volta, $p_{\mathrm{TCP}}=p_c+R_fd$. O recuo deve girar com a flange. Retirar um comprimento sempre na direção do eixo $x$ do mundo produziria um erro dependente da orientação.
 
-Nos modelos cilíndrico e esférico de seis graus de liberdade, a sequência padrão do pulso é $R_z(A)R_y(B)R_x(C)$, a de rolamento, arfagem e guinada usada pelo livro no Exemplo~2.21. O programa também oferece $X$--$Y$--$X$ e os ângulos de Euler $Z$--$Y$--$Z$ do livro. A sequência $Z$--$Y$--$Z$ fica singular na posição zero, pois o primeiro e o terceiro eixos coincidem, e por isso não foi adotada como padrão. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, um ramo regular é
+Nos três modelos de seis graus de liberdade (cilíndrico, esférico e antropomórfico), a sequência padrão do pulso é $R_{\mathrm{rel}}=R_x(A)R_y(B)R_x(C)$, o produto $R_\alpha R_\beta R_\gamma$ desenhado no quadro em aula (31/08) para o pulso esférico, com os eixos locais $x$, $y$, $x$. É essa sequência que corresponde às linhas 4 a 6 da Tabela~\ref{tab:dh}, com a compensação $K=R_y(\pi/2)$. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, o produto dá $r_{11}=\cos B$, $(r_{21},-r_{31})=\sin B(\sin A,\cos A)$ e $(r_{12},r_{13})=\sin B(\sin C,\cos C)$. Para cada $\sigma=\pm1$,
 \begin{align*}
- A&=\atdois(r_{21},r_{11}),&
- B&=\atdois(-r_{31},\sqrt{r_{11}^2+r_{21}^2}),&
- C&=\atdois(r_{32},r_{33}).
+ B&=\atdois\!\big(\sigma\sqrt{r_{12}^2+r_{13}^2},\,r_{11}\big),&
+ A&=\atdois(\sigma r_{21},-\sigma r_{31}),&
+ C&=\atdois(\sigma r_{12},\sigma r_{13}).
 \end{align*}
-No antropomórfico de seis graus de liberdade utiliza-se $R_x(A)R_y(B)R_x(C)$, o produto $R_\alpha R_\beta R_\gamma$ desenhado no quadro em aula para o pulso esférico sobre o braço 3R. No cartesiano e no SCARA o pulso tem uma única junta, $R_z(q_4)$. Nesse caso,
-\begin{align*}
- A&=\atdois(r_{21},-r_{31}),&
- B&=\atdois(\sqrt{r_{21}^2+r_{31}^2},r_{11}),&
- C&=\atdois(r_{12},r_{13}).
-\end{align*}
-O segundo ramo do pulso $X$--$Y$--$X$ é $(A+\pi,-B,C+\pi)$, com os ângulos reduzidos ao intervalo das juntas. Se $\sin B=0$, os eixos externos são colineares e os dois ângulos externos não podem ser determinados individualmente pela orientação. A pose reconstruída e a continuidade das juntas são os critérios para avaliar a solução.
+O ramo $\sigma=-1$ equivale a $(A+\pi,-B,C+\pi)$, e o programa testa os dois dentro dos limites, ficando com o mais próximo da amostra anterior. Se $\sin B=0$, os eixos externos são colineares (\emph{gimbal lock}): em $B=0$ só a soma $A+C$ é determinada e em $B=\pi$ só a diferença $A-C$. Nesse caso o programa reparte esse ângulo entre as duas juntas externas com o menor deslocamento, sem busca numérica. Por isso, no cilíndrico e no esférico a orientação inicial padrão da interface aponta a ferramenta para baixo, longe de $B=0$. A pose reconstruída e a continuidade das juntas são os critérios para avaliar a solução.
+
+Como alternativa, a interface do cilíndrico e do esférico também oferece $R_z(A)R_y(B)R_x(C)$, a de rolamento, arfagem e guinada do Exemplo~2.21 do livro, resolvida por $A=\atdois(r_{21},r_{11})$, $B=\atdois(-r_{31},\sqrt{r_{11}^2+r_{21}^2})$, $C=\atdois(r_{32},r_{33})$, e os ângulos de Euler $Z$--$Y$--$Z$ da Seç.~2.10.2, resolvidos por $A=\atdois(\sigma r_{23},\sigma r_{13})$, $B=\atdois(\sigma\sqrt{r_{13}^2+r_{23}^2},r_{33})$, $C=\atdois(\sigma r_{32},-\sigma r_{31})$. As três sequências usam a mesma lógica de dois ramos e o mesmo tratamento do alinhamento dos eixos externos. Essas opções não são o padrão e não entram na tabela D--H. No cartesiano e no SCARA o pulso tem uma única junta, $R_z(q_4)$, e o giro pedido em torno de $z$ fornece $q_4$ diretamente (no SCARA, descontando $q_1+q_2$).
 
 \subsection{Espaço de trabalho, percurso e orientação de contato}
 \label{sec:contato}
@@ -181,16 +193,100 @@ Se a superfície é dada por $S(u,v)$ e o percurso por $u(s),v(s)$, o caminho é
  d_s=S_u u'+S_v v',\qquad
  t=\frac{d_s-n(n\transp d_s)}{\|d_s-n(n\transp d_s)\|}.
 \]
-Quando a velocidade temporal é nula no início ou no fim, a derivada geométrica ainda pode definir a tangente. Uma derivada geométrica nula exige tratamento próprio. O referencial do percurso tem colunas $(t,n\times t,n)$. Nos braços, o eixo longitudinal da ferramenta é $x$. Para que a ponta aponte para a superfície, são usados
+Quando a velocidade temporal é nula no início ou no fim, a derivada geométrica ainda pode definir a tangente. Uma derivada geométrica nula exige tratamento próprio. O referencial do percurso tem colunas $(t,n\times t,n)$. Nos braços, o referencial da ferramenta é o seguinte ao da última junta, $\{n+1\}$, como no quadro de 23/09, em que as seis juntas levam de $\{0\}$ a $\{6\}$ e a ferramenta fica em $\{7\}$. Assim, a ferramenta é $\{7\}$ nos braços de seis juntas, $\{5\}$ no SCARA e no cartesiano com pulso (quatro juntas) e $\{4\}$ nos braços de três juntas. As fórmulas abaixo estão escritas para seis juntas; nos demais, troca-se apenas o índice. O eixo longitudinal da ferramenta é $x_7$, e, como nos quadros de 03/08 e 23/09, $z_7$ segue a trajetória e $x_7$ entra na superfície:
 \[
- x_T=-n,\qquad z_T=t,\qquad y_T=z_T\times x_T.
+ x_7=-n,\qquad z_7=t,\qquad y_7=z_7\times x_7 .
 \]
-Na Stewart, a montagem usa $x_T=t$ e $z_T=n$, com $y_T=n\times t$. Em ambos os casos, deve valer $R_T\transp R_T=I$ e $\det R_T=+1$. Verificar apenas as coordenadas da ponta aceitaria também uma ferramenta seguindo a trajetória de lado.
+Na Stewart, cujo referencial da ferramenta é chamado $\{T\}$, a montagem usa $x_T=t$ e $z_T=n$, com $y_T=n\times t$. Em ambos os casos, a rotação da ferramenta ($R_7$ ou $R_T$) deve satisfazer $R\transp R=I$ e $\det R=+1$. Verificar apenas as coordenadas da ponta aceitaria também uma ferramenta seguindo a trajetória de lado.
+
+\subsection{Lei temporal: cúbica, quinta e sétima ordens e LSPB}
+\label{sec:perfil}
+O percurso diz \emph{por onde} a ponta passa, e a lei temporal diz \emph{quando} (Cap.~5, Seç.~5.2). O programa aplica um único perfil ao avanço $s\in[0,1]$ do caminho, e não a cada junta. Com $\xi=t/T$, $0\leq\xi\leq1$, escreve-se $s(\xi)=\sum_i a_i\xi^i$. As derivadas físicas são
+\[
+ \dot s=\frac{s'(\xi)}{T},\qquad \ddot s=\frac{s''(\xi)}{T^2},\qquad \dddot s=\frac{s'''(\xi)}{T^3},
+\]
+pois $d\xi/dt=1/T$. Os coeficientes saem das condições de contorno $s(0)=0$ e $s(1)=1$, com as derivadas indicadas nulas nos dois extremos. Cada condição dá uma equação linear nos $a_i$, e o grau mínimo do polinômio é o número de condições menos um.
+
+\textbf{Cúbica (4 condições).} Com $s(0)=s'(0)=0$ resulta $a_0=a_1=0$. As duas condições em $\xi=1$ dão
+\[
+ a_2+a_3=1,\qquad 2a_2+3a_3=0\ \Rightarrow\ a_2=3,\ a_3=-2,
+\]
+\[
+ s=3\xi^2-2\xi^3,\quad s'=6\xi-6\xi^2,\quad s''=6-12\xi,\quad s'''=-12.
+\]
+
+\textbf{Quinta ordem (6 condições).} Com $s=s'=s''=0$ em $\xi=0$ resulta $a_0=a_1=a_2=0$. Em $\xi=1$:
+\[
+ \begin{aligned}
+ a_3+a_4+a_5&=1\\ 3a_3+4a_4+5a_5&=0\\ 6a_3+12a_4+20a_5&=0
+ \end{aligned}
+ \ \Rightarrow\ a_3=10,\ a_4=-15,\ a_5=6,
+\]
+\[
+ \begin{aligned}
+ s&=10\xi^3-15\xi^4+6\xi^5, & s'&=30\xi^2-60\xi^3+30\xi^4,\\
+ s''&=60\xi-180\xi^2+120\xi^3, & s'''&=60-360\xi+360\xi^2.
+ \end{aligned}
+\]
+
+\textbf{Sétima ordem (8 condições).} Acrescentando $s'''=0$ nos extremos, $a_0=\dots=a_3=0$ e, em $\xi=1$,
+\[
+ \begin{aligned}
+ a_4+a_5+a_6+a_7&=1\\ 4a_4+5a_5+6a_6+7a_7&=0\\ 12a_4+20a_5+30a_6+42a_7&=0\\ 24a_4+60a_5+120a_6+210a_7&=0
+ \end{aligned}
+ \ \Rightarrow\ (a_4,a_5,a_6,a_7)=(35,-84,70,-20),
+\]
+\[
+ \begin{aligned}
+ s&=35\xi^4-84\xi^5+70\xi^6-20\xi^7, & s'&=140\xi^3-420\xi^4+420\xi^5-140\xi^6,\\
+ s''&=420\xi^2-1680\xi^3+2100\xi^4-840\xi^5, & s'''&=840\xi-5040\xi^2+8400\xi^3-4200\xi^4.
+ \end{aligned}
+\]
+
+\textbf{Parábola--reta--parábola (LSPB).} O programa usa trechos de aceleração simétricos com $t_b=T/4$. A área sob a velocidade trapezoidal deve valer 1, logo
+\[
+ v=\frac{1}{T-t_b}=\frac{4}{3T},\qquad a=\frac{v}{t_b}=\frac{16}{3T^2},
+\]
+\[
+ s=\begin{cases} a t^2/2, & 0\leq t\leq t_b,\\ v\,(t-t_b/2), & t_b\leq t\leq T-t_b,\\ 1-a(T-t)^2/2, & T-t_b\leq t\leq T.\end{cases}
+\]
+A velocidade é contínua. A aceleração salta entre $0$ e $\pm a$ nos instantes $0$, $t_b$, $T-t_b$ e $T$.
+
+\textbf{Comparação.} A Tabela~\ref{tab:perfis} resume os quatro perfis para a mesma duração $T$. Os picos foram obtidos das derivadas acima: o de $\dot s$ ocorre em $\xi=\tfrac12$; o de $|\ddot s|$ ocorre nos extremos na cúbica e em $\xi=\tfrac12\mp\tfrac{\sqrt3}{6}$ na quinta ordem.
+\begin{table}[htbp]\centering\small
+\caption{Perfis temporais com $s(0)=0$ e $s(T)=1$.}\label{tab:perfis}
+\begin{tabular}{lcccc}\toprule
+Perfil & Nulas nos extremos & $\max\dot s\cdot T$ & $\max|\ddot s|\cdot T^2$ & $\ddot s$ na partida\\\midrule
+Cúbica & $\dot s$ & $1{,}500$ & $6{,}000$ & $6/T^2$ (salto)\\
+Quinta ordem & $\dot s,\ \ddot s$ & $1{,}875$ & $5{,}774$ & $0$\\
+Sétima ordem & $\dot s,\ \ddot s,\ \dddot s$ & $2{,}188$ & $7{,}513$ & $0$\\
+LSPB ($t_b=T/4$) & $\dot s$ & $1{,}333$ & $5{,}333$ & $16/(3T^2)$ (salto)\\\bottomrule
+\end{tabular}\end{table}
+
+\textbf{Por que a quinta ordem é o padrão.} O robô parte do repouso e para em repouso. Pela seção seguinte, as acelerações das juntas vêm de $J\ddot q=\dot V_d-\dot J\dot q$, e $\dot V_d$ contém o termo $p'(s)\ddot s$. Na cúbica e na LSPB, $\ddot s$ salta de zero para um valor finito no instante da partida. A aceleração pedida às juntas também salta e o arranque (jerk) é impulsivo, o que excita vibrações. A quinta ordem é o polinômio de \emph{menor grau} que zera velocidade e aceleração nos dois extremos (seis condições, seis coeficientes). Assim a aceleração é contínua em todo o movimento e o arranque fica limitado, $|\dddot s|\leq60/T^3$. Seu pico de aceleração é ainda um pouco menor que o da cúbica. A sétima ordem também zera o arranque nos extremos, mas, para a mesma duração, exige velocidade cerca de $17\,\%$ maior e aceleração cerca de $30\,\%$ maior que a quinta ordem. A LSPB tem o menor pico de velocidade, mas a aceleração salta quatro vezes. Por isso a quinta ordem é o padrão, e os outros três perfis ficam disponíveis para comparação na aba \emph{Perfil / arranque}.
+
+\textbf{Verificação.} O arquivo \arq{verificar_simulador_robotica.m} confere, para os quatro perfis: $s(0)=0$, $s(T)=1$ e $\dot s=0$ nos extremos; $\ddot s=0$ nos extremos na quinta e na sétima ordens, e $\dddot s=0$ na sétima; cada derivada contra a diferença central da grandeza anterior (fora dos instantes de troca da LSPB); e os picos da Tabela~\ref{tab:perfis}. Depois executa os quatro perfis nos cinco braços e confere que $s$ é monótono e que a trajetória é aprovada. Com $T=1$ e $2\times10^5$ intervalos, as maiores diferenças entre as derivadas analíticas e as numéricas ficaram entre $10^{-11}$ e $10^{-7}$.
 
 \subsection{Velocidade, aceleração e singularidades}
-Conforme os Capítulos 3 e 5, o perfil temporal define quando cada ponto é atingido. Para duração $T$, um perfil de quinta ordem usa $\xi=t_{\mathrm{tempo}}/T$ e $s=10\xi^3-15\xi^4+6\xi^5$. A velocidade e a aceleração desejadas resultam de $\dot p=p'(s)\dot s$ e $\ddot p=p''(s)\dot s^2+p'(s)\ddot s$. Mesmo em um trecho percorrido com $\dot s$ constante, a curvatura pode produzir aceleração.
+Conforme os Capítulos 3 e 5, o perfil temporal da Seção~\ref{sec:perfil} define quando cada ponto é atingido. A velocidade e a aceleração desejadas resultam de $\dot p=p'(s)\dot s$ e $\ddot p=p''(s)\dot s^2+p'(s)\ddot s$. Mesmo em um trecho percorrido com $\dot s$ constante, a curvatura pode produzir aceleração.
 
-O Jacobiano geométrico relaciona $\dot q$ ao vetor $(v,\omega)$. Para uma junta rotativa, de eixo unitário $u_i$ que passa por $o_i$, a coluna é $[u_i\times(p_{\mathrm{TCP}}-o_i);\,u_i]$. Para uma junta prismática é $[u_i;\,0]$. Todos os vetores devem estar no mesmo referencial. Resulta $\dot p=J_v\dot q$ e $\ddot p=J_v\ddot q+\dot J_v\dot q$. Nos planejadores de três graus de liberdade, o programa resolve $J_v\dot q=v_d$ e $J_v\ddot q=a_d-\dot J_v\dot q$, com amortecimento próximo de singularidades e estimativa temporal de $\dot J_v$. No planejador com pulso, primeiro se obtém a sequência $q(t_k)$ pela inversa. As diferenças temporais fornecem $\dot q$ e $\ddot q$, o Jacobiano fornece $(v,\omega)$ e as diferenças dessas velocidades fornecem as acelerações. Na Stewart, as velocidades e acelerações dos atuadores também são estimadas a partir da sequência de comprimentos. A velocidade angular $\omega$ e as três derivadas dos ângulos de Euler são grandezas diferentes. Perto de uma singularidade, o menor valor singular do Jacobiano diminui e um movimento pequeno da ponta pode exigir deslocamentos articulares grandes.
+O Jacobiano segue o Cap.~3, Seç.~3.10, do livro: cada elemento é a derivada de uma equação de posição em relação a uma junta, $J_L=\partial p/\partial q$. As fórmulas derivadas de cada braço (por exemplo, no antropomórfico, com $\rho=l_2\cos q_2+l_3\cos(q_2+q_3)$, a primeira coluna é $(-\rho\sin q_1,\ \rho\cos q_1,\ 0)$) aparecem na aba de equações do programa. Para calcular a matriz em cada amostra, inclusive com pulso e excentricidades, o programa monta as mesmas colunas de forma equivalente, pelo eixo da junta e pelo braço de alavanca, como no resumo das aulas. O Jacobiano relaciona $\dot q$ ao vetor $(v,\omega)$. Para uma junta rotativa, de eixo unitário $u_i$ que passa por $o_i$, a coluna é $[u_i\times(p_{\mathrm{TCP}}-o_i);\,u_i]$. Para uma junta prismática é $[u_i;\,0]$. Todos os vetores devem estar no mesmo referencial. Resulta $(\dot p,\omega)=J\dot q$ e $(\ddot p,\dot\omega)=J\ddot q+\dot J\dot q$. Em todos os planejadores dos braços, a posição de cada amostra vem da inversa e as referências articulares vêm de
+\[
+ J\dot q=V_d,\qquad J\ddot q=\dot V_d-\dot J\dot q,
+\]
+resolvidas pelo passo DLS da Seção~\ref{sec:dls}. Nos modelos de três graus de liberdade usa-se só a parte linear, $V_d=v_d$. No planejador com pulso, $V_d=(v_d,\omega_d)$ e $\dot V_d=(a_d,\dot\omega_d)$, com $[\omega_d]_\times=\dot R_dR_d\transp$ obtida da orientação desejada da ferramenta. O termo $\dot J$ é estimado pela variação de $J$ entre amostras consecutivas. As velocidades e acelerações da ponta mostradas nos gráficos são recalculadas por $J\dot q$ e $J\ddot q+\dot J\dot q$, de modo que qualquer erro introduzido pelo amortecimento aparece no gráfico. Os pontos intermediários do braço (fim de cada elo e centro do pulso) usam o mesmo método: cada um tem seu Jacobiano geométrico, com as colunas apenas das juntas anteriores a ele, e $v=J\dot q$, $a=J\ddot q+\dot J\dot q$ (arquivo \arq{jacobiano_pontos_cadeia.m}). Na Stewart, as velocidades e acelerações dos atuadores vêm das fórmulas analíticas da Seção~\ref{sec:stewart}. A velocidade angular $\omega$ e as três derivadas dos ângulos de Euler são grandezas diferentes. Perto de uma singularidade, o menor valor singular do Jacobiano diminui e um movimento pequeno da ponta pode exigir deslocamentos articulares grandes.
+
+\textbf{Por que a forma geométrica dá o mesmo Jacobiano da Seç.~3.10.} No livro, a coluna $i$ do Jacobiano de posição é a derivada $\partial p/\partial q_i$ da posição da ponta. Quando só a junta $i$ varia, tudo o que vem depois dela se move como um corpo rígido:
+\begin{itemize}
+\item \emph{Junta rotativa}, de eixo unitário $u_i$ passando por $o_i$: a ponta gira em torno desse eixo. Um giro $\mathrm{d}q_i$ desloca a ponta de $\mathrm{d}p=(u_i\,\mathrm{d}q_i)\times(p-o_i)$, logo $\partial p/\partial q_i=u_i\times(p-o_i)$, e a coluna angular é $u_i$.
+\item \emph{Junta prismática}, de direção $u_i$: a ponta translada ao longo de $u_i$, logo $\partial p/\partial q_i=u_i$, e a coluna angular é nula.
+\end{itemize}
+Portanto as duas formas calculam a mesma derivada; a geométrica só não precisa escrever $p(q)$ por extenso. No antropomórfico sem excentricidades, com $p=(\rho\cos q_1,\ \rho\sin q_1,\ l_1-v)$, $\rho=l_2\cos q_2+l_3\cos(q_2+q_3)$ e $v=l_2\sin q_2+l_3\sin(q_2+q_3)$:
+\begin{itemize}
+\item junta 1, $u_1=e_z$ pela origem: $e_z\times p=(-\rho\sin q_1,\ \rho\cos q_1,\ 0)$, que é exatamente $\partial p/\partial q_1$;
+\item junta 2, $u_2=(-\sin q_1,\ \cos q_1,\ 0)$ pelo ombro $o_2=(0,0,l_1)$: $u_2\times(p-o_2)=(-v\cos q_1,\ -v\sin q_1,\ -\rho)$, que é exatamente $\partial p/\partial q_2$.
+\end{itemize}
+O programa usa a forma geométrica porque, com o pulso de três juntas e as excentricidades, as expressões derivadas ficam longas, enquanto os eixos $u_i$ e as origens $o_i$ já saem da cinemática direta de cada amostra. As fórmulas derivadas continuam na aba de equações e neste relatório. Para garantir que as duas coincidem, o verificador (\arq{conferirJacobianoDerivado}) avalia as fórmulas derivadas da Seç.~3.10 nas juntas de todas as amostras de uma trajetória de cada um dos cinco braços e as compara com a matriz usada pelos planejadores: a maior diferença foi $8\times10^{-17}$, nível do arredondamento numérico. O Jacobiano completo, com pulso, também é comparado com a derivada numérica da cinemática direta.
 
 A Tabela~\ref{tab:sing} reúne as condições de singularidade de cada braço. As do braço vêm dos determinantes do Jacobiano de posição no centro do pulso. Nos pulsos de três eixos, $B=0$ ou $\pi$ alinha o primeiro e o terceiro eixos, situação conhecida como \emph{gimbal lock}; só a soma ou a diferença dos dois ângulos externos fica determinada.
 
@@ -204,13 +300,22 @@ Cartesiano PPP & $1$ & nunca\\
 Cilíndrico RPP & $|q_3|$ & centro do pulso sobre o eixo da base ($r=0$)\\
 Esférico RRP & $r^2|\cos q_2|$ & $r=0$ ou braço vertical\\
 SCARA RRP & $ab|\sin q_2|$ & elos alinhados ($q_2=0$ ou $\pi$)\\
-Antropomórfico RRR & $ab|\rho\sin q_3|$ & centro do pulso no eixo da base ou cotovelo esticado/dobrado\\
+Antropomórfico RRR & $L_*b|r\sin(q_3+\delta)|$ & $r=0$ ou cotovelo alinhado ($q_3+\delta=k\pi$)\\
 Pulso de três eixos & $|\sin B|$ & $B=0$ ou $\pi$ (eixos 1 e 3 alinhados)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Para atravessar essas regiões, o programa usa mínimos quadrados amortecidos (DLS): resolve $(J\transp J+\mu^2I)\,\dot q=J\transp v$. Em cada direção singular de valor $\sigma_i$, o ganho passa de $1/\sigma_i$ para $\sigma_i/(\sigma_i^2+\mu^2)$, que nunca passa de $1/(2\mu)$. Assim as juntas não disparam, ao custo de um pequeno erro na tarefa, que é registrado.
+\label{sec:dls}Para atravessar essas regiões, todas as equações da forma $Jx\simeq b$ (passo de posição, velocidade e aceleração) são resolvidas por mínimos quadrados amortecidos (DLS), na função \arq{passo_dls.m}. A solução minimiza $\tfrac12\|Jx-b\|^2+\tfrac{\mu^2}{2}\|x\|^2$, ou seja, $(J\transp J+\mu^2I)\,x=J\transp b$. Com a decomposição $J=U\Sigma V\transp$,
+\[
+ x=\sum_i \frac{\sigma_i}{\sigma_i^2+\mu^2}\,v_i\,(u_i\transp b).
+\]
+Em cada direção singular, o ganho passa de $1/\sigma_i$ para $\sigma_i/(\sigma_i^2+\mu^2)$, que nunca passa de $1/(2\mu)$. Assim as juntas não disparam, ao custo de um pequeno erro na tarefa, que é registrado. O amortecimento varia de forma suave com o menor valor singular:
+\[
+ s=\operatorname{sat}_{[0,1]}\!\left(\frac{\sigma_{\mathrm{alto}}-\sigma_{\min}}{\sigma_{\mathrm{alto}}-\sigma_{\mathrm{baixo}}}\right),\qquad
+ \mu=\mu_{\mathrm{baixo}}+(\mu_{\mathrm{alto}}-\mu_{\mathrm{baixo}})(3s^2-2s^3).
+\]
+Em boa condição ($\sigma_{\min}\ge\sigma_{\mathrm{alto}}$) usa-se $\mu_{\mathrm{baixo}}$, normalmente zero, e a solução é a inversa comum; perto da singularidade o amortecimento cresce até $\mu_{\mathrm{alto}}$. O programa usa as escalas identidade, $S_x=S_q=I$, pois cada planejador já trabalha em metros e radianos.
 
 \subsection{Plataforma de Stewart 6-UPS}
 \label{sec:stewart}
@@ -225,13 +330,22 @@ Se o TCP tiver excentricidade local $e$, sua posição é $p+Re$. Na direta são
  \Phi_i=\|p+RP_i-B_i\|^2-(L_{0i}+q_i)^2=0,\qquad i=1,\ldots,6.
  \label{eq:fechamento}
 \end{equation}
-Na direta numérica, a função usa o resíduo em metros $f_i=\|\ell_i\|-(L_{0i}+q_i)$. Para comprimentos positivos, $f_i=0$ e $\Phi_i=0$ descrevem o mesmo fechamento. A cada iteração de Gauss--Newton amortecido, o programa lineariza os seis resíduos em relação à posição e aos ângulos de Euler, limita a correção e reduz o passo até encontrar uma diminuição da norma do resíduo. A convergência é verificada pelo maior valor de $|f_i|$. Usar a pose anterior como estimativa inicial favorece a continuidade do modo de montagem. A verificação consiste em recalcular as ancoragens e os comprimentos na pose recuperada.
+Na direta numérica, a função usa o resíduo em metros $f_i=\|\ell_i\|-(L_{0i}+q_i)$. Para comprimentos positivos, $f_i=0$ e $\Phi_i=0$ descrevem o mesmo fechamento. A direta é resolvida pelo método de Newton--Raphson, um método numérico para resolver sistemas de equações. Ele não tem relação com a mecânica newtoniana: a dinâmica da Stewart, na etapa seguinte, usa Euler--Lagrange com multiplicadores, sem misturar equações de Newton. O livro não trata a cinemática da Stewart (o Cap.~2 apenas cita os manipuladores paralelos), e a direta de uma Stewart geral não tem solução fechada; por isso o resumo das aulas indica resolver as seis equações em conjunto por Newton com busca de passo ou DLS. A cada iteração de Newton--Raphson, o programa lineariza os seis resíduos em relação a uma pequena translação $\delta p$ e a uma pequena rotação $\delta\omega$ do prato, ambas na base. A linha $i$ do Jacobiano é $[u_i\transp\ (r_i\times u_i)\transp]$, a mesma do Jacobiano das pernas. O passo resolve $J_g\,\delta\xi\simeq-f$ pelo DLS da Seção~\ref{sec:dls} e atualiza
+\[
+ p\leftarrow p+\alpha\,\delta p,\qquad R\leftarrow \exp\!\big([\alpha\,\delta\omega]_\times\big)R,
+\]
+com $\alpha=1,\tfrac12,\tfrac14,\ldots$ reduzido até a norma do resíduo diminuir. Os ângulos $R_z(\psi)R_y(\theta)R_x(\phi)$ são extraídos de $R$ só ao final de cada passo. A convergência é verificada pelo maior valor de $|f_i|$. Usar a pose anterior como estimativa inicial favorece a continuidade do modo de montagem. A verificação consiste em recalcular as ancoragens e os comprimentos na pose recuperada.
 
 Derivando $L_i$ e definindo $u_i=\ell_i/L_i$, obtém-se
 \[
  \dot q_i=u_i\transp v+(r_i\times u_i)\transp\omega .
 \]
-As seis linhas formam o Jacobiano das pernas. Se ele perder posto, um movimento infinitesimal do prato pode ocorrer sem variação instantânea dos seis comprimentos. Portanto, verificar os cursos e o condicionamento do Jacobiano são duas verificações distintas.
+As seis linhas formam o Jacobiano das pernas. Para a aceleração, deriva-se $u_i=\ell_i/L_i$, o que dá $\dot u_i=(I-u_iu_i\transp)v_i/L_i$, com $v_i=v+\omega\times r_i$. Assim, o programa calcula para cada perna
+\[
+ \dot q_i=u_i\transp v_i,\qquad
+ \ddot q_i=u_i\transp\big(a+\dot\omega\times r_i+\omega\times(\omega\times r_i)\big)+\frac{v_i\transp(I-u_iu_i\transp)v_i}{L_i},
+\]
+em que $v$ e $a$ são a velocidade e a aceleração do centro do prato. Quando o TCP tem excentricidade, com $d=Re$, elas vêm do movimento pedido para a ferramenta por $v=v_E-\omega\times d$ e $a=a_E-\dot\omega\times d-\omega\times(\omega\times d)$. O verificador compara essas fórmulas com diferenças finitas dos comprimentos. Na própria janela, o resumo da simulação mostra os três resíduos pedidos no roteiro: o de posição (maior $|f_i|$ da direta), o de velocidade, $\max|\dot q_i-\Delta q_i/\Delta t|$, e o de aceleração, $\max|\ddot q_i-\Delta\dot q_i/\Delta t|$, em que $\Delta/\Delta t$ é a diferença central entre amostras. Os dois últimos diminuem com o quadrado do passo de tempo. Se o Jacobiano perder posto, um movimento infinitesimal do prato pode ocorrer sem variação instantânea dos seis comprimentos. Portanto, verificar os cursos e o condicionamento do Jacobiano são duas verificações distintas.
 
 %=========================================================================
 \section{Comparação com os capítulos do livro}
@@ -251,14 +365,14 @@ Esta seção separa, para cada manipulador, o que foi feito, o que coincide com 
 \textbf{Escolha do projeto.} O desenho como pórtico, com dois trilhos e uma ponte. A escala de $0{,}8\times0{,}8\times0{,}5$ m, inspirada em um pórtico comercial, e a posição do zero. O pulso de um único eixo $z$. A montagem fixa da ferramenta com ângulo $\beta$ ($45^\circ$ ou $90^\circ$), descrita na Seção~\ref{sec:axial}. Como o pulso só gira em torno de $z$, a montagem fixa é o que permite apontar a ferramenta contra a superfície. Isso decorre da Seç.~1.8, mas o valor de $\beta$ foi escolhido para os exemplos.
 
 \subsection{Cilíndrico RPP}
-\textbf{O que fizemos.} Direta $(q_3\cos q_1,\,q_3\sin q_1,\,h+q_2)$, inversa por $\atdois$ e pulso $Z$--$Y$--$X$ na versão de seis juntas.
+\textbf{O que fizemos.} Direta $(q_3\cos q_1,\,q_3\sin q_1,\,h+q_2)$, inversa por $\atdois$ e pulso $X$--$Y$--$X$ na versão de seis juntas.
 
 \textbf{Segue o livro.} A Eq.~(2.33), $T_{\mathrm{cil}}=\mathrm{Trans}(0,0,l)\,\mathrm{Rot}(z,\alpha)\,\mathrm{Trans}(r,0,0)$, dá a mesma posição com $\alpha=q_1$, $l=h+q_2$ e $r=q_3$. A translação em $z$ e a rotação em torno de $z$ comutam, então a ordem do produto no programa não altera o resultado. A inversa segue a mesma lógica: $\alpha=\atdois(p_y,p_x)$, $r$ pela distância ao eixo e $l=p_z$. O livro observa que a rotação $\alpha$ também gira o referencial da mão e que é possível desfazê-la com $\mathrm{Rot}(a,-\alpha)$. No programa, o pulso faz essa correção ao resolver $R_{\mathrm{rel}}=({}^0R_3)\transp R_{f,d}$.
 
 \textbf{Escolha do projeto.} O nome RPP lista as juntas na ordem da base para a ponta. O Cap.~1 chama o mesmo robô de PRP, contando os tipos de junta. A altura $h$ da coluna e os cursos são escolhas, e o curso radial mínimo positivo faz o programa usar só o ramo $q_3>0$. O desenho mostra a coluna e um toco de 4 cm do braço radial atrás do carro.
 
 \subsection{Esférico RRP}
-\textbf{O que fizemos.} Direta $R_z(q_1)T_z(h)R_y(q_2)T_x(a+q_3)$, inversa por $\atdois$ e pulso $Z$--$Y$--$X$.
+\textbf{O que fizemos.} Direta $R_z(q_1)T_z(h)R_y(q_2)T_x(a+q_3)$, inversa por $\atdois$ e pulso $X$--$Y$--$X$.
 
 \textbf{Segue o livro.} A Eq.~(2.35) usa $T_{\mathrm{esf}}=\mathrm{Rot}(z,\gamma)\,\mathrm{Rot}(y,\beta)\,\mathrm{Trans}(0,0,r)$, com $\beta$ medido a partir da vertical. A posição do programa é a mesma com $\gamma=q_1$, $\beta=q_2+\pi/2$, $r=a+q_3$ e a origem elevada de $h$. A inversa segue o Exemplo~2.19: o azimute vem de $\atdois(p_y,p_x)$ e os outros dois valores vêm da distância e da altura. O próprio livro avisa que as coordenadas esféricas podem ser definidas em outras ordens e que é preciso usar as equações coerentes com a ordem escolhida.
 
@@ -272,28 +386,28 @@ Esta seção separa, para cada manipulador, o que foi feito, o que coincide com 
 \textbf{Escolha do projeto.} Resolver a inversa pela geometria do triângulo formado pelos dois elos, em vez de multiplicar matrizes inversas como no livro. As duas formas levam às mesmas equações. O ramo do cotovelo é mantido pela continuidade. Os comprimentos de 235 e 275 mm seguem a escala de um SCARA comercial, mas a altura e os cursos são didáticos. O pulso só gira em torno de $z$ e a garra é sempre vertical, como no livro; o SCARA não usa a montagem inclinada do cartesiano. O desenho mostra a haste vertical rígida atravessando a ponta do segundo elo.
 
 \subsection{Antropomórfico RRR}
-\textbf{O que fizemos.} Direta pelo produto de transformações e pela tabela D--H (Tabela~\ref{tab:dh}), inversa geométrica com até quatro ramos, refinamento por mínimos quadrados amortecidos e pulso $X$--$Y$--$X$ na versão de seis juntas.
+\textbf{O que fizemos.} Direta pelo produto de transformações e pela tabela D--H (Tabela~\ref{tab:dh}), inversa em forma fechada com até quatro ramos nos casos de excentricidade A, B e C, refinamento por DLS só fora desses casos e pulso $X$--$Y$--$X$ na versão de seis juntas.
 
 \textbf{Segue o livro.} A direta como produto $A_1A_2A_3$ das matrizes D--H segue a Seç.~2.12. Na Seç.~2.13, o livro resolve a inversa de um robô articulado de seis eixos multiplicando a equação pelas inversas das matrizes $A_i$. Daí saem $\theta_1=\atdois(p_y,p_x)$ ou esse valor mais $180^\circ$, e uma relação de soma de quadrados para o cotovelo, que é a lei dos cossenos. O programa obtém essas mesmas relações pela geometria do plano do braço. A separação entre posição do centro do pulso e orientação segue as Seç.~2.10 e 2.11. O Jacobiano de posição é calculado derivando as equações da direta em relação a cada junta, como no Cap.~3, Seç.~3.10, Eq.~(3.23).
 
-\textbf{Escolha do projeto.} O sinal da rotação $R_y$, em que $q_2$ positivo abaixa o braço, segue o exemplo do quadro em aula. O pulso $X$--$Y$--$X$ foi escolhido porque o primeiro eixo do pulso fica ao longo do antebraço. O livro resolve o pulso por rolamento, arfagem e guinada ou por ângulos de Euler $Z$--$Y$--$Z$, e o método de solução por $\atdois$ é o mesmo. As dimensões usam a escala de um braço colaborativo comercial, sem reproduzir seus deslocamentos e limites. O refinamento numérico, os deslocamentos locais $e_1$, $e_2$, $e_3$ e a verificação de cruzamento entre o elo distal e a coluna também são do projeto.
+\textbf{Escolha do projeto.} O sinal da rotação $R_y$, em que $q_2$ positivo abaixa o braço, segue o exemplo do quadro em aula. O pulso $X$--$Y$--$X$ segue o quadro de 31/08 (o primeiro eixo do pulso fica ao longo do antebraço). O livro resolve o pulso por rolamento, arfagem e guinada ou por ângulos de Euler $Z$--$Y$--$Z$, e o método de solução por $\atdois$ é o mesmo; essas duas sequências ficam apenas como opção de comparação. As dimensões usam a escala de um braço colaborativo comercial, sem reproduzir seus deslocamentos e limites. O refinamento numérico fora dos casos A, B e C, os deslocamentos locais $e_1$, $e_2$, $e_3$ e a verificação de cruzamento entre o elo distal e a coluna também são do projeto.
 
 \subsection{Pulso e referencial da ferramenta}
-\textbf{Segue o livro.} A sequência $Z$--$Y$--$X$ dos modelos cilíndrico e esférico é a de rolamento, arfagem e guinada da Seç.~2.10.1, $\mathrm{RPY}=\mathrm{Rot}(a,\phi_a)\,\mathrm{Rot}(o,\phi_o)\,\mathrm{Rot}(n,\phi_n)$, Eq.~(2.37). As fórmulas de $A$, $B$ e $C$ da Seção~\ref{sec:pulso} são as Eqs.~(2.41) a (2.43) escritas de outra forma, com $B$ no ramo de cosseno positivo. A combinação de posição e orientação, $R_{\mathrm{rel}}=({}^0R_3)\transp R_{f,d}$, é a ideia da Seç.~2.11, em que a matriz final é o produto da parte de posição pela parte de orientação.
+\textbf{Segue o livro.} O pulso padrão $X$--$Y$--$X$ é resolvido por $\atdois$ como os ângulos de Euler da Seç.~2.10.2, apenas com outra ordem de eixos. A opção $Z$--$Y$--$X$ do cilíndrico e do esférico é a de rolamento, arfagem e guinada da Seç.~2.10.1, $\mathrm{RPY}=\mathrm{Rot}(a,\phi_a)\,\mathrm{Rot}(o,\phi_o)\,\mathrm{Rot}(n,\phi_n)$, Eq.~(2.37), e suas fórmulas são as Eqs.~(2.41) a (2.43) escritas de outra forma, com $B$ no ramo de cosseno positivo. A combinação de posição e orientação, $R_{\mathrm{rel}}=({}^0R_3)\transp R_{f,d}$, é a ideia da Seç.~2.11, em que a matriz final é o produto da parte de posição pela parte de orientação.
 
-O livro chama de $n$, $o$ e $a$ os eixos da mão (Seç.~2.3). O eixo $a$, de abordagem, é aquele ao longo do qual a ferramenta chega à peça. O eixo $o$ é a orientação e $n=o\times a$. Na ferramenta dos braços, $x_T=-n_{\mathrm{sup}}$ é a abordagem, $z_T=t$ é a orientação e $y_T=z_T\times x_T$ é o eixo $n$ do livro. Trata-se apenas de uma troca cíclica de nomes, $[x_T\ y_T\ z_T]=[a\ n\ o]$, que mantém $\det R_T=+1$. A tangente $t$ vem da derivada do caminho, como nos movimentos diferenciais do Cap.~3.
+O livro chama de $n$, $o$ e $a$ os eixos da mão (Seç.~2.3). O eixo $a$, de abordagem, é aquele ao longo do qual a ferramenta chega à peça. O eixo $o$ é a orientação e $n=o\times a$. Na ferramenta dos braços, $x_7=-n_{\mathrm{sup}}$ é a abordagem, $z_7=t$ é a orientação e $y_7=z_7\times x_7$ é o eixo $n$ do livro. Trata-se apenas de uma troca cíclica de nomes, $[x_7\ y_7\ z_7]=[a\ n\ o]$, que mantém $\det R_7=+1$. A tangente $t$ vem da derivada do caminho, como nos movimentos diferenciais do Cap.~3.
 
-\textbf{Escolha do projeto.} Modelar a ferramenta comprida ao longo de $x$, e não de $z$ como no livro. Na Stewart, $z_T$ coincide com a normal da superfície e a abordagem ocorre ao longo de $-z_T$. Construir o referencial a partir da tangente e da normal atende ao item que o professor indicou como prioridade.
+\textbf{Segue o quadro.} A ferramenta dos braços é o referencial $\{n+1\}$ dos quadros de 03/08 e 23/09 ($\{7\}$ com seis juntas), com $x_7$ ao longo da ferramenta, entrando na superfície, e $z_7$ tangente à trajetória. O livro usa $z$ como eixo de abordagem; a diferença é só de nome dos eixos. Na Stewart, $z_T$ coincide com a normal da superfície e a abordagem ocorre ao longo de $-z_T$. Construir o referencial a partir da tangente e da normal atende ao item que o professor indicou como prioridade.
 
 \subsection{Trajetórias e Jacobiano}
 \textbf{Segue o livro.} A distinção entre percurso (geometria) e trajetória (tempo) é a do Cap.~5, Seç.~5.2. Os perfis cúbico, de quinta ordem, de sétima ordem e LSPB são os polinômios da Seç.~5.4. Para seguir um caminho cartesiano, a Seç.~5.6 divide o percurso em pequenos trechos e aplica a inversa em cada ponto intermediário. O programa faz exatamente isso em cada amostra. O Jacobiano de posição é obtido derivando a cinemática, como na Seç.~3.10.
 
-\textbf{Escolha do projeto.} Aplicar um único perfil temporal ao parâmetro $s$ do caminho, em vez de um perfil por junta. O número de amostras e o refinamento quando há salto entre amostras. A forma geométrica das colunas do Jacobiano, $u_i\times(p-o_i)$ para junta rotativa e $u_i$ para prismática, dá o mesmo resultado que derivar as equações, mas evita derivar expressões longas. O amortecimento perto de singularidades e os limiares de alerta também são escolhas numéricas.
+\textbf{Escolha do projeto.} Aplicar um único perfil temporal ao parâmetro $s$ do caminho, em vez de um perfil por junta. O número de amostras e o refinamento quando há salto entre amostras. Calcular numericamente as colunas do Jacobiano pela forma geométrica, $u_i\times(p-o_i)$ para junta rotativa e $u_i$ para prismática, em vez de avaliar as expressões derivadas da Seç.~3.10. As duas dão a mesma matriz: o verificador avalia as fórmulas derivadas nas juntas de uma trajetória real de cada um dos cinco braços e as compara com a matriz usada, com diferença máxima de $8\times10^{-17}$. O amortecimento perto de singularidades e os limiares de alerta também são escolhas numéricas.
 
 \subsection{Plataforma de Stewart}
 \textbf{Segue o livro.} Os Capítulos 1 a 5 citam os manipuladores paralelos (Cap.~2, Seç.~2.2, Figura~2.3), mas não desenvolvem sua cinemática. Da teoria dos capítulos vêm as ferramentas usadas no modelo: transformação homogênea do prato, rotação $R_z(\psi)R_y(\theta)R_x(\phi)$ igual à da Eq.~(2.37) e derivação dos comprimentos para obter o Jacobiano das pernas, como no Cap.~3. A dinâmica com multiplicadores de Lagrange segue o Cap.~4 e o que o professor pediu (Seção~\ref{sec:din}).
 
-\textbf{Escolha do projeto.} O modelo de fechamento vetorial, as seis restrições da Eq.~\eqref{eq:fechamento} e a solução da direta por Gauss--Newton amortecido. A geometria: raios de $0{,}40$ e $0{,}32$ m, meios ângulos de $20^\circ$ e $15^\circ$, ordem $6,1,2,3,4,5$ das ancoragens, $L_{0i}=0$ e cursos de $0{,}28$ a $0{,}72$ m. Esses valores atendem à correção que o professor pediu para os discos e as pernas. Na pose centrada, as pernas ficam a cerca de $23^\circ$ da vertical e o número de condição do Jacobiano é $3{,}5$. Pernas totalmente verticais deixariam a rotação em torno de $z$ sem rigidez, por isso se manteve uma inclinação. O TCP com $z_T$ na normal e o caminho padrão reduzido, que limita a inclinação da pior perna a cerca de $32^\circ$ ao longo da reta de exemplo, também são escolhas.
+\textbf{Escolha do projeto.} O modelo de fechamento vetorial, as seis restrições da Eq.~\eqref{eq:fechamento} e a solução da direta por Newton--Raphson com passo DLS e atualização da rotação por $\exp([\delta\omega]_\times)$. A geometria: raios de $0{,}40$ e $0{,}32$ m, meios ângulos de $20^\circ$ e $15^\circ$, ordem $6,1,2,3,4,5$ das ancoragens, $L_{0i}=0$ e cursos de $0{,}28$ a $0{,}72$ m. Esses valores atendem à correção que o professor pediu para os discos e as pernas. Na pose centrada, as pernas ficam a cerca de $23^\circ$ da vertical e o número de condição do Jacobiano é $3{,}5$. Pernas totalmente verticais deixariam a rotação em torno de $z$ sem rigidez, por isso se manteve uma inclinação. O TCP com $z_T$ na normal e o caminho padrão reduzido, que limita a inclinação da pior perna a cerca de $32^\circ$ ao longo da reta de exemplo, também são escolhas.
 
 \subsection{Escolhas apenas de visualização}
 Algumas decisões mudam só o desenho e não entram em nenhum cálculo: o pórtico do cartesiano, a haste do SCARA, os tocos dos braços cilíndrico e esférico, o prato semitransparente da Stewart, as setas de sentido do percurso e o deslocamento de 3 mm das linhas do caminho ao longo da normal, para que não fiquem escondidas dentro da superfície. As superfícies de exemplo da interface têm raios de 10, 8 e 6 cm nos braços e de 15, 12 e 9 cm na Stewart, para que o percurso fique visível. Os ensaios da Seção~\ref{sec:ensaios} usam os semieixos de 5, 4 e 3 cm indicados ali.
@@ -317,10 +431,10 @@ Cartesiano & Eq.~(2.32) e Exemplo 2.16; pórtico (Cap.~1) & Desenho de pórtico;
 Cilíndrico & Eq.~(2.33); inversa por $\atdois$; correção da orientação por rotação & Nome RPP; ordem do produto; altura $h$; ramo $q_3>0$\\
 Esférico & Eq.~(2.35) com $\beta=q_2+\pi/2$; Exemplo 2.19 & $q_2$ a partir da horizontal; extensão em $x$; parte fixa $a$\\
 SCARA & Descrição da Seç.~1.10; D--H válida para SCARA (2.12) & Inversa geométrica; escala comercial; garra vertical $G$ e pulso $R_z$ (Fig.~1.5, Ex.~2.31)\\
-Antropomórfico & D--H (2.12); inversa da Seç.~2.13 (mesmas relações); Jacobiano por derivação (3.10) & Sinal de $R_y$; pulso $X$--$Y$--$X$; refinamento numérico; deslocamentos $e_i$\\
-Pulso e ferramenta & RPY Eq.~(2.37) e Eqs.~(2.41)--(2.43); eixos $n,o,a$ (2.3); tangente diferencial (Cap.~3) & Ferramenta ao longo de $x$, com $[x\ y\ z]=[a\ n\ o]$\\
-Trajetórias & Percurso e trajetória (5.2); polinômios e LSPB (5.4); trajetória cartesiana por pontos (5.6) & Perfil aplicado a $s$; número de amostras; forma geométrica do Jacobiano; amortecimento\\
-Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, RPY e derivação dos Cap.~2 e 3 & Fechamento vetorial; Gauss--Newton; geometria das ancoragens; caminho padrão\\
+Antropomórfico & D--H (2.12); inversa da Seç.~2.13 (mesmas relações); Jacobiano por derivação (3.10) & Sinal de $R_y$; pulso $X$--$Y$--$X$; casos A/B/C de excentricidade; refinamento DLS fora deles\\
+Pulso e ferramenta & Ângulos de Euler por $\atdois$ (2.10); RPY Eq.~(2.37) como opção; eixos $n,o,a$ (2.3); tangente diferencial (Cap.~3) & Pulso $X$--$Y$--$X$ com $K=R_y(\pi/2)$; ferramenta ao longo de $x$, com $[x\ y\ z]=[a\ n\ o]$\\
+Trajetórias & Percurso e trajetória (5.2); polinômios e LSPB (5.4); trajetória cartesiana por pontos (5.6) & Perfil aplicado a $s$; número de amostras; forma geométrica do Jacobiano; DLS com $\mu$ suave\\
+Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, RPY e derivação dos Cap.~2 e 3 & Fechamento vetorial; Newton--Raphson com passo DLS; geometria das ancoragens; caminho padrão\\
 \end{longtable}}
 
 %=========================================================================
@@ -343,9 +457,9 @@ A Tabela~\ref{tab:ensaios} apresenta máximos calculados sobre as 41 amostras de
 \begin{tabular}{lrrrr}\toprule
 &\multicolumn{2}{c}{Antropomórfico}&\multicolumn{2}{c}{Stewart}\\
 Tarefa & $e_p$ (m)&$e_R$ (rad)&$e_p$ (m)&$e_{\mathrm{eixo}}$\\\midrule
-Plano & $1{,}57\times10^{-16}$ & $1{,}53\times10^{-16}$ & $7{,}91\times10^{-9}$ & $2{,}66\times10^{-9}$\\
-Elipsoide & $1{,}76\times10^{-16}$ & $1{,}39\times10^{-16}$ & $3{,}50\times10^{-9}$ & $2{,}71\times10^{-8}$\\
-Superfície livre & $1{,}57\times10^{-16}$ & $2{,}22\times10^{-16}$ & $2{,}10\times10^{-9}$ & $4{,}77\times10^{-9}$\\\bottomrule
+Plano & $1{,}57\times10^{-16}$ & $1{,}66\times10^{-16}$ & $9{,}20\times10^{-9}$ & $3{,}48\times10^{-11}$\\
+Elipsoide & $1{,}76\times10^{-16}$ & $1{,}65\times10^{-16}$ & $7{,}40\times10^{-9}$ & $8{,}03\times10^{-9}$\\
+Superfície livre & $1{,}76\times10^{-16}$ & $1{,}43\times10^{-16}$ & $2{,}12\times10^{-9}$ & $1{,}27\times10^{-9}$\\\bottomrule
 \end{tabular}\end{table}
 
 A direta do RRR recompõe um produto de transformações depois da inversa analítica. Os desvios obtidos ficaram próximos do arredondamento numérico. A direta da Stewart termina quando o processo iterativo satisfaz sua tolerância, o que ajuda a explicar a diferença entre as duas ordens de erro. Nas três tarefas, os seis atuadores permaneceram nos cursos testados e a solução da pose convergiu em todas as amostras. Esses valores caracterizam o modelo ideal nos trechos escolhidos. A precisão de um mecanismo físico envolveria também folgas, calibração e sensores.
@@ -354,9 +468,9 @@ A direta do RRR recompõe um produto de transformações depois da inversa anal�
 \label{sec:axial}
 No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. O ângulo $\beta$ descreve uma montagem fixa da ferramenta, escolhida antes de iniciar o ensaio. Com a montagem indexada dos exemplos, o plano e a hélice usam $\beta=45^\circ$. Os percursos da esfera, calota, elipsoide e toroide usam $\beta=90^\circ$. O modelo continua com quatro juntas. A montagem limita o conjunto de tangentes e normais que podem ser acompanhadas em cada execução.
 
-O cartesiano percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_T=-n$ e $z_T=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas participam do movimento.
+O cartesiano percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_5=-n$ e $z_5=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas participam do movimento.
 
-No SCARA a orientação atingível é $R_z(q_1+q_2+q_4)\,G$, com a garra sempre vertical (Seção~\ref{sec:pulso}). O ensaio usou um plano horizontal a $0{,}10$ m de altura e uma reta de $(0{,}35;-0{,}05)$ m a $(0{,}15;0{,}20)$ m, com 101 poses. Em todas, a direta verificou $x_T=-z$ e $z_T=t$, e a junta prismática ficou constante. As amplitudes foram $(0{,}7596\ {\mathrm{rad}},0{,}5479\ {\mathrm{rad}},0\ {\mathrm{m}},1{,}267\ {\mathrm{rad}})$. O mesmo pedido sobre um plano vertical é recusado nas 101 amostras, pois a garra não pode inclinar. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
+No SCARA a orientação atingível é $R_z(q_1+q_2+q_4)\,G$, com a garra sempre vertical (Seção~\ref{sec:pulso}). O ensaio usou um plano horizontal a $0{,}10$ m de altura e uma reta de $(0{,}35;-0{,}05)$ m a $(0{,}15;0{,}20)$ m, com 101 poses. Em todas, a direta verificou $x_5=-z$ e $z_5=t$, e a junta prismática ficou constante. As amplitudes foram $(0{,}7596\ {\mathrm{rad}},0{,}5479\ {\mathrm{rad}},0\ {\mathrm{m}},1{,}267\ {\mathrm{rad}})$. O mesmo pedido sobre um plano vertical é recusado nas 101 amostras, pois a garra não pode inclinar. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
 
 \section{Relação com a etapa de dinâmica}
 \label{sec:din}
@@ -433,7 +547,8 @@ O ponto de entrada é \arq{app_robotica_cinematica.m}. A central abre os braços
 \item[Posição dos braços.] \arq{fk_cadeia_aberta.m} compõe as três transformações locais. \arq{modelo_simbolico_cadeia_aberta.m} reúne as expressões nominais e a comparação com D--H.
 \item[Planejamento.] Os planejadores dos braços resolvem as juntas para cada amostra. Em \arq{planejar_manipuladores_6gl.m} aparecem o recuo da ponta, a solução do pulso e a comparação da pose. A mesma rotina atende aos modelos de quatro graus de liberdade. Na interface, o antropomórfico com pulso passa por \arq{planejar_rrr_robusto.m}, que chama esse planejador, compara ramos permitidos e pode refinar a amostragem quando a rejeição decorre de descontinuidade entre amostras. Já os ensaios de 41 poses da Tabela~\ref{tab:ensaios} chamam o planejador com pulso diretamente.
 \item[Percurso e ferramenta.] \arq{caminho_plano.m} e \arq{caminho_superficie.m} fornecem o ponto e as derivadas geométricas. \arq{referencial_ferramenta.m} constrói a tríade do TCP dos braços.
-\item[Espaço de trabalho e Stewart.] \arq{GeometriaWorkspace.m} e \arq{visualizar_workspace.m} tratam da geometria e de sua exibição. \arq{funcoes_stewart.m} reúne ancoragens, comprimentos, solução da pose e Jacobiano das pernas.
+\item[Espaço de trabalho e Stewart.] \arq{GeometriaWorkspace.m} e \arq{visualizar_workspace.m} tratam da geometria e de sua exibição. \arq{funcoes_stewart.m} reúne ancoragens, comprimentos, solução da pose, Jacobiano das pernas e as fórmulas de $\dot q_i$ e $\ddot q_i$.
+\item[Mínimos quadrados amortecidos.] \arq{passo_dls.m} implementa a solução por valores singulares e a escolha suave de $\mu$ da Seção~\ref{sec:dls}. É usado nos passos de posição, velocidade e aceleração dos braços e na direta da Stewart.
 \item[Dimensões de bancada.] \arq{referencias_bancada.m} guarda as dimensões e os cursos didáticos de cada braço.
 \item[Verificação.] \arq{verificar_simulador_robotica.m} reúne os ensaios. O modo \arq{'ensaios'} reproduz os três percursos pedidos nos dois mecanismos. A verificação numérica também inclui os percursos de contato do cartesiano e do SCARA.
 \end{description}
@@ -443,7 +558,7 @@ Nos cinco braços, partir dos referenciais de cada junta permitiu obter a posiç
 
 A comparação com os capítulos mostrou que as equações de posição, a representação D--H, a solução do pulso por $\atdois$, o Jacobiano por derivação e o planejamento por pontos do caminho coincidem com o livro. As diferenças estão nas convenções de ângulo, na ordem dos eixos do pulso, na geometria das ancoragens da Stewart e nos métodos numéricos, que foram declaradas como escolhas do projeto.
 
-Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $8\times10^{-9}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
+Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
 \noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.

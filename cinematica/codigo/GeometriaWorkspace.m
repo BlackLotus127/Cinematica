@@ -289,5 +289,47 @@ methods (Static)
     end
     end
 
+    function [S,cotovelo,ombros]=inversa_rrr(w,l,dr,dv,qAnterior)
+    % Relatorio, secao 3.7 (casos A/B/C): inversa fechada do antropomorfico
+    % com e1=[dr 0 0] e e2=[0 0 dv]. Para cada ombro (r,q1)=(rho,atan2) ou
+    % (-rho,atan2+pi): S=r-dr, Z=h-wz, L*=hypot(l2,dv), delta=atan2(dv,l2),
+    % c_beta=(S^2+Z^2-L*^2-l3^2)/(2L*l3), beta=atan2(+-sqrt(1-c^2),c),
+    % theta=atan2(Z,S)-atan2(l3 sin(beta),L*+l3 cos(beta)),
+    % q2=theta+delta, q3=beta-delta. Com dr=dv=0 recai na lei dos cossenos.
+    % Colunas de S: ombro direito/esquerdo x cotovelo acima/abaixo, so as
+    % alcancaveis. cotovelo(j)=+1 (acima, beta>=0) ou -1 (abaixo);
+    % ombros(j)=+1 (direito, r=rho) ou -1 (esquerdo, r=-rho).
+    w=w(:);l=l(:);qAnterior=qAnterior(:);
+    rho=hypot(w(1),w(2));Z=l(1)-w(3);Ls=hypot(l(2),dv);delta=atan2(dv,l(2));
+    azimute=atan2(w(2),w(1));if rho<1e-10,azimute=qAnterior(1);end
+    S=zeros(3,0);cotovelo=zeros(1,0);ombros=zeros(1,0);
+    for ombro=[1 -1]
+        r=ombro*rho;q1=azimute+(ombro<0)*pi;Sr=r-dr;
+        c=(Sr^2+Z^2-Ls^2-l(3)^2)/(2*Ls*l(3));
+        if abs(c)>1+1e-10,continue,end
+        c=max(-1,min(1,c));
+        for sinal=[1 -1]
+            beta=atan2(sinal*sqrt(max(0,1-c^2)),c);
+            if hypot(Sr,Z)<1e-10 && abs(Ls-l(3))<1e-10
+                theta=qAnterior(2)-delta; % (S,Z)=(0,0) com L*=l3: theta livre.
+            else
+                theta=atan2(Z,Sr)-atan2(l(3)*sin(beta),Ls+l(3)*cos(beta));
+            end
+            S(:,end+1)=[q1;theta+delta;beta-delta]; %#ok<AGROW>
+            cotovelo(end+1)=sinal;ombros(end+1)=ombro; %#ok<AGROW>
+        end
+    end
+    S=atan2(sin(S),cos(S));
+    end
+
+    function sim=excentricidade_padrao_rrr(cfg)
+    % Verdadeiro quando os offsets sao os dos casos A/B/C do relatorio:
+    % e1=[dr 0 0], e2=[0 0 dv], e3=0. Outros offsets usam a busca DLS.
+    e1=[0;0;0];e2=e1;e3=e1;
+    if isfield(cfg,'e1'),e1=cfg.e1(:);end
+    if isfield(cfg,'e2'),e2=cfg.e2(:);end
+    if isfield(cfg,'e3'),e3=cfg.e3(:);end
+    sim=norm(e1(2:3))<1e-12 && norm(e2(1:2))<1e-12 && norm(e3)<1e-12;
+    end
 end
 end

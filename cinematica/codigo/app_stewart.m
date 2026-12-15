@@ -101,7 +101,7 @@ ui.wmax.Tooltip='Canto mais alto [x y z] da sala (caixa cinza).';
 ui.qmin.Tooltip='Menor comprimento de cada uma das 6 pernas. Se o percurso pedir menos, e reprovado.';
 ui.qmax.Tooltip='Maior comprimento de cada uma das 6 pernas. Se o percurso pedir mais, e reprovado.';
 ui.condmax.Tooltip='Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.';
-ui.tol.Tooltip='Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.';
+ui.tol.Tooltip='Erro aceito pela cinematica direta iterativa (Newton-Raphson com passo DLS) ao parar.';
 ui.rbRotulo.Tooltip='Distancia do centro da base ate as juntas de baixo das pernas.';
 ui.rpRotulo.Tooltip='Distancia do centro da plataforma ate as juntas de cima das pernas.';
 ui.abRotulo.Tooltip='Angulo entre as duas pernas de cada par, na base. Em graus.';
@@ -163,7 +163,7 @@ tabV=uitab(subPonto,'Title','Velocidade');
 tabA=uitab(subPonto,'Title','Aceleracao');
 tabPose=uitab(subPonto,'Title','Pose / Euler');
 tabEstrutura=uitab(tg,'Title','Pontos e massas'); subEstrutura=criarGrupoSubabas(tabEstrutura);
-tabPontos=uitab(subEstrutura,'Title','Pontos B/A');
+tabPontos=uitab(subEstrutura,'Title','Pontos B/P');
 tabCM=uitab(subEstrutura,'Title','Centro de massa');
 tabAnalise=uitab(tg,'Title','Analise'); subAnalise=criarGrupoSubabas(tabAnalise);
 tabS=uitab(subAnalise,'Title','Singularidade');
@@ -180,7 +180,7 @@ ax3=criarEixo(tab3);estilizarEixoDoApp(ax3);ax3.Tag='EixoStewart3D'; ui.ax3=ax3;
 gPontos=uigridlayout(tabPontos,[2 1]);gPontos.RowHeight={34,'1x'};gPontos.Padding=[8 8 8 8];
 topPontos=uigridlayout(gPontos,[1 2]);topPontos.Padding=[0 0 0 0];topPontos.RowHeight={'1x'};topPontos.ColumnWidth={150,'1x'};
 uilabel(topPontos,'Text','Ponto para exibir');
-ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma A1','Plataforma A2','Plataforma A3','Plataforma A4','Plataforma A5','Plataforma A6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
+ui.selPonto=uidropdown(topPontos,'Items',{'Base B1','Base B2','Base B3','Base B4','Base B5','Base B6','Plataforma P1','Plataforma P2','Plataforma P3','Plataforma P4','Plataforma P5','Plataforma P6','Centro da plataforma','Ponto terminal'},'ItemsData',1:14,'Value',13,'ValueChangedFcn',proteger(@desenharPontoEstrutura));
 
 gCM=uigridlayout(tabCM,[2 1]);gCM.RowHeight={34,'1x'};gCM.Padding=[8 8 8 8];
 topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={150,'1x'};
@@ -268,10 +268,15 @@ end
     end
 
     function ui=criarAbaPlanejamento(parent,ui)
-        p=criarConteudoRolavel(parent,570);
+        p=criarConteudoRolavel(parent,640);
         % Campos compactos: todos os dados do planejamento cabem na guia
         % antes do painel de acoes, mesmo com escala/DPI alto.
-        g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={180,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        % Quatro blocos na ordem em que a tarefa e definida: plano, percurso,
+        % orientacao da ferramenta e tempo. Os campos sao habilitados por modo,
+        % sem esconder linhas, entao a ordem das linhas pode mudar livremente.
+        g=uigridlayout(p,[27 2]); g.RowHeight=repmat({22},1,27); g.ColumnWidth={180,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        corTitulo=[.45 .75 1];
+        tituloBloco=uilabel(g,'Text','1) PLANO: posição, altura e inclinação','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
         uilabel(g,'Text','POSIÇÃO/ALTURA do plano [m]','Tooltip','ALTURA E POSICAO DO PLANO. Formato [x y z], medido a partir do centro da base fixa. O ultimo numero (z) e a ALTURA: [0 0 0.416] = plano a 41,6 cm. x e y deslocam o plano na horizontal.');ui.of=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','INCLINAÇÃO: definir por','Tooltip','Como definir a INCLINACAO do plano. Vetores: pela normal (mais facil). Euler: por tres rotacoes. Tres pontos: por tres pontos do plano. So os campos do modo escolhido ficam editaveis.');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',proteger(@atualizarModoPlano));
         uilabel(g,'Text','Inclinação por ângulos [rad]','Tooltip','INCLINACAO DO PLANO (modo Euler), em radianos: [rotX rotY rotZ]. [0 0 0] = plano HORIZONTAL. Primeiro valor = 1.5708 (90 graus) deixa o plano vertical.');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
@@ -280,20 +285,11 @@ end
         uilabel(g,'Text','Ponto 1 do plano [m]','Tooltip','Modo Tres pontos: P1 vira a origem do plano (posicao/altura). Tres pontos [x y z] nao alinhados definem a inclinacao.');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Ponto 2 do plano [m]','Tooltip','Modo Tres pontos: P1->P2 vira o eixo x do plano.');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
         uilabel(g,'Text','Ponto 3 do plano [m]','Tooltip','Modo Tres pontos: terceiro ponto, fora da linha P1-P2, que fecha o plano.');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
-        uilabel(g,'Text','INICIO do percurso Pi [m]','Tooltip','ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
-        uilabel(g,'Text','FIM do percurso Pf [m]','Tooltip','ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
-        uilabel(g,'Text','Orientação da ferramenta','Tooltip','Superficie: o eixo z da ferramenta segue a normal e o x a tangente do caminho. Manual: usa os angulos Euler de inicio e fim abaixo.');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
-        ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
-        uilabel(g,'Text','Plataforma no início [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Plataforma no fim [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
+        tituloBloco=uilabel(g,'Text','2) PERCURSO: caminho do TCP dentro do plano','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
         uilabel(g,'Text','FORMA do percurso','Tooltip','FORMATO do caminho no plano: reta, parabola, varias retas, arco, circulo, elipse, poligonos...');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
-        uilabel(g,'Text','Perfil de velocidade','Tooltip','Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).'); ui.perfil=uidropdown(g,...
-            'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
-            'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
-        uilabel(g,'Text','Duração do movimento [s]','Tooltip','Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
-        uilabel(g,'Text','Número de amostras','Tooltip','Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
-        uilabel(g,'Text','Velocidade da animação','Tooltip','So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
+        uilabel(g,'Text','INICIO do percurso Pi [m]','Tooltip','ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
+        uilabel(g,'Text','FIM do percurso Pf [m]','Tooltip','ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
         uilabel(g,'Text','Ponto C: centro/controle [m]','Tooltip','Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle. Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
         uilabel(g,'Text','Lista de pontos [m]','Tooltip','Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas e curvas por pontos.');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
@@ -304,6 +300,18 @@ end
         ui.marcarPontos=uibutton(gcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosPlano),...
             'Tooltip','Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.');
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
+        tituloBloco=uilabel(g,'Text','3) ORIENTAÇÃO da ferramenta ao longo do percurso','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
+        uilabel(g,'Text','Orientação da ferramenta','Tooltip','Superficie: o eixo z da ferramenta segue a normal e o x a tangente do caminho. Manual: usa os angulos Euler de inicio e fim abaixo.');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
+        ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
+        uilabel(g,'Text','Plataforma no início [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Plataforma no fim [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
+        tituloBloco=uilabel(g,'Text','4) TEMPO: lei de movimento e amostragem','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
+        uilabel(g,'Text','Perfil de velocidade','Tooltip','Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).'); ui.perfil=uidropdown(g,...
+            'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
+            'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
+        uilabel(g,'Text','Duração do movimento [s]','Tooltip','Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
+        uilabel(g,'Text','Número de amostras','Tooltip','Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
+        uilabel(g,'Text','Velocidade da animação','Tooltip','So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
     end
 
     function ui=criarAbaCelula(parent,ui)
@@ -323,7 +331,7 @@ end
         uilabel(g,'Text','Método singular'); ui.metodo=uidropdown(g,'Items',{'DLS'},'Value','DLS');
         uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
         uilabel(g,'Text','Limite de condicionamento','Tooltip','Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
-        uilabel(g,'Text','Tolerância da direta','Tooltip','Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
+        uilabel(g,'Text','Tolerância da direta','Tooltip','Erro aceito pela cinematica direta iterativa (Newton-Raphson com passo DLS) ao parar.'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
         uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','cond(J) alta indica sensibilidade a erros nos comprimentos. Confira a pose e os cursos.','FontColor',[.75 .75 .75],'WordWrap','on');
     end
 
@@ -376,7 +384,7 @@ end
             'Analisar e propor testa alternativas limitadas e pede sua escolha. Pedido original pode ser restaurado e aparece na Comparacao. Nao certifica colisoes ou juntas passivas.',...
             '## LIMITES E SOLUCAO NUMERICA',...
             'Perna mais curta / mais longa permitida (q minimo/maximo) [m]: limites dos seis atuadores. Uma pose fora deles e recusada por seguranca.',...
-            'Metodo singular: DLS usa o amortecimento lambda na cinematica direta iterativa. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
+            'Metodo singular: DLS (secao 6.2) usa lambda como amortecimento maximo perto da singularidade na cinematica direta iterativa; longe dela o passo e o de Newton-Raphson. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
             'Tolerancia direta [m]: maior residuo permitido entre os comprimentos recuperados e os seis atuadores; passo pequeno nao certifica convergencia.',...
             'Celula W: Origem {0} em W e Euler da base posicionam todo o robô na celula. Min/max sao a caixa permitida usada para sinalizar a trajetoria.',...
             '## LEITURA DOS GRAFICOS',...
@@ -684,7 +692,21 @@ end
             end
             sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
         end
-        dQ=derivada(Q,t);ddQ=derivada(dQ,t);
+        % Secao 5.3 do relatorio: dl=Gs*dx e ddl pela formula escalar de cada
+        % perna, a partir do twist e da aceleracao da ferramenta.
+        dQ=zeros(6,d.N);ddQ=zeros(6,d.N);
+        for k=1:d.N
+            [dQ(:,k),ddQ(:,k)]=funcoes_stewart('velocidades_pernas',Xtcp(:,k),twist(:,k),ddTwist(:,k),d,d.e);
+        end
+        % Roteiro (PDF 7.5): acompanhar os residuos de velocidade e aceleracao.
+        % Compara a formula 5.3 com a derivada numerica (diferenca central) dos
+        % comprimentos amostrados; o residuo cai com o quadrado do passo.
+        residuoVel=zeros(1,d.N);residuoAcel=residuoVel;
+        if d.N>=3
+            dQnum=zeros(6,d.N);ddQnum=dQnum;
+            for i=1:6,dQnum(i,:)=gradient(Q(i,:),t);ddQnum(i,:)=gradient(dQ(i,:),t);end
+            residuoVel=max(abs(dQ-dQnum),[],1);residuoAcel=max(abs(ddQ-ddQnum),[],1);
+        end
         Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);erroP=residuoDireta;erroR=residuoDireta;
         % O primeiro palpite apenas escolhe a vizinhanca de montagem.
         % Todas as poses, inclusive a primeira, sao recuperadas pelas pernas.
@@ -715,7 +737,7 @@ end
         dentroW=all(XtcpW(1:3,:)>=d.Wmin & XtcpW(1:3,:)<=d.Wmax,1);
         out=struct('d',d,'t',t,'Xtcp',Xtcp,'Xplat',Xplat,'Q',Q,'dQ',dQ,'ddQ',ddQ, ...
             'twist',twist,'ddTwist',ddTwist,'twist_W',twistW,'ddTwist_W',ddTwistW,'J',J,'condJ',condJ,'smin',smin,'Tbp',Tbp,'Tbtcp',Tbtcp,'Xdir',Xdir,...
-            'erro_posicao',erroP,'erro_orientacao_rad',erroR,'residuo_direta',residuoDireta,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
+            'erro_posicao',erroP,'erro_orientacao_rad',erroR,'residuo_direta',residuoDireta,'residuo_velocidade',residuoVel,'residuo_aceleracao',residuoAcel,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
             's',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'indices_singulares',find(condJ>=d.condmax));
         out.normal_superficie_F=NormaisF;out.normal_superficie_0=d.R0F*NormaisF;
         out.normal_superficie_W=d.RW0*out.normal_superficie_0;
@@ -1043,30 +1065,31 @@ end
         switch aba
             case tabQ
                 axQ=eixos;
-                cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,'Comprimento dos seis atuadores'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
+                cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,{'Comprimento dos seis atuadores q_i = L_i - L0_i','Cinematica inversa: L_i = |p + R*P_i - B_i| em cada amostra'},'Interpreter','none'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
             case tabDQ
                 axDQ=eixos;
-                cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,'Velocidade dos seis atuadores'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
+                cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,{'Velocidade dos seis atuadores dq_i/dt','Formula da secao 5.3: dq_i = u_i . (v + omega x r_i)'},'Interpreter','none'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
             case tabDDQ
                 axDDQ=eixos;
-                cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,'Aceleracao dos seis atuadores'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
+                cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,{'Aceleracao dos seis atuadores d2q_i/dt2','Formula da secao 5.3, com o termo de giro da propria perna'},'Interpreter','none'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
             case tabV
                 axV=eixos;
-                cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'omega_W [rad/s]'); grid(axV,'on'); title(axV,'Velocidade linear e angular do TCP na celula W'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','omega_x','omega_y','omega_z'},'Location','best');
+                cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'\omega_W [rad/s]'); grid(axV,'on'); title(axV,{'Velocidade do TCP: linear (continua, eixo esquerdo) e angular (tracejada, eixo direito)','Eixos da sala {W}; omega obtida de dR/dt * R^T'},'Interpreter','none'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','\omega_x','\omega_y','\omega_z'},'Location','best');
             case tabA
                 axA=eixos;
-                cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,'Aceleracao linear e angular na celula W'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','alpha_x','alpha_y','alpha_z'},'Location','best');
+                cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'\alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,{'Aceleracao do TCP: linear (continua, eixo esquerdo) e angular (tracejada, eixo direito)','Eixos da sala {W}'},'Interpreter','none'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','\alpha_x','\alpha_y','\alpha_z'},'Location','best');
             case tabPose
                 axPose=eixos(1);axEuler=eixos(2);
-                cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
+                cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,{'Posicao do ponto terminal (TCP)','Eixos da sala {W}'},'Interpreter','none');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
                 cla(axEuler);hold(axEuler,'on');
-                hDesejada=plot(axEuler,t,rad2deg(dados.Xtcp(4:6,:)).','--','LineWidth',1.2);
-                hDireta=plot(axEuler,t,rad2deg(dados.Xdir(4:6,:)).','LineWidth',1.0);
-                grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
-                legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
+                % unwrap remove saltos de 2*pi que sao so da representacao atan2.
+                hDesejada=plot(axEuler,t,rad2deg(unwrap(dados.Xtcp(4:6,:),[],2)).','--','LineWidth',1.2);
+                hDireta=plot(axEuler,t,rad2deg(unwrap(dados.Xdir(4:6,:),[],2)).','LineWidth',1.0);
+                grid(axEuler,'on');title(axEuler,{'Orientacao em angulos Z-Y-X: desejada (tracejada) x recuperada pela direta (continua)','Direta: Newton-Raphson com passo DLS a partir dos seis comprimentos'},'Interpreter','none');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
+                legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'giro em x (phi) desejado','giro em y (theta) desejado','giro em z (psi) desejado','giro em x pela direta','giro em y pela direta','giro em z pela direta'},'Location','best');
             case tabS
                 axS=eixos;
-                cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,'Indicadores de singularidade'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
+                cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,{'Proximidade de singularidade da plataforma','cond(J) alto ou sigma minimo baixo = perto de singularidade'},'Interpreter','none'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
             case tabC
                 axC=eixos(1);axErro=eixos(2);
                 tcpDir=tcpDaDireta();
@@ -1082,20 +1105,20 @@ end
                     plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
                 end
                 grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
-                PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
-                cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
+                PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao do TCP nos eixos da sala {W}';'Desejado (tracejado) x recuperado pela direta a partir das pernas'},'Interpreter','none');legend(axC,'Location','best');
+                cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,{'Erro de posicao do TCP: |direta - desejado|',sprintf('Maior erro = %.3g mm',1000*max(erroTCP))},'Interpreter','none');
             case tabPerfilS
                 axPerfilS=eixos;
-                cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
+                cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,{'Progresso no caminho s(t)','Fracao do percurso ja feita: 0 = inicio Pi, 1 = fim Pf'},'Interpreter','none');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
             case tabPerfilSD
                 axPerfilSD=eixos;
-                cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
+                cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,{'Rapidez no caminho ds/dt','Multiplica a tangente do caminho: v = p''(s)*ds/dt'},'Interpreter','none');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
             case tabPerfilSDD
                 axPerfilSDD=eixos;
-                cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,'s dois pontos');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
+                cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,{'Aceleracao no caminho d2s/dt2','Comeca e termina em zero nos perfis de 5a e 7a ordem'},'Interpreter','none');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
             case tabPerfilJ
                 axPerfilJ=eixos;
-                cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,'Jerk do perfil');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
+                cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,{'Arranque (jerk) d3s/dt3','Variacao da aceleracao; picos indicam trancos'},'Interpreter','none');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
             case tabPontos,desenharPontoEstrutura();
             case tabCM,desenharCentroMassa();
         end
@@ -1108,21 +1131,21 @@ end
         if indice<=6
             serie=repmat(dados.B_W(:,indice),1,numel(dados.t));nome=sprintf('Ponto da base B_%d',indice);
         elseif indice<=12
-            serie=squeeze(dados.A_W(:,indice-6,:));nome=sprintf('Ponto da plataforma A_%d',indice-6);
+            serie=squeeze(dados.A_W(:,indice-6,:));nome=sprintf('Ponto da plataforma P_%d (relatorio: p+R*P_i)',indice-6);
         elseif indice==13
             serie=dados.P_centro_W;nome='Centro da plataforma movel';
         else
             serie=dados.Xtcp_W(1:3,:);nome='Ponto terminal';
         end
         cla(axPontos);plot(axPontos,dados.t,serie.','LineWidth',1.3);grid(axPontos,'on');
-        title(axPontos,['Posicao em W — ' nome]);xlabel(axPontos,'tempo [s]');ylabel(axPontos,'posicao [m]');legend(axPontos,{'x_W','y_W','z_W'},'Location','best');
+        title(axPontos,{['Posicao - ' nome],'Eixos da sala {W}; base fixa B_i e plataforma p + R*P_i'},'Interpreter','none');xlabel(axPontos,'tempo [s]');ylabel(axPontos,'posicao [m]');legend(axPontos,{'x_W','y_W','z_W'},'Location','best');
     end
 
     function desenharCentroMassa(varargin)
         if isempty(dados),return,end
         axCM=eixosResultado(tabCM);indice=ui.selCM.Value;serie=squeeze(dados.P_cm_W(:,indice,:));
         cla(axCM);plot(axCM,dados.t,serie.','LineWidth',1.3);grid(axCM,'on');
-        title(axCM,['Posicao em W — ' dados.nomes_cm{indice}]);xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
+        title(axCM,{['Posicao - ' dados.nomes_cm{indice}],'Eixos da sala {W}'},'Interpreter','none');xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
     end
 
     function tcp=tcpDaDireta()
@@ -1319,6 +1342,7 @@ end
             '## VALIDACAO E ERROS',...
             sprintf('Maior cond(J)=%.4g; menor sigma_min(J)=%.4g.',max(dados.condJ),min(dados.smin)),...
             sprintf('Erro maximo TCP desejado x direta=%.3g m; residuo maximo das pernas=%.3g m.',max(erro),max(dados.residuo_direta)),...
+            sprintf('Residuos das pernas (formula 5.3 x derivada numerica dos comprimentos): velocidade %.3g m/s; aceleracao %.3g m/s^2.',max(dados.residuo_velocidade),max(dados.residuo_aceleracao)),...
             'Direta local: primeiro palpite perturbado; demais amostras partem da solucao anterior. Nao certifica unicidade do modo de montagem.',...
             sprintf('Pose inicial TCP=%s.',mat2str(dados.Xtcp(:,1).',5)),...
             sprintf('Pose final TCP=%s.',mat2str(dados.Xtcp(:,end).',5)),...
@@ -1458,12 +1482,6 @@ if norm(n)<1e-10,error('A normal do plano deve ser diferente de zero.');end
 z=n/norm(n);x=x-z*(z.'*x);
 if norm(x)<1e-10,error('A direcao x_F nao pode ser paralela a normal.');end
 x=x/norm(x);y=cross(z,x);y=y/norm(y);x=cross(y,z);R=[x y z];
-end
-function D=derivada(Y,t)
-D=zeros(size(Y));
-if numel(t)<2, return; end
-D(:,1)=(Y(:,2)-Y(:,1))/(t(2)-t(1)); D(:,end)=(Y(:,end)-Y(:,end-1))/(t(end)-t(end-1));
-for k=2:numel(t)-1, D(:,k)=(Y(:,k+1)-Y(:,k-1))/(t(k+1)-t(k-1)); end
 end
 function v=vetor(txt,n,nome)
 txt=regexprep(char(txt),'[\[\],;]',' '); v=sscanf(txt,'%f');

@@ -82,12 +82,12 @@ for k=1:N
     T01Hist(:,:,k)=T01;T12Hist(:,:,k)=T12;T23Hist(:,:,k)=T23;T03Hist(:,:,k)=T03;TTCPHist(:,:,k)=TTCP;
     Preal(:,k)=TTCP(1:3,4);Rreal(:,:,k)=TTCP(1:3,1:3);JL(:,:,k)=J;JA(:,:,k)=Jang;
     svals=svd(J);sigmaMin(k)=min(svals);condJ(k)=cond(J);detJ(k)=det(J);
-    lam=0;
     if sigmaMin(k)<cfg.limiarSingular||~isfinite(condJ(k))
-        lam=.02;
         if status(k)=="ok",status(k)="proximo de singularidade (DLS)";end
     end
-    if ~rejeitada(k),DQ(:,k)=J'*((J*J'+lam^2*eye(3))\V0(:,k));end
+    % J*dq=v_d por DLS (relatorio, secoes 6.2 e 6.3): mu cresce de 0 a 0.02
+    % quando sigma_min cai de 10*limiar para o limiar.
+    if ~rejeitada(k),DQ(:,k)=passo_dls(J,V0(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);end
 end
 
 Vreal=zeros(3,N);Wreal=Vreal;PFrames=zeros(3,5,N);WFrames=zeros(3,5,N);JAFrames=zeros(3,3,5,N);JLFrames=zeros(3,3,5,N);
@@ -104,15 +104,13 @@ for k=1:N
     % tres CM dos elos (colunas 1, 2 e 3), pelas tres massas informadas.
     Pcm(:,4,k)=Pcm(:,1:3,k)*m/sum(m);
     PcmW(:,:,k)=RW0*Pcm(:,:,k)+cfg.mundo.origemBase(:);
+    % Jacobiano geometrico de cada ponto desenhado (secao 2.1 do relatorio).
+    [JLFrames(:,:,:,k),JAFrames(:,:,:,k)]=jacobiano_pontos_cadeia(tipo,Q(:,k),l,e);
     for r=1:5
-        JLFrames(:,:,r,k)=jacLinearFrame(tipo,Q(:,k),l,e,r);
-        JAFrames(:,:,r,k)=jacAngularFrame(tipo,Q(:,k),r);
         WFrames(:,r,k)=JAFrames(:,:,r,k)*DQ(:,k);
     end
 end
-VFramesW=derivada(PFramesW,t);AFramesW=derivada(VFramesW,t);
-WFramesW=reshape(RW0,3,3)*reshape(WFrames,3,5*N);WFramesW=reshape(WFramesW,3,5,N);
-AlphaFramesW=derivada(WFramesW,t);Areal=zeros(3,N);Aangular=Areal;
+Areal=zeros(3,N);Aangular=Areal;
 eulerReal=zeros(3,N);erroOrientacao=zeros(1,N);
 for k=1:N
     eulerReal(:,k)=eulerZYX(Rreal(:,:,k));Re=R0F.'*Rreal(:,:,k);
@@ -130,10 +128,22 @@ JdotL=derivada(JL,t);JdotA=derivada(JA,t);
 % Aceleracao articular: J*ddq + Jdot*dq = a_desejada. O termo Jdot
 % impede que o grafico de ddq ignore a variacao geometrica do braco.
 for k=1:N
-    lam=0;if sigmaMin(k)<cfg.limiarSingular||~isfinite(condJ(k)),lam=.02;end
-    if ~rejeitada(k),DDQ(:,k)=JL(:,:,k)'*((JL(:,:,k)*JL(:,:,k)'+lam^2*eye(3))\(A0(:,k)-JdotL(:,:,k)*DQ(:,k)));end
+    if ~rejeitada(k),DDQ(:,k)=passo_dls(JL(:,:,k),A0(:,k)-JdotL(:,:,k)*DQ(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);end
     Areal(:,k)=JL(:,:,k)*DDQ(:,k)+JdotL(:,:,k)*DQ(:,k);
     Aangular(:,k)=JA(:,:,k)*DDQ(:,k)+JdotA(:,:,k)*DQ(:,k);
+end
+% Pontos dos elos pelo mesmo metodo do ponto terminal: v=J*dq e
+% a=J*ddq+dJ*dq, com dJ pela variacao de J entre amostras.
+JLFramesDot=reshape(derivada(reshape(JLFrames,9*5,N),t),3,3,5,N);
+JAFramesDot=reshape(derivada(reshape(JAFrames,9*5,N),t),3,3,5,N);
+VFramesW=zeros(3,5,N);AFramesW=VFramesW;WFramesW=VFramesW;AlphaFramesW=VFramesW;
+for k=1:N
+    for r=1:5
+        VFramesW(:,r,k)=RW0*JLFrames(:,:,r,k)*DQ(:,k);
+        AFramesW(:,r,k)=RW0*(JLFrames(:,:,r,k)*DDQ(:,k)+JLFramesDot(:,:,r,k)*DQ(:,k));
+        WFramesW(:,r,k)=RW0*WFrames(:,r,k);
+        AlphaFramesW(:,r,k)=RW0*(JAFrames(:,:,r,k)*DDQ(:,k)+JAFramesDot(:,:,r,k)*DQ(:,k));
+    end
 end
 
 if any(rejeitada),VFramesW(:,:,rejeitada)=0;AFramesW(:,:,rejeitada)=0;AlphaFramesW(:,:,rejeitada)=0;end
@@ -198,7 +208,7 @@ function q=ikModelo(tipo,p,l,qAnterior)
 % q1=atan2(y,x), q2=z-l0, q3=hypot(x,y). Esferico:
 % q2=atan2(l0-z,hypot(x,y)), q3=norm([x;y;l0-z])-a.
 % SCARA: lei dos cossenos no triangulo de lados a,b e hypot(x,y);
-% q2=+/-acos(c), q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2)).
+% q2=atan2(+/-sqrt(1-c^2),c), q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2)).
 % Esta funcao gera uma semente nominal; resolverModelo testa o outro ramo,
 % limites, continuidade e residuo da direta. O clamp de c nao aprova alcance.
 x=p(1);y=p(2);z=p(3);r=hypot(x,y);
@@ -218,9 +228,9 @@ if strcmp(tipo,'SCARA RRP') && r<1e-10 && abs(l(2)-l(3))<1e-10,q(1)=qAnterior(1)
 end
 function [q,ok]=refinarTCP(tipo,q,l,e,p)
 % TEORIA - cinematica diferencial (Cap. 3) aplicada a IK numerica:
-% erro=p_d-p(q); delta_q=J'*(J*J'+lambda^2*I)^(-1)*erro.
-% DLS (minimos quadrados amortecidos) regulariza o passo perto de
-% singularidades; e escolha numerica, nao prova de alcance/convergencia.
+% erro=p_d-p(q); delta_q pelo DLS da secao 6.2 com mu constante 0.02
+% (mu_baixo=mu_alto). Regulariza o passo perto de singularidades;
+% e escolha numerica, nao prova de alcance/convergencia.
 ok=false;
 for it=1:80
     erro=p-tcpModelo(tipo,q,l,e);
@@ -229,7 +239,7 @@ for it=1:80
         return
     end
     J=jacTCP(tipo,q,l,e);
-    dq=J'*((J*J'+.02^2*eye(3))\erro);
+    dq=passo_dls(J,erro,0,0,.02,.02);
     if norm(dq)>.25
         dq=dq*.25/norm(dq);
     end
@@ -267,31 +277,6 @@ switch tipo
         J=[z [-sin(q(1));cos(q(1));0] zeros(3,1)];
     case 'SCARA RRP'
         J=[z z zeros(3,1)];
-end
-end
-function J=jacLinearFrame(tipo,q,l,e,indice)
-% Cada origem tem seu proprio Jacobiano; a base fixa tem Jacobiano nulo.
-J=zeros(3,3);if indice==1,return,end
-h=1e-6;
-for j=1:3
-    qp=q;qm=q;qp(j)=qp(j)+h;qm(j)=qm(j)-h;
-    [~,Pp]=fk_cadeia_aberta(tipo,qp,l,e);[~,Pm]=fk_cadeia_aberta(tipo,qm,l,e);
-    J(:,j)=(Pp(:,indice)-Pm(:,indice))/(2*h);
-end
-end
-function J=jacAngularFrame(tipo,q,indice)
-% Jacobiano angular da origem de cada elo/TCP. Uma junta so atua nos
-% referenciais posteriores a ela; juntas prismatica nao contribuem.
-z=[0;0;1];J=zeros(3);
-switch tipo
-    case 'Cilindrico RPP'
-        if indice>=2,J(:,1)=z;end
-    case 'Esferico RRP'
-        if indice>=2,J(:,1)=z;end
-        if indice>=3,J(:,2)=[-sin(q(1));cos(q(1));0];end
-    case 'SCARA RRP'
-        if indice>=2,J(:,1)=z;end
-        if indice>=3,J(:,2)=z;end
 end
 end
 function [T01,T12,T23]=matrizesModelo(tipo,q,l)

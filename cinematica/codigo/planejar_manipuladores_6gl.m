@@ -8,8 +8,8 @@ function out=planejar_manipuladores_6gl(cfg)
 % TEORIA - Cap. 2: desacoplamento de posicao e orientacao com
 % pulso ideal cujos eixos rotativos se interceptam no centro do pulso.
 % p_centro=p_TCP-R_TCP*d; primeiro resolve-se o braco, depois
-% R_3T=R_03'*R_0Td. PPP/SCARA tem pulso Z (4 GL); cilindrico e
-% esferico usam ZYX por padrao; RRR usa XYX (6 GL).
+% R_3T=R_03'*R_0Td. PPP/SCARA tem pulso Z (4 GL); cilindrico,
+% esferico e RRR usam XYX por padrao (6 GL).
 % A composicao e feita por rotacoes/translacoes explicitas, sem inferir DH.
 % Cap. 3: Jacobiano diferencial da pose completa; a regularizacao e os
 % limites de passo sao criterios numericos, nao um controlador dinamico.
@@ -17,7 +17,7 @@ function out=planejar_manipuladores_6gl(cfg)
 % PLANEJAR_CADEIA_ABERTA_PULSO
 % Planejador cinemático dos cinco manipuladores abertos com pulso.
 % PPP e SCARA recebem um eixo Rz (4 GL). RPP, RRP e RRR recebem
-% orientação por três eixos; no RRR a sequência padrão é X-Y-X.
+% orientação por três eixos; a sequência padrão é X-Y-X.
 
 cfg=normalizarCfg(cfg);
 nB=3;nP=numel(cfg.qPulso0);n=nB+nP;N=round(cfg.intervalos)+1;
@@ -140,16 +140,34 @@ for k=1:N
     qBAnterior=qB;qPAnterior=qP;
 end
 
-DQ=derivada(Q,t);DDQ=derivada(DQ,t);J=zeros(6,n,N);condJ=zeros(1,N);sigma=zeros(1,N);
-V=zeros(3,N);W=zeros(3,N);erroP=zeros(1,N);erroR=zeros(1,N);
+J=zeros(6,n,N);condJ=zeros(1,N);sigma=zeros(1,N);erroP=zeros(1,N);erroR=zeros(1,N);
 for k=1:N
     J(:,:,k)=jacobianoTotal(cfg.tipo,Q(:,k),cfg.l,deslocamentoTerminal(cfg),cfg.lPulso,cfg.sequenciaPulso,cfg);
     sv=svd(J(:,:,k));sigma(k)=min(sv);condJ(k)=max(sv)/max(min(sv),eps);
-    twist=J(:,:,k)*DQ(:,k);V(:,k)=twist(1:3);W(:,k)=twist(4:6);
     erroP(k)=norm(P(:,k)-PD(:,k));erroR(k)=anguloRotacao(R(:,:,k)'*RD(:,:,k));
     if sigma(k)<cfg.limiarSingular && status(k)=="ok",status(k)="proximo de singularidade";end
 end
-A=derivada(V,t);Alpha=derivada(W,t);
+% Relatorio, secoes 2.1, 2.2 e 6.3: resolvida a pose, as referencias
+% articulares vem de J*dq=V_d e J*ddq=dV_d-dJ*dq. V_d=[v_d;w_d], com
+% [w_d]x=dR_d*R_d' (secao 2.2) e dJ derivado no tempo. O passo e o DLS da
+% secao 6.2 (mu=0 longe da singularidade). Amostras reprovadas ficam paradas.
+dRD=reshape(derivada(reshape(RD,9,N),t),3,3,N);WD=zeros(3,N);
+for k=1:N,WD(:,k)=veeAntissimetrica(dRD(:,:,k)*RD(:,:,k).');end
+AlphaD=derivada(WD,t);
+Jdot=reshape(derivada(reshape(J,6*n,N),t),6,n,N);
+movimento=status=="ok" | status=="proximo de singularidade";
+DQ=zeros(n,N);DDQ=zeros(n,N);V=zeros(3,N);W=V;A=V;Alpha=V;
+for k=find(movimento)
+    DQ(:,k)=passo_dls(J(:,:,k),[VD(:,k);WD(:,k)],cfg.limiarSingular,10*cfg.limiarSingular,0,.02);
+end
+for k=find(movimento)
+    DDQ(:,k)=passo_dls(J(:,:,k),[AD(:,k);AlphaD(:,k)]-Jdot(:,:,k)*DQ(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);
+end
+for k=1:N
+    % Movimento realizado pela direta diferencial: V=J*dq e dV=J*ddq+dJ*dq.
+    twist=J(:,:,k)*DQ(:,k);V(:,k)=twist(1:3);W(:,k)=twist(4:6);
+    dTwist=J(:,:,k)*DDQ(:,k)+Jdot(:,:,k)*DQ(:,k);A(:,k)=dTwist(1:3);Alpha(:,k)=dTwist(4:6);
+end
 [OmegaBraco,AlphaBraco]=movimentoAngularBraco(cfg.tipo,Q,DQ,DDQ);
 PWd=RW0*PD+cfg.mundo.origemBase(:);PWr=RW0*P+cfg.mundo.origemBase(:);
 dentro=all(PWd>=cfg.mundo.min(:)&PWd<=cfg.mundo.max(:),1);
@@ -166,6 +184,8 @@ out=struct('cfg',cfg,'t',t,'s',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'T0F',T0F,'R0F',R
     'indices_singulares',find(sigma<cfg.limiarSingular),...
     'indices_recuperados',find(recuperado),'indices_descontinuos',find(descontinuo),'passo_angular_proposto',passoProposto);
 out.metodo_jacobiano='Geometrico exato em {0}; twist [v;omega]; Cap. 3, secao 3.10.';
+out.metodo_derivadas='J*dq=V_d e J*ddq=dV_d-dJ*dq por DLS (secoes 2.1 e 6.3 do relatorio).';
+out.omega_desejada=WD;out.alpha_desejada=AlphaD;out.Jdot=Jdot;
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
 out.normal_superficie_W=RW0*out.normal_superficie_0;
 end
@@ -219,6 +239,10 @@ cfg.sequenciaPulso=upper(regexprep(char(cfg.sequenciaPulso),'[^XYZ]',''));
 if numel(cfg.sequenciaPulso)~=nP
     error('A sequencia do pulso deste modelo deve conter %d eixo(s).',nP);
 end
+% Sequencias com inversa fechada (secao 3.1 e livro, secao 2.10).
+if ~ismember(cfg.sequenciaPulso,{'Z','XYX','ZYX','ZYZ'})
+    error('Sequencia de pulso %s nao suportada: use X-Y-X, Z-Y-X ou Z-Y-Z.',cfg.sequenciaPulso);
+end
 if ~isfield(cfg,'qPulso0'),cfg.qPulso0=zeros(nP,1);end
 if ~isfield(cfg,'qPulsoMin'),cfg.qPulsoMin=-pi*ones(nP,1);end
 if ~isfield(cfg,'qPulsoMax'),cfg.qPulsoMax=pi*ones(nP,1);end
@@ -240,15 +264,13 @@ if ismember(char(tipo),{'Cartesiano PPP','SCARA RRP'}),n=1;else,n=3;end
 end
 
 function seq=sequenciaPadrao(tipo)
-% A convencao fisica conhecida do antropomorfico e XYX. Nos modelos sem
-% especificacao mecanica do enunciado, ZYX e apenas um padrao editavel.
+% Relatorio, secoes 1 e 3.1: pulsos de tres eixos usam X-Y-X (quadro de
+% 31/08), com o primeiro eixo ao longo do braco. PPP e SCARA: um eixo Z.
 switch char(tipo)
-    case 'Antropomorfico RRR'
-        seq='XYX';
     case {'Cartesiano PPP','SCARA RRP'}
         seq='Z';
     otherwise
-        seq='ZYX';
+        seq='XYX';
 end
 end
 
@@ -318,44 +340,22 @@ if strcmp(char(tipo),'Esferico RRP')
     q=candidato;ok=norm(Tteste(1:3,4)-p(:))<2e-6;
     return
 end
-% O RRR nominal possui IK geometrica de dois ramos no plano do ombro.
-% Usa-la na configuracao sem excentricidades torna a base do pulso
-% deterministica; se houver offsets locais, a rotina numerica abaixo
-% continua sendo aplicada, pois a geometria deixa de ser planar simples.
-if strcmp(char(tipo),'Antropomorfico RRR') && ...
-        norm(campoOu(cfg,'e1',[0;0;0]))<1e-12 && ...
-        norm(campoOu(cfg,'e2',[0;0;0]))<1e-12 && ...
-        norm(campoOu(cfg,'e3',[0;0;0]))<1e-12
-    x=p(1);y=p(2);z=p(3);r=hypot(x,y);u=l(1)-z;
-    c3=(r^2+u^2-l(2)^2-l(3)^2)/(2*l(2)*l(3));
-    if abs(c3)>1+1e-10
-        q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
+% Relatorio, secao 3.7: com os offsets dos casos A/B/C (e1=[dr 0 0],
+% e2=[0 0 dv], e3=0) a inversa e fechada, com dois ombros e dois
+% cotovelos. Outros offsets seguem para a busca DLS abaixo (secao 3.4).
+if strcmp(char(tipo),'Antropomorfico RRR') && GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    e1=campoOu(cfg,'e1',[0;0;0]);e2=campoOu(cfg,'e2',[0;0;0]);
+    [todos,cotovelos,ombros]=GeometriaWorkspace.inversa_rrr(p,l,e1(1),e2(3),q0);
+    candidatos=zeros(3,0);
+    for jC=1:size(todos,2)
+        okOmbro=strcmp(cfg.ombro,'automatico') || (strcmp(cfg.ombro,'direito') && ombros(jC)>0) || ...
+            (strcmp(cfg.ombro,'esquerdo') && ombros(jC)<0);
+        okCotovelo=strcmp(cfg.cotovelo,'automatico') || (strcmp(cfg.cotovelo,'acima') && cotovelos(jC)>0) || ...
+            (strcmp(cfg.cotovelo,'abaixo') && cotovelos(jC)<0);
+        if okOmbro && okCotovelo,candidatos(:,end+1)=todos(:,jC);end %#ok<AGROW>
     end
-    c3=min(1,max(-1,c3));a3=acos(c3);candidatos=zeros(3,0);
-    if r<1e-10,azimute=q0(1);else,azimute=atan2(y,x);end
-    % Dois ombros (raio assinado) e dois cotovelos. Incluir ambos os
-    % ombros permite atravessar o eixo sem impor um salto de pi na base.
-    for ombro=1:2
-        if ~strcmp(cfg.ombro,'automatico') && ...
-                ((ombro==1 && ~strcmp(cfg.ombro,'direito')) || (ombro==2 && ~strcmp(cfg.ombro,'esquerdo')))
-            continue
-        end
-        raio=(3-2*ombro)*r;q1=azimute+(ombro-1)*pi;
-        for cotovelo=1:2
-            if ~strcmp(cfg.cotovelo,'automatico') && ...
-                    ((cotovelo==1 && ~strcmp(cfg.cotovelo,'acima')) || (cotovelo==2 && ~strcmp(cfg.cotovelo,'abaixo')))
-                continue
-            end
-            q3=(3-2*cotovelo)*a3;
-            if r<1e-10 && abs(u)<1e-10 && abs(l(2)-l(3))<1e-10
-                % Bracos iguais totalmente dobrados: a posicao nao fixa q2.
-                % Preserva a coordenada livre, em vez de atan2(0,0).
-                q2=q0(2);
-            else
-                q2=atan2(u,raio)-atan2(l(3)*sin(q3),l(2)+l(3)*cos(q3));
-            end
-            candidatos(:,end+1)=[q1;q2;q3]; %#ok<AGROW>
-        end
+    if isempty(candidatos)
+        q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
     end
     [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
     if ok
@@ -369,10 +369,11 @@ if strcmp(char(tipo),'SCARA RRP')
     if abs(c2)>1+1e-10
         q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
     end
-    c2=min(1,max(-1,c2));q2a=acos(c2);
+    % Relatorio (PDF), secao 3.3, Eqs. (9)-(11).
+    c2=min(1,max(-1,c2));
     candidatos=zeros(3,2);
     for i=1:2
-        if i==1,q2=q2a;else,q2=-q2a;end
+        sigma=3-2*i;q2=atan2(sigma*sqrt(1-c2^2),c2);
         q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2));
         % Elos iguais dobrados sobre a base deixam q1 livre para a posicao.
         if hypot(x,y)<1e-10 && abs(a-b)<1e-10,q1=q0(1);end
@@ -419,15 +420,16 @@ for it=1:140
     % Mesma derivada geometrica exata, avaliada no centro do pulso.
     Jt=jacobianoTotal(tipo,[q;zeros(numeroPulso(tipo),1)],l,zeros(3,1),0,sequenciaPadrao(tipo),cfg);
     J=Jt(1:3,1:3);
+    % DLS da secao 6.2. No RRR os limiares acompanham a escala do
+    % Jacobiano (trocar comprimentos nao muda o criterio): mu vai de 1e-6
+    % a 0.05*sigma_max quando sigma_min cai de 0.05*sigma_max a zero.
     if strcmp(tipo,'Antropomorfico RRR')
-        % Amortecimento relativo a escala do Jacobiano: trocar comprimentos
-        % nao deve deixar uma constante absoluta dominar toda a busca.
-        sv=svd(J);escala=max(sv(1),1e-6);limiar=.05*escala;
-        lambda=max(1e-6,limiar*sqrt(max(0,1-(sv(end)/limiar)^2)));
+        sv=svd(J);limiar=.05*max(sv(1),1e-6);
+        dq=passo_dls(J,e,0,limiar,1e-6,limiar);
     else
-        lambda=sqrt(1e-5);
+        dq=passo_dls(J,e,0,0,sqrt(1e-5),sqrt(1e-5));
     end
-    dq=J'*((J*J'+lambda^2*eye(3))\e);if norm(dq)>.18,dq=.18*dq/norm(dq);end
+    if norm(dq)>.18,dq=.18*dq/norm(dq);end
     if strcmp(tipo,'Antropomorfico RRR')
         aceito=false;
         for reducao=0:10
@@ -445,10 +447,13 @@ end
 function [melhor,ok]=recuperarPose(p,Rd,anterior,cfg,limitarPasso,S)
 rrr=strcmp(cfg.tipo,'Antropomorfico RRR');
 refinar=false;
-if rrr
+if rrr && GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    % Casos A/B/C: candidatos exatos da inversa fechada (secao 3.7).
+    e1=campoOu(cfg,'e1',zeros(3,1));e2=campoOu(cfg,'e2',zeros(3,1));
+    S=GeometriaWorkspace.inversa_rrr(p,cfg.l,e1(1),e2(3),anterior(1:3));
+elseif rrr
     S=[anterior(1:3) sementesRamoNominal(p,cfg.l,cfg)];
-    refinar=norm(campoOu(cfg,'e1',zeros(3,1)))+norm(campoOu(cfg,'e2',zeros(3,1)))+...
-        norm(campoOu(cfg,'e3',zeros(3,1)))>=1e-12;
+    refinar=true;
 end
 rotBase=juntasRotativasBase(cfg.tipo);
 rotativas=[rotBase;true(numel(anterior)-3,1)];
@@ -491,49 +496,48 @@ if isscalar(q0)
     if ~achou,ok=false;return,end
     ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-5;return
 end
-% A sequencia Z-Y-X e a configuracao padrao do pulso para os modelos
-% cilindrico e esferico. Decompo-la analiticamente evita que a busca
-% numerica escolha um minimo local quando o braco ja esta inclinado.
-if strcmp(sequencia,'ZYX')
-    c2=hypot(Rrel(1,1),Rrel(2,1));
-    if c2>1e-8
-        qa=[atan2(Rrel(2,1),Rrel(1,1));atan2(-Rrel(3,1),c2);atan2(Rrel(3,2),Rrel(3,3))];
-        qb=[normalizarAngulo(qa(1)+pi);normalizarAngulo(pi-qa(2));normalizarAngulo(qa(3)+pi)];
-        candidatos=[normalizarAngulo(qa),qb];
-        [q,achou]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-        if achou
-            ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;
-            return
+% Relatorio (PDF), secao 3.1, Eq. (2): pulso padrao B=Rx(q4)Ry(q5)Rx(q6).
+% B11=cos q5, (B21,-B31)=sin q5 (sin q4, cos q4), (B12,B13)=sin q5 (sin q6, cos q6).
+% Para sigma=+/-1: q5=atan2(sigma*sqrt(B12^2+B13^2),B11),
+% q4=atan2(sigma*B21,-sigma*B31), q6=atan2(sigma*B12,sigma*B13).
+% As opcoes Z-Y-X (RPY, Eqs. 2.41-2.43 do livro) e Z-Y-Z (Euler, sec. 2.10)
+% usam a mesma ideia. Os dois ramos sao testados nos limites e escolhe-se
+% o mais proximo da amostra anterior. Em sin q5=0 (ou cos B=0 no Z-Y-X)
+% so a soma/diferenca dos angulos externos e determinada (pulsoSingular).
+switch sequencia
+    case 'XYX'
+        sb=hypot(Rrel(1,2),Rrel(1,3));
+        regular=sb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,1),-Rrel(3,1));atan2(sb,Rrel(1,1));atan2(Rrel(1,2),Rrel(1,3))];
+            qb=[atan2(-Rrel(2,1),Rrel(3,1));atan2(-sb,Rrel(1,1));atan2(-Rrel(1,2),-Rrel(1,3))];
         end
-    end
-end
-% O pulso do antropomorfico foi definido como X-Y-X. Assim como no caso
-% Z-Y-X acima, a decomposicao fechada evita minimos locais da busca
-% numerica. Para R=Rx(a)*Ry(b)*Rx(c), R11=cos(b),
-% R21=sin(a)sin(b), R31=-cos(a)sin(b), R12=sin(b)sin(c) e
-% R13=sin(b)cos(c). As duas solucoes equivalentes sao avaliadas dentro
-% dos limites articulares, escolhendo a mais proxima da pose anterior.
-if strcmp(sequencia,'XYX')
-    sb=hypot(Rrel(2,1),Rrel(3,1));
-    if sb<=1e-8
-        [q,ok]=pulsoXYXSingular(Rrel,q0,qmin,qmax);
-        return
-    end
-    if sb>1e-8
-        qa=[atan2(Rrel(2,1),-Rrel(3,1));atan2(sb,Rrel(1,1));atan2(Rrel(1,2),Rrel(1,3))];
-        qb=[normalizarAngulo(qa(1)+pi);-qa(2);normalizarAngulo(qa(3)+pi)];
-        candidatos=[normalizarAngulo(qa),normalizarAngulo(qb)];
-        [q,achou]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-        if achou
-            ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;
-            return
+    case 'ZYZ'
+        % R=Rz(a)Ry(b)Rz(c): R33=cos b, (R13,R23)=sin b (cos a, sin a),
+        % (R31,R32)=sin b (-cos c, sin c).
+        sb=hypot(Rrel(1,3),Rrel(2,3));
+        regular=sb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,3),Rrel(1,3));atan2(sb,Rrel(3,3));atan2(Rrel(3,2),-Rrel(3,1))];
+            qb=[atan2(-Rrel(2,3),-Rrel(1,3));atan2(-sb,Rrel(3,3));atan2(-Rrel(3,2),Rrel(3,1))];
         end
-    end
+    case 'ZYX'
+        % R=Rz(a)Ry(b)Rx(c): ramo de cos b positivo e o ramo (a+pi,pi-b,c+pi).
+        cb=hypot(Rrel(1,1),Rrel(2,1));
+        regular=cb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,1),Rrel(1,1));atan2(-Rrel(3,1),cb);atan2(Rrel(3,2),Rrel(3,3))];
+            qb=[atan2(-Rrel(2,1),-Rrel(1,1));atan2(-Rrel(3,1),-cb);atan2(-Rrel(3,2),-Rrel(3,3))];
+        end
+    otherwise
+        error('Sequencia de pulso invalida.');
 end
-% FMINSEARCH pertence ao MATLAB basico, evitando depender de toolboxes.
-f=@(x)anguloRotacao(wristRotation(tipo,min(max(x(:),qmin),qmax),sequencia)'*Rrel)^2;
-op=optimset('Display','off','MaxIter',350,'MaxFunEvals',900,'TolX',1e-10,'TolFun',1e-12);
-q=fminsearch(f,q0,op);q=min(max(q(:),qmin),qmax);ok=sqrt(f(q))<2e-4;
+if ~regular
+    [q,ok]=pulsoSingular(Rrel,q0,qmin,qmax,sequencia);
+    return
+end
+[q,ok]=selecionarContinua([qa qb],q0,qmin,qmax,true(3,1));
+if ok,ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;end
 end
 
 function [T,pts]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)
@@ -621,6 +625,10 @@ function valor=campoOu(s,nome,padrao)
 if isfield(s,nome),valor=s.(nome);else,valor=padrao;end
 valor=valor(:);
 end
+function v=veeAntissimetrica(M)
+% Vetor de [v]x, usando a parte antissimetrica para filtrar arredondamento.
+M=(M-M.')/2;v=[M(3,2);M(1,3);M(2,1)];
+end
 function a=anguloRotacao(R)
 % atan2 evita os picos artificiais de acos(trace) para rotacoes quase iguais.
 vetor=[R(3,2)-R(2,3);R(1,3)-R(3,1);R(2,1)-R(1,2)]/2;
@@ -661,12 +669,22 @@ for k=1:size(candidatos,2)
 end
 end
 
-function [q,ok]=pulsoXYXSingular(R,q0,qmin,qmax)
-% Em b=0, apenas a+c e observavel; em b=pi, apenas a-c. Distribui a
-% rotacao entre os eixos externos com menor deslocamento, sem busca livre.
-sinal=1;b=0;
-if R(1,1)<0,sinal=-1;b=pi;end
-angulo=atan2(R(3,2),R(2,2));
+function [q,ok]=pulsoSingular(R,q0,qmin,qmax,sequencia)
+% Relatorio (PDF), secao 3.1: com sin q5=0 os eixos externos se alinham.
+% X-Y-X e Z-Y-Z: em b=0 so a+c e observavel; em b=pi, so a-c.
+% Z-Y-X: em b=-pi/2 so a+c; em b=+pi/2 so a-c. Distribui a rotacao
+% entre os eixos externos com o menor deslocamento, sem busca livre.
+switch sequencia
+    case 'XYX'
+        sinal=1;b=0;if R(1,1)<0,sinal=-1;b=pi;end
+        angulo=atan2(R(3,2),R(2,2));
+    case 'ZYZ'
+        sinal=1;b=0;if R(3,3)<0,sinal=-1;b=pi;end
+        angulo=atan2(-R(1,2),R(2,2));
+    otherwise
+        sinal=1;b=-pi/2;if R(3,1)<0,sinal=-1;b=pi/2;end
+        angulo=atan2(-R(1,2),R(2,2));
+end
 if sinal==1
     minimo=qmin(1)+qmin(3);maximo=qmax(1)+qmax(3);
 else
@@ -688,7 +706,7 @@ for n=voltas
     candidatos=[candidatos [a;b;c]]; %#ok<AGROW>
 end
 [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-if ok,ok=anguloRotacao(wristRotation('',q,'XYX')'*R)<1e-7;end
+if ok,ok=anguloRotacao(wristRotation('',q,sequencia)'*R)<1e-7;end
 end
 
 function R=interpolarRotacao(Ri,Rf,s)
@@ -721,8 +739,13 @@ sim=~strcmp(cfg.ombro,'automatico') || ~strcmp(cfg.cotovelo,'automatico');
 end
 
 function sim=ramoCompativel(q,p,cfg)
-% Com offsets, os nomes de ramo seguem a convencao nominal do RRR.
-r=cos(q(1))*p(1)+sin(q(1))*p(2);c=sin(q(3));
+% Com offsets, os nomes de ramo seguem a convencao nominal do RRR. Nos
+% casos A/B/C o cotovelo e o sinal de beta=q3+delta (secao 3.7).
+r=cos(q(1))*p(1)+sin(q(1))*p(2);delta=0;
+if GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    e2=campoOu(cfg,'e2',zeros(3,1));delta=atan2(e2(3),cfg.l(2));
+end
+c=sin(q(3)+delta);
 sim=(strcmp(cfg.ombro,'automatico') || ...
     (strcmp(cfg.ombro,'direito') && r>=-1e-8) || (strcmp(cfg.ombro,'esquerdo') && r<=1e-8)) && ...
     (strcmp(cfg.cotovelo,'automatico') || ...

@@ -718,6 +718,7 @@ conferirConvencaoEulerDaCelula();
 conferirContinuidadeRRR3GL();
 conferirOffsetsNoPlanoInclinado();
 conferirPerfisTemporais(tipos);
+conferirJacobianoDerivado(tipos);
 conferirGeometriasPlano();
 conferirCurvaInterpolada();
 conferirFigurasFechadasEParadas();
@@ -968,11 +969,66 @@ assert(isempty(out.indices_invalidos),'Plano inclinado do PPP deveria ser alcanc
 fprintf('[OK] Plano inclinado: reta permanece no plano {F}.\n');
 end
 
+function conferirJacobianoDerivado(tipos)
+% Livro, Cap. 3, secao 3.10: cada elemento do Jacobiano e a derivada de uma
+% equacao de posicao em relacao a uma junta. As formulas derivadas estao em
+% modelo_simbolico_cadeia_aberta (aba de equacoes e relatorio). Aqui elas sao
+% avaliadas nas juntas de uma trajetoria real e comparadas com o Jacobiano
+% que os planejadores usam (forma geometrica eixo x braco de alavanca).
+pior=0;
+for i=1:numel(tipos)
+    cfg=configuracaoTesteBracos(tipos{i});
+    if strcmp(cfg.tipo,'Antropomorfico RRR'),out=planejar_antropomorfico_plano(cfg);
+    else,out=planejar_cadeia_aberta_plano(cfg);end
+    expressao=modelo_simbolico_cadeia_aberta(cfg.tipo).jacobiano;
+    for k=1:size(out.q,2)
+        Jd=avaliarJacobianoDerivado(expressao,cfg.tipo,out.q(:,k),cfg.l);
+        diferenca=max(abs(Jd(:)-reshape(out.JL(:,:,k),[],1)));pior=max(pior,diferenca);
+        assert(diferenca<1e-12,sprintf('%s: Jacobiano derivado (Cap. 3.10) difere do usado em %.3g.',cfg.tipo,diferenca));
+    end
+end
+fprintf('[OK] Jacobiano derivado das equacoes (Cap. 3.10) igual ao usado nos cinco bracos; maior diferenca %.2g.\n',pior);
+end
+
+function J_L=avaliarJacobianoDerivado(expressao,tipo,q,l)
+% Variaveis das formulas: q1..q3; SCARA usa l0,l1,l2 e os demais l1,l2,l3.
+q1=q(1);q2=q(2);q3=q(3);I_3=eye(3); %#ok<NASGU>
+if strcmp(tipo,'SCARA RRP'),l0=l(1);l1=l(2);l2=l(3); %#ok<NASGU>
+else,l1=l(1);l2=l(2);l3=l(3);end %#ok<NASGU>
+if strcmp(tipo,'Esferico RRP'),r=l2+q3;end %#ok<NASGU>
+texto=strrep(strtrim(expressao),'. J_L=','; J_L=');
+if texto(end)=='.',texto(end)=[];end
+J_L=[];eval([texto ';']);
+end
+
 function conferirPerfisTemporais(tipos)
 % Verifica os quatro perfis no proprio planejador, e nao apenas as formulas
 % isoladas. Assim s/sdot/sdd/jerk, IK e graficos recebem o mesmo contrato.
 perfis={'cubica','quinta','setima','reta_parabola_reta'};
 tol=1e-9;
+% 1) Formulas isoladas: cada derivada deve ser a derivada numerica da
+% anterior, e as condicoes de contorno devem ser as de cada perfil.
+% Picos esperados com T=1 (relatorio, secao da lei temporal).
+T=2;h=1e-5;tt=linspace(0,T,4001);
+picos=struct('cubica',[1.5 6],'quinta',[15/8 10/sqrt(3)],'setima',[35/16 7.5132],'reta_parabola_reta',[4/3 16/3]);
+for iPerfil=1:numel(perfis)
+    nome=perfis{iPerfil};S=zeros(4,numel(tt));
+    for k=1:numel(tt),[S(1,k),S(2,k),S(3,k),S(4,k)]=Trajetorias.perfil(nome,tt(k),T);end
+    assert(abs(S(1,1))<tol && abs(S(1,end)-1)<tol && abs(S(2,1))<tol && abs(S(2,end))<tol,['Contorno de s/sd errado: ' nome]);
+    for k=2:numel(tt)-1
+        tk=tt(k);
+        if strcmp(nome,'reta_parabola_reta') && min(abs(tk-[T/4 3*T/4]))<2*h,continue,end
+        [a0,b0,c0]=Trajetorias.perfil(nome,tk-h,T);[a1,b1,c1]=Trajetorias.perfil(nome,tk+h,T);
+        assert(abs((a1-a0)/(2*h)-S(2,k))<1e-6 && abs((b1-b0)/(2*h)-S(3,k))<1e-5 && abs((c1-c0)/(2*h)-S(4,k))<1e-4,...
+            ['Derivada do perfil inconsistente: ' nome]);
+    end
+    esperado=picos.(nome)./[T T^2];
+    assert(all(abs([max(abs(S(2,:))) max(abs(S(3,:)))]-esperado)<1e-3*max(esperado)),['Pico de velocidade/aceleracao inesperado: ' nome]);
+    if ismember(nome,{'quinta','setima'}),assert(abs(S(3,1))<tol && abs(S(3,end))<tol,['sdd deve ser nula nas pontas: ' nome]);end
+    if strcmp(nome,'setima'),assert(abs(S(4,1))<tol && abs(S(4,end))<tol,'jerk deve ser nulo nas pontas no perfil de 7a ordem.');end
+    if ismember(nome,{'cubica','reta_parabola_reta'}),assert(abs(S(3,1))>1,['O perfil ' nome ' deveria partir com aceleracao nao nula (salto).']);end
+end
+% 2) No proprio planejador.
 for iTipo=1:numel(tipos)
     for iPerfil=1:numel(perfis)
         cfg=configuracaoTesteBracos(tipos{iTipo});cfg.perfil=perfis{iPerfil};
@@ -1325,6 +1381,7 @@ end
 %% Pulso
 function verificar_simulador_6gl
 % VERIFICAR_SIMULADOR_6GL - auditoria numérica do pacote 4/6 GL.
+conferirDLS();
 conferirDHnominalEJacobiano();
 % Centro do pulso atras da base. Somente a elevacao acima de pi/2 cabe.
 c=configuracaoTestePulso('Esferico RRP');c.lPulso=0;c.lEfetuador=0;
@@ -1375,6 +1432,11 @@ for i=1:numel(tipos)
         % Orientacao nao nula audita a IK do pulso de tres eixos; testar
         % apenas Euler zero esconderia erros na sequencia do pulso.
         cfg.eulerFinal=[.05;-.04;.08];
+        if ~strcmp(tipos{i},'Antropomorfico RRR')
+            % Mesmo padrao da janela: ferramenta para baixo, longe de q5=0
+            % (singularidade do pulso X-Y-X, secao 6.1 do relatorio).
+            cfg.eulerInicial=[0;pi/2;0];cfg.eulerFinal=[.05;pi/2-.04;.08];
+        end
     else
         nEsperado=4;
         % PPP e SCARA possuem pulso axial Z: a referencia compativel e
@@ -1856,6 +1918,21 @@ for l={[.1625;.425;.3922],[.15185;.24355;.2132]}
 end
 end
 
+function conferirDLS()
+% Relatorio, secao 6.2: (A'A+mu^2 I)x=A'b, ganho sigma/(sigma^2+mu^2) e
+% mu suave entre os limiares. Inclui matriz de posto deficiente.
+A=[1 0 0;0 1e-3 0;0 0 0];b=[1;1;1];
+[x,mu]=passo_dls(A,b,1e-2,1e-1,0,.05);
+assert(abs(mu-.05)<1e-15,'mu deveria ser o maximo com sigma_min=0.');
+assert(norm((A'*A+mu^2*eye(3))*x-A'*b)<1e-12,'DLS nao resolve a equacao normal amortecida.');
+assert(abs(x(3))<1e-15 && abs(x(2)-1e-3/(1e-6+mu^2))<1e-12,'Ganho por direcao singular incorreto.');
+[x,mu]=passo_dls(diag([2 1 .5]),[1;1;1],1e-2,1e-1,0,.05);
+assert(mu==0 && norm(x-[.5;1;2])<1e-14,'Longe da singularidade o DLS deve ser a inversa.');
+[~,mu]=passo_dls(diag([1 1 .055]),[1;1;1],1e-2,1e-1,0,.05);
+assert(abs(mu-.025)<1e-12,'mu deveria seguir 3s^2-2s^3 no meio do intervalo.');
+fprintf('[OK] DLS da secao 6.2: posto deficiente, inversa regular e amortecimento suave.\n');
+end
+
 function conferirDHnominalEJacobiano()
 % Cap. 2: DH deve reproduzir a FK nominal, incluindo orientacao.
 % Cap. 3: diferencas finitas sao usadas APENAS como oraculo de teste.
@@ -1886,20 +1963,51 @@ for i=1:numel(tipos)
         assert(norm(m.TnominalDH-[R p;0 0 0 1],'fro')<1e-12,'Tabela DH nominal incorreta.');
     end
 end
+% Casos B/C do relatorio (secao 3.7): dr e dv entram na propria tabela D-H.
+l=[.3;.45;.35];
+for k=1:20
+    q=[.3*sin(k);-.4*cos(k);.2*sin(2*k)];
+    exc=struct('e1',[.04;0;0],'e2',[0;0;.03*(k>10)],'e3',[0;0;0]);
+    m=modelo_simbolico_cadeia_aberta('Antropomorfico RRR',q,l,exc);
+    [~,~,T01,T12,T23]=fk_cadeia_aberta('Antropomorfico RRR',q,l,[],exc);
+    assert(norm(m.TnominalDH-T01*T12*T23,'fro')<1e-12,'Tabela DH com dr/dv difere da direta.');
+end
+% Casos B e C nos planejadores: a inversa fechada da secao 3.7 deve fechar
+% a pose no arredondamento, sem depender da busca numerica.
+for caso=1:2
+    c=configuracaoTestePulso('Antropomorfico RRR');c.eulerFinal=[.05;-.04;.08];c.intervalos=200;
+    c.plano.origem=[0;.25;.30];c.piF=[.40;-.05;0];c.pfF=[.25;.10;0];
+    c.e1=[.05;0;0];if caso==2,c.e2=[0;0;.03];end
+    o=planejar_manipuladores_6gl(c);
+    assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-12 && max(o.erro_orientacao_rad)<1e-12,...
+        'Inversa fechada do caso %s nao fechou a pose com pulso.',char('A'+caso));
+    c=rmfield(c,{'eulerInicial','eulerFinal','lPulso','lEfetuador'});
+    o=planejar_antropomorfico_plano(c);
+    assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-12,...
+        'Inversa fechada do caso %s nao fechou a posicao sem pulso.',char('A'+caso));
+end
 fprintf('[OK] Cinco tabelas DH e Jacobianos geometricos exatos conferidos.\n');
 end
 
 function T=referenciaDHcomPulso(q,c)
-m=modelo_simbolico_cadeia_aberta(c.tipo,q(1:3),c.l);T=m.TnominalDH;
-for j=4:numel(q)
-    a=q(j);R=eye(3);
-    switch c.sequenciaPulso(j-3)
-        case 'X',R=[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];
-        case 'Y',R=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
-        case 'Z',R=[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
+% Secao 8.4 do relatorio: com pulso X-Y-X ou Z, as linhas do pulso entram
+% na propria tabela D-H. Outras sequencias multiplicam as rotacoes.
+if any(strcmp(c.sequenciaPulso,{'XYX','Z'}))
+    m=modelo_simbolico_cadeia_aberta(c.tipo,q,c.l,c);T=m.TnominalDH;
+else
+    m=modelo_simbolico_cadeia_aberta(c.tipo,q(1:3),c.l,c);T=m.TnominalDH;
+    for j=4:numel(q)
+        a=q(j);R=eye(3);
+        switch c.sequenciaPulso(j-3)
+            case 'X',R=[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];
+            case 'Y',R=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
+            case 'Z',R=[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
+        end
+        T=T*[R zeros(3,1);0 0 0 1];
     end
-    T=T*[R zeros(3,1);0 0 0 1];
 end
+% SCARA do livro: garra vertical fixa G depois do giro em z.
+if strcmp(char(c.tipo),'SCARA RRP'),T=T*[Trajetorias.garraSCARA() zeros(3,1);0 0 0 1];end
 d=[c.lPulso+c.lEfetuador;0;0]+c.eTCP(:);T=T*[eye(3) d;0 0 0 1];
 end
 
@@ -1999,6 +2107,20 @@ assert(ok && norm(q-q2)<1e-12 && norm(J-J2,'fro')<1e-12,...
 Xrot=[0;0;.464;.08;-.06;.10];
 qrot=funcoes_stewart('inversa',Xrot,par);
 assert(all(isfinite(qrot)) && all(qrot>0),'Pose orientada gerou perna invalida.');
+
+% Secao 5.3: dl e ddl analiticos devem coincidir com as diferencas
+% finitas dos comprimentos ao longo de uma pose suave da ferramenta.
+eT=[.01;-.02;.08]; h=1e-4; t0=.7;
+Xf=@(t)[.02*sin(t);.03*cos(2*t);.50+.02*t^2;.1*sin(t);.05*t;-.08*cos(t)];
+Rf=@(t)funcoes_stewart('rotacao',.1*sin(t),.05*t,-.08*cos(t));
+pf=@(t)[.02*sin(t);.03*cos(2*t);.50+.02*t^2];
+wf=@(t)veeM((Rf(t+h)-Rf(t-h))/(2*h)*Rf(t).');
+qf=@(t)funcoes_stewart('inversa',funcoes_stewart('pose_plataforma',Xf(t),eT),par);
+vT=(pf(t0+h)-pf(t0-h))/(2*h); aT=(pf(t0+h)-2*pf(t0)+pf(t0-h))/h^2;
+[dl,ddl]=funcoes_stewart('velocidades_pernas',Xf(t0),[vT;wf(t0)],[aT;(wf(t0+h)-wf(t0-h))/(2*h)],par,eT);
+assert(max(abs(dl-(qf(t0+h)-qf(t0-h))/(2*h)))<1e-8 && ...
+    max(abs(ddl-(qf(t0+h)-2*qf(t0)+qf(t0-h))/h^2))<1e-5,...
+    'Velocidades/aceleracoes das pernas (secao 5.3) divergem das diferencas finitas.');
 
 % Plano horizontal padrão: Pi, Pf e C pertencem ao plano z=0 de {F};
 % O_F desloca a trajetória para z=0.416 m no referencial da base.
@@ -2597,6 +2719,8 @@ arquivos={...
     'funcoes_stewart.m',...
     'interpolar_orientacao.m',...
     'modelo_simbolico_cadeia_aberta.m',...
+    'passo_dls.m',...
+    'jacobiano_pontos_cadeia.m',...
     'planejar_antropomorfico_plano.m',...
     'planejar_cadeia_aberta_plano.m',...
     'planejar_manipuladores_6gl.m',...
@@ -2639,4 +2763,9 @@ if teveApontamento
     error('O checkcode encontrou apontamentos. Corrija-os antes de apresentar.');
 end
 fprintf('\nVerificacao de codigo concluida: nenhum apontamento encontrado.\n');
+end
+
+function v=veeM(M)
+% Vetor de uma matriz antissimetrica: [w]x -> w.
+v=[M(3,2);M(1,3);M(2,1)];
 end

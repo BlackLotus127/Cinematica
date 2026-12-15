@@ -42,12 +42,15 @@ methods (Static)
 
     %% Lei de movimento s(t) e suas derivadas
     function [s,sd,sdd,jerk]=perfil(nome,t,T)
-        % CAP. 5: percurso versus trajetoria (5.2); polinomios de terceira/quinta
-        % ordem e segmentos lineares com parabolas (5.5.2-5.5.3 para os dois ultimos).
+        % CAP. 5: percurso versus trajetoria (5.2); polinomios e LSPB (5.4).
         % Aqui o perfil e aplicado ao avanco s do caminho, nao diretamente a cada
         % junta: v=p_s*sd; a=p_ss*sd^2+p_s*sdd. A IK fornece q ao longo do caminho.
-        % O polinomio de setima ordem e uma extensao por condicoes de fronteira
-        % com jerk nulo; nao e apresentado como formula copiada do capitulo.
+        % Com u=t/T e s(u)=sum a_i u^i, os coeficientes saem do sistema linear
+        % das condicoes de contorno (s(0)=0, s(1)=1 e derivadas nulas nas pontas):
+        %   cubica : s'=0             -> 3u^2-2u^3
+        %   quinta : s'=s''=0         -> 10u^3-15u^4+6u^5   (padrao)
+        %   setima : s'=s''=s'''=0    -> 35u^4-84u^5+70u^6-20u^7
+        % Derivadas fisicas: sd=s'/T, sdd=s''/T^2, jerk=s'''/T^3.
         u=min(1,max(0,t/T));
         switch lower(nome)
         case 'cubica'

@@ -35,6 +35,8 @@ switch lower(acao)
     case 'direta'
         [varargout{1},varargout{2},varargout{3}] = ...
             cinematica_direta(varargin{1},varargin{2},varargin{3});
+    case 'velocidades_pernas'
+        [varargout{1},varargout{2}]=velocidades_pernas(varargin{:});
     otherwise
         error('Acao invalida.');
 end
@@ -243,20 +245,39 @@ Xplat=Xtcp;Xplat(1:3)=Xtcp(1:3)-R*e;
 Tbp=[R Xplat(1:3);0 0 0 1];Tbtcp=[R Xtcp(1:3);0 0 0 1];
 end
 
+function [dl,ddl]=velocidades_pernas(Xtcp,twistTCP,dTwistTCP,par,e)
+% Relatorio, secao 5.3: velocidade e aceleracao das pernas pela pose.
+% O twist da ferramenta e passado ao centro do disco com d=R*e:
+% v_P=v_E-w x d e a_P=a_E-dw x d-w x (w x d). Para cada perna,
+% v_i=v_P+w x r_i, dl_i=u_i'*v_i e
+% ddl_i=u_i'*(a_P+dw x r_i+w x (w x r_i))+v_i'*(I-u_i*u_i')*v_i/||s_i||.
+Xtcp=Xtcp(:);twistTCP=twistTCP(:);dTwistTCP=dTwistTCP(:);
+R=rotacao_zyx(Xtcp(4),Xtcp(5),Xtcp(6));d=R*e(:);p=Xtcp(1:3)-d;
+w=twistTCP(4:6);dw=dTwistTCP(4:6);
+vP=twistTCP(1:3)-cross(w,d);aP=dTwistTCP(1:3)-cross(dw,d)-cross(w,cross(w,d));
+dl=zeros(6,1);ddl=zeros(6,1);
+for i=1:6
+    r=R*par.P(:,i);si=p+r-par.B(:,i);L=norm(si);u=si/L;
+    v=vP+cross(w,r);
+    dl(i)=u.'*v;
+    ddl(i)=u.'*(aP+cross(dw,r)+cross(w,cross(w,r)))+(v.'*v-(u.'*v)^2)/L;
+end
+end
+
 %% Direta pelas seis restricoes de comprimento
 function [X,info]=resolver_direta_stewart(q,X0,par,tol,lambda,maxIter)
 % PAPEL DESTE ARQUIVO: Recupera localmente seis coordenadas de pose a partir das pernas.
-% SE O PROFESSOR PERGUNTAR: Resolve seis residuos de comprimento por Gauss-Newton amortecido e
-% busca de passo. Pode haver varios modos de montagem; convergencia nao prova unicidade.
+% SE O PROFESSOR PERGUNTAR: Resolve seis residuos de comprimento por Newton-Raphson (metodo numerico, nao mecanica de Newton) com passo DLS e
+% busca de passo (secoes 5.2 e 9.3 do relatorio). Pode haver varios modos de montagem; convergencia nao prova unicidade.
 % LEITURA: assinatura da funcao identifica entradas e saidas; detalhes junto as contas.
 % GUIA UNICO: ../docs/GUIA_APRESENTACAO.md. O guia indica quando este arquivo deve ser aberto na
 % demonstracao.
 % TEORIA - direta de cadeia fechada: resolver simultaneamente
 % f_i(X)=norm(p+R(X)*P_i-B_i)-L0_i-q_i=0, i=1..6.
 % Posicao/orientacao: Cap. 2; linearizacao por Jacobiano: Cap. 3.
-% Escolha computacional: Gauss-Newton amortecido (DLS) com busca de passo.
+% Passo: Jg*dxi=-Phi por DLS, p<-p+dp e R<-exp([dw]x)*R, com busca de passo.
 % X0 seleciona uma vizinhanca/modo de montagem; pode haver outras poses.
-% R=Rz(psi)*Ry(theta)*Rx(phi); E converte taxas Euler em omega da base.
+% R=Rz(psi)*Ry(theta)*Rx(phi); a correcao angular dw e espacial (na base).
 % Convergencia local nao prova unicidade, ausencia de colisao ou dinamica.
 % RESOLVER_DIRETA_STEWART Recuperacao local da pose pelas seis pernas.
 % Residuo em metros; DLS com busca de passo. Nao usa a pose desejada
@@ -264,37 +285,48 @@ function [X,info]=resolver_direta_stewart(q,X0,par,tol,lambda,maxIter)
 if nargin<4,tol=1e-8;end
 if nargin<5,lambda=.01;end
 if nargin<6,maxIter=100;end
-X=X0(:);q=q(:);amortecimento=max(lambda,1e-8);
+% Relatorio, secao 5.2: Jg*dxi=-Phi com dxi=[dp;dw] espacial, depois
+% p <- p+dp e R <- exp([dw]x)*R. O passo usa o DLS da secao 6.2 (mu=0 em
+% boa condicao, ate lambda perto da singularidade) e busca de passo
+% alpha=1,1/2,1/4,... que exige reducao do residuo (secao 6.3).
+X=X0(:);q=q(:);
 info=struct('convergiu',false,'iteracoes',0,'residuo',inf);
 for it=1:maxIter
     [f,A]=avaliar(X);erro=norm(f,inf);
     info.iteracoes=it;info.residuo=erro;
     if erro<=tol,info.convergiu=true;return,end
-    passo=-(A.'*A+amortecimento^2*eye(6))\(A.'*f);
+    passo=passo_dls(A,-f,1e-3,1e-2,0,max(lambda,1e-8));
     % Uma correcao nao deve saltar livremente para outro modo de montagem.
     escala=max([1;norm(passo(1:3))/.05;norm(passo(4:6))/.20]);
     passo=passo/escala;aceito=false;
-    for j=0:12
-        candidato=X+passo/(2^j);novo=avaliar(candidato);
+    for jPasso=0:12
+        candidato=atualizarPose(X,passo/(2^jPasso));novo=avaliar(candidato);
         if norm(novo)<norm(f)
-            X=candidato;aceito=true;amortecimento=max(1e-8,amortecimento/2);break
+            X=candidato;aceito=true;break
         end
     end
-    if ~aceito
-        amortecimento=min(1,10*amortecimento);
-        if norm(passo)<1e-12,break,end
-    end
+    if ~aceito,break,end
 end
 f=avaliar(X);info.residuo=norm(f,inf);info.convergiu=info.residuo<=tol;
+
+    function Xn=atualizarPose(pose,d)
+        % Rotacao finita pelo vetor dw (Rodrigues) aplicada na base.
+        w=d(4:6);ang=norm(w);K=[0 -w(3) w(2);w(3) 0 -w(1);-w(2) w(1) 0];
+        if ang<1e-14,E=eye(3)+K;else,K=K/ang;E=eye(3)+sin(ang)*K+(1-cos(ang))*(K*K);end
+        Rn=E*rotacao_zyx(pose(4),pose(5),pose(6));
+        e=[atan2(Rn(3,2),Rn(3,3));atan2(-Rn(3,1),hypot(Rn(1,1),Rn(2,1)));atan2(Rn(2,1),Rn(1,1))];
+        % Mantem os angulos de Euler continuos com a iteracao anterior.
+        e=pose(4:6)+atan2(sin(e-pose(4:6)),cos(e-pose(4:6)));
+        Xn=[pose(1:3)+d(1:3);e];
+    end
 
     function [f,A]=avaliar(pose)
         R=rotacao_zyx(pose(4),pose(5),pose(6));
         r=R*par.P;s=pose(1:3)+r-par.B;comprimentos=sqrt(sum(s.^2,1));
         f=comprimentos.'-par.L0(:)-q;
         if nargout<2,return,end
-        theta=pose(5);psi=pose(6);
-        E=[cos(psi)*cos(theta) -sin(psi) 0;sin(psi)*cos(theta) cos(psi) 0;-sin(theta) 0 1];
+        % Linha i de Jg: [u_i' (r_i x u_i)'] (secao 5.2, Eq. 24).
         A=jacobiano_das_pernas(r,s./max(comprimentos,eps));
-        A(:,4:6)=A(:,4:6)*E;
     end
 end
+

@@ -8,8 +8,8 @@ function out=planejar_manipuladores_6gl(cfg)
 % TEORIA - Cap. 2: desacoplamento de posicao e orientacao com
 % pulso ideal cujos eixos rotativos se interceptam no centro do pulso.
 % p_centro=p_TCP-R_TCP*d; primeiro resolve-se o braco, depois
-% R_3T=R_03'*R_0Td. PPP/SCARA tem pulso Z (4 GL); cilindrico e
-% esferico usam ZYX por padrao; RRR usa XYX (6 GL).
+% R_3T=R_03'*R_0Td. PPP/SCARA tem pulso Z (4 GL); cilindrico,
+% esferico e RRR usam XYX por padrao (6 GL).
 % A composicao e feita por rotacoes/translacoes explicitas, sem inferir DH.
 % Cap. 3: Jacobiano diferencial da pose completa; a regularizacao e os
 % limites de passo sao criterios numericos, nao um controlador dinamico.
@@ -17,7 +17,7 @@ function out=planejar_manipuladores_6gl(cfg)
 % PLANEJAR_CADEIA_ABERTA_PULSO
 % Planejador cinemático dos cinco manipuladores abertos com pulso.
 % PPP e SCARA recebem um eixo Rz (4 GL). RPP, RRP e RRR recebem
-% orientação por três eixos; no RRR a sequência padrão é X-Y-X.
+% orientação por três eixos; a sequência padrão é X-Y-X.
 
 cfg=normalizarCfg(cfg);
 nB=3;nP=numel(cfg.qPulso0);n=nB+nP;N=round(cfg.intervalos)+1;
@@ -240,15 +240,13 @@ if ismember(char(tipo),{'Cartesiano PPP','SCARA RRP'}),n=1;else,n=3;end
 end
 
 function seq=sequenciaPadrao(tipo)
-% A convencao fisica conhecida do antropomorfico e XYX. Nos modelos sem
-% especificacao mecanica do enunciado, ZYX e apenas um padrao editavel.
+% Relatorio, secoes 1 e 3.1: pulsos de tres eixos usam X-Y-X (quadro de
+% 31/08), com o primeiro eixo ao longo do braco. PPP e SCARA: um eixo Z.
 switch char(tipo)
-    case 'Antropomorfico RRR'
-        seq='XYX';
     case {'Cartesiano PPP','SCARA RRP'}
         seq='Z';
     otherwise
-        seq='ZYX';
+        seq='XYX';
 end
 end
 
@@ -318,44 +316,22 @@ if strcmp(char(tipo),'Esferico RRP')
     q=candidato;ok=norm(Tteste(1:3,4)-p(:))<2e-6;
     return
 end
-% O RRR nominal possui IK geometrica de dois ramos no plano do ombro.
-% Usa-la na configuracao sem excentricidades torna a base do pulso
-% deterministica; se houver offsets locais, a rotina numerica abaixo
-% continua sendo aplicada, pois a geometria deixa de ser planar simples.
-if strcmp(char(tipo),'Antropomorfico RRR') && ...
-        norm(campoOu(cfg,'e1',[0;0;0]))<1e-12 && ...
-        norm(campoOu(cfg,'e2',[0;0;0]))<1e-12 && ...
-        norm(campoOu(cfg,'e3',[0;0;0]))<1e-12
-    x=p(1);y=p(2);z=p(3);r=hypot(x,y);u=l(1)-z;
-    c3=(r^2+u^2-l(2)^2-l(3)^2)/(2*l(2)*l(3));
-    if abs(c3)>1+1e-10
-        q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
+% Relatorio, secao 3.7: com os offsets dos casos A/B/C (e1=[dr 0 0],
+% e2=[0 0 dv], e3=0) a inversa e fechada, com dois ombros e dois
+% cotovelos. Outros offsets seguem para a busca DLS abaixo (secao 3.4).
+if strcmp(char(tipo),'Antropomorfico RRR') && GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    e1=campoOu(cfg,'e1',[0;0;0]);e2=campoOu(cfg,'e2',[0;0;0]);
+    [todos,cotovelos,ombros]=GeometriaWorkspace.inversa_rrr(p,l,e1(1),e2(3),q0);
+    candidatos=zeros(3,0);
+    for jC=1:size(todos,2)
+        okOmbro=strcmp(cfg.ombro,'automatico') || (strcmp(cfg.ombro,'direito') && ombros(jC)>0) || ...
+            (strcmp(cfg.ombro,'esquerdo') && ombros(jC)<0);
+        okCotovelo=strcmp(cfg.cotovelo,'automatico') || (strcmp(cfg.cotovelo,'acima') && cotovelos(jC)>0) || ...
+            (strcmp(cfg.cotovelo,'abaixo') && cotovelos(jC)<0);
+        if okOmbro && okCotovelo,candidatos(:,end+1)=todos(:,jC);end %#ok<AGROW>
     end
-    c3=min(1,max(-1,c3));a3=acos(c3);candidatos=zeros(3,0);
-    if r<1e-10,azimute=q0(1);else,azimute=atan2(y,x);end
-    % Dois ombros (raio assinado) e dois cotovelos. Incluir ambos os
-    % ombros permite atravessar o eixo sem impor um salto de pi na base.
-    for ombro=1:2
-        if ~strcmp(cfg.ombro,'automatico') && ...
-                ((ombro==1 && ~strcmp(cfg.ombro,'direito')) || (ombro==2 && ~strcmp(cfg.ombro,'esquerdo')))
-            continue
-        end
-        raio=(3-2*ombro)*r;q1=azimute+(ombro-1)*pi;
-        for cotovelo=1:2
-            if ~strcmp(cfg.cotovelo,'automatico') && ...
-                    ((cotovelo==1 && ~strcmp(cfg.cotovelo,'acima')) || (cotovelo==2 && ~strcmp(cfg.cotovelo,'abaixo')))
-                continue
-            end
-            q3=(3-2*cotovelo)*a3;
-            if r<1e-10 && abs(u)<1e-10 && abs(l(2)-l(3))<1e-10
-                % Bracos iguais totalmente dobrados: a posicao nao fixa q2.
-                % Preserva a coordenada livre, em vez de atan2(0,0).
-                q2=q0(2);
-            else
-                q2=atan2(u,raio)-atan2(l(3)*sin(q3),l(2)+l(3)*cos(q3));
-            end
-            candidatos(:,end+1)=[q1;q2;q3]; %#ok<AGROW>
-        end
+    if isempty(candidatos)
+        q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
     end
     [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
     if ok
@@ -445,10 +421,13 @@ end
 function [melhor,ok]=recuperarPose(p,Rd,anterior,cfg,limitarPasso,S)
 rrr=strcmp(cfg.tipo,'Antropomorfico RRR');
 refinar=false;
-if rrr
+if rrr && GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    % Casos A/B/C: candidatos exatos da inversa fechada (secao 3.7).
+    e1=campoOu(cfg,'e1',zeros(3,1));e2=campoOu(cfg,'e2',zeros(3,1));
+    S=GeometriaWorkspace.inversa_rrr(p,cfg.l,e1(1),e2(3),anterior(1:3));
+elseif rrr
     S=[anterior(1:3) sementesRamoNominal(p,cfg.l,cfg)];
-    refinar=norm(campoOu(cfg,'e1',zeros(3,1)))+norm(campoOu(cfg,'e2',zeros(3,1)))+...
-        norm(campoOu(cfg,'e3',zeros(3,1)))>=1e-12;
+    refinar=true;
 end
 rotBase=juntasRotativasBase(cfg.tipo);
 rotativas=[rotBase;true(numel(anterior)-3,1)];
@@ -721,8 +700,13 @@ sim=~strcmp(cfg.ombro,'automatico') || ~strcmp(cfg.cotovelo,'automatico');
 end
 
 function sim=ramoCompativel(q,p,cfg)
-% Com offsets, os nomes de ramo seguem a convencao nominal do RRR.
-r=cos(q(1))*p(1)+sin(q(1))*p(2);c=sin(q(3));
+% Com offsets, os nomes de ramo seguem a convencao nominal do RRR. Nos
+% casos A/B/C o cotovelo e o sinal de beta=q3+delta (secao 3.7).
+r=cos(q(1))*p(1)+sin(q(1))*p(2);delta=0;
+if GeometriaWorkspace.excentricidade_padrao_rrr(cfg)
+    e2=campoOu(cfg,'e2',zeros(3,1));delta=atan2(e2(3),cfg.l(2));
+end
+c=sin(q(3)+delta);
 sim=(strcmp(cfg.ombro,'automatico') || ...
     (strcmp(cfg.ombro,'direito') && r>=-1e-8) || (strcmp(cfg.ombro,'esquerdo') && r<=1e-8)) && ...
     (strcmp(cfg.cotovelo,'automatico') || ...

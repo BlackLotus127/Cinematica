@@ -424,6 +424,23 @@ function S=sementesAnaliticas(p,c,qAnterior)
 % c3=(rho^2+v^2-a^2-b^2)/(2*a*b). Os sinais de rho e de sin(q3)
 % distinguem ramos de ombro/cotovelo. Com offsets, servem como sementes;
 % somente o residuo da direta completa permite aceitar a solucao.
+if GeometriaWorkspace.excentricidade_padrao_rrr(c)
+    % Casos A/B/C (secao 3.7 do relatorio): inversa fechada com dr e dv.
+    % Com eTCP nulo ela ja e a solucao; com eTCP, a busca DLS so corrige
+    % o deslocamento da ponta (secao 3.5).
+    [todos,cotovelos,ombros]=GeometriaWorkspace.inversa_rrr(p,c.l,c.e1(1),c.e2(3),qAnterior);
+    S=zeros(3,0);
+    for j=1:size(todos,2)
+        nomeO='direito';if ombros(j)<0,nomeO='esquerdo';end
+        nomeC='acima';if cotovelos(j)<0,nomeC='abaixo';end
+        if (strcmpi(char(c.ombro),'automatico') || strcmpi(char(c.ombro),nomeO)) && ...
+                (strcmpi(char(c.cotovelo),'automatico') || strcmpi(char(c.cotovelo),nomeC))
+            S(:,end+1)=todos(:,j); %#ok<AGROW>
+        end
+    end
+    S=wrapToPiLocal(S);
+    return
+end
 x=p(1);y=p(2);z=p(3);r=hypot(x,y);h=c.l(1)-z;
 co=(r^2+h^2-c.l(2)^2-c.l(3)^2)/(2*c.l(2)*c.l(3));
 if abs(co)>1+1e-10,S=[];return,end

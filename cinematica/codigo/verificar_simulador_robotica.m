@@ -1375,6 +1375,11 @@ for i=1:numel(tipos)
         % Orientacao nao nula audita a IK do pulso de tres eixos; testar
         % apenas Euler zero esconderia erros na sequencia do pulso.
         cfg.eulerFinal=[.05;-.04;.08];
+        if ~strcmp(tipos{i},'Antropomorfico RRR')
+            % Mesmo padrao da janela: ferramenta para baixo, longe de q5=0
+            % (singularidade do pulso X-Y-X, secao 6.1 do relatorio).
+            cfg.eulerInicial=[0;pi/2;0];cfg.eulerFinal=[.05;pi/2-.04;.08];
+        end
     else
         nEsperado=4;
         % PPP e SCARA possuem pulso axial Z: a referencia compativel e
@@ -1886,19 +1891,48 @@ for i=1:numel(tipos)
         assert(norm(m.TnominalDH-[R p;0 0 0 1],'fro')<1e-12,'Tabela DH nominal incorreta.');
     end
 end
+% Casos B/C do relatorio (secao 3.7): dr e dv entram na propria tabela D-H.
+l=[.3;.45;.35];
+for k=1:20
+    q=[.3*sin(k);-.4*cos(k);.2*sin(2*k)];
+    exc=struct('e1',[.04;0;0],'e2',[0;0;.03*(k>10)],'e3',[0;0;0]);
+    m=modelo_simbolico_cadeia_aberta('Antropomorfico RRR',q,l,exc);
+    [~,~,T01,T12,T23]=fk_cadeia_aberta('Antropomorfico RRR',q,l,[],exc);
+    assert(norm(m.TnominalDH-T01*T12*T23,'fro')<1e-12,'Tabela DH com dr/dv difere da direta.');
+end
+% Casos B e C nos planejadores: a inversa fechada da secao 3.7 deve fechar
+% a pose no arredondamento, sem depender da busca numerica.
+for caso=1:2
+    c=configuracaoTestePulso('Antropomorfico RRR');c.eulerFinal=[.05;-.04;.08];c.intervalos=200;
+    c.plano.origem=[0;.25;.30];c.piF=[.40;-.05;0];c.pfF=[.25;.10;0];
+    c.e1=[.05;0;0];if caso==2,c.e2=[0;0;.03];end
+    o=planejar_manipuladores_6gl(c);
+    assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-12 && max(o.erro_orientacao_rad)<1e-12,...
+        'Inversa fechada do caso %s nao fechou a pose com pulso.',char('A'+caso));
+    c=rmfield(c,{'eulerInicial','eulerFinal','lPulso','lEfetuador'});
+    o=planejar_antropomorfico_plano(c);
+    assert(isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-12,...
+        'Inversa fechada do caso %s nao fechou a posicao sem pulso.',char('A'+caso));
+end
 fprintf('[OK] Cinco tabelas DH e Jacobianos geometricos exatos conferidos.\n');
 end
 
 function T=referenciaDHcomPulso(q,c)
-m=modelo_simbolico_cadeia_aberta(c.tipo,q(1:3),c.l);T=m.TnominalDH;
-for j=4:numel(q)
-    a=q(j);R=eye(3);
-    switch c.sequenciaPulso(j-3)
-        case 'X',R=[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];
-        case 'Y',R=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
-        case 'Z',R=[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
+% Secao 8.4 do relatorio: com pulso X-Y-X ou Z, as linhas do pulso entram
+% na propria tabela D-H. Outras sequencias multiplicam as rotacoes.
+if any(strcmp(c.sequenciaPulso,{'XYX','Z'}))
+    m=modelo_simbolico_cadeia_aberta(c.tipo,q,c.l,c);T=m.TnominalDH;
+else
+    m=modelo_simbolico_cadeia_aberta(c.tipo,q(1:3),c.l,c);T=m.TnominalDH;
+    for j=4:numel(q)
+        a=q(j);R=eye(3);
+        switch c.sequenciaPulso(j-3)
+            case 'X',R=[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];
+            case 'Y',R=[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];
+            case 'Z',R=[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
+        end
+        T=T*[R zeros(3,1);0 0 0 1];
     end
-    T=T*[R zeros(3,1);0 0 0 1];
 end
 % SCARA do livro: garra vertical fixa G depois do giro em z.
 if strcmp(char(c.tipo),'SCARA RRP'),T=T*[Trajetorias.garraSCARA() zeros(3,1);0 0 0 1];end
@@ -2599,6 +2633,7 @@ arquivos={...
     'funcoes_stewart.m',...
     'interpolar_orientacao.m',...
     'modelo_simbolico_cadeia_aberta.m',...
+    'passo_dls.m',...
     'planejar_antropomorfico_plano.m',...
     'planejar_cadeia_aberta_plano.m',...
     'planejar_manipuladores_6gl.m',...

@@ -118,7 +118,7 @@ lblPadraoPulso=uilabel(zg,'Text','Valores do pulso'); bPadraoPulso=uibutton(zg,'
 lblUnidade=uilabel(zg,'Text','Unidade dos ângulos'); UnidadeAngular=uidropdown(zg,'Items',{'Radianos (rad)','Graus (°)'},'Value','Radianos (rad)','ValueChangedFcn',proteger(@mudarUnidadeAngular));
 LPulso.Tooltip='l_p: distancia do centro do pulso ate a flange, no eixo x terminal.';
 LEfetuador.Tooltip='l_e: distancia da flange ate a extremidade/garra, no eixo x terminal.';
-EixosPulso.Tooltip='Sequencia fisica das articulacoes do pulso. Para o antropomorfico, use X-Y-X conforme a convencao do curso.';
+EixosPulso.Tooltip='Sequencia fisica das articulacoes do pulso. Padrao X-Y-X nos pulsos de tres eixos (antropomorfico, cilindrico e esferico), como no relatorio.';
 QP0.Tooltip='Postura inicial/neutra das juntas do pulso, na unidade angular selecionada.';
 QPmin.Tooltip='Limites inferiores das juntas do pulso, na unidade angular selecionada.';
 QPmax.Tooltip='Limites superiores das juntas do pulso, na unidade angular selecionada.';
@@ -159,15 +159,13 @@ lblLimiar=uilabel(zp,'Text','Limite p/ singularidade'); Limiar=uieditfield(zp,'n
 lblVel=uilabel(zp,'Text','Velocidade da animação'); Vel=uidropdown(zp,'Items',{'0.25x','0.5x','1x','2x'},'Value','1x');
 
 % Atalhos reunidos em uma aba propria para nao esconder os campos tecnicos.
-zaAt=uigridlayout(pgAtalhos,[14 1]);zaAt.RowHeight={32,18,26,26,26,26,26,26,18,26,26,32,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
+zaAt=uigridlayout(pgAtalhos,[12 1]);zaAt.RowHeight={32,18,26,26,26,26,18,26,26,32,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
 uilabel(zaAt,'Text','Atalhos de demonstracao: aplicam valores nos campos. Depois clique em SIMULAR.','WordWrap','on');
 uilabel(zaAt,'Text','Configuracao e excentricidades','FontWeight','bold');
 uibutton(zaAt,'Text','Usar pose de demonstracao','ButtonPushedFcn',proteger(@usarPoseDemonstracao));
-uibutton(zaAt,'Text','Sem excentricidade (e = 0)','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('zero')));
-uibutton(zaAt,'Text','Aplicar e1 = 5 cm em y local','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('e1')));
-uibutton(zaAt,'Text','Aplicar e2 = 5 cm em y local','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('e2')));
-uibutton(zaAt,'Text','Aplicar e3 = 5 cm em y local','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('e3')));
-uibutton(zaAt,'Text','Aplicar e1, e2 e e3 (3 cm)','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('todos')));
+uibutton(zaAt,'Text','Caso A: braco alinhado (dr = dv = 0)','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('A')));
+uibutton(zaAt,'Text','Caso B: ombro deslocado (dr = 5 cm)','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('B')));
+uibutton(zaAt,'Text','Caso C: dr = 5 cm e degrau dv = 3 cm','ButtonPushedFcn',proteger(@(~,~)aplicarExcentricidade('C')));
 uilabel(zaAt,'Text','Plano','FontWeight','bold');
 uibutton(zaAt,'Text','Aplicar plano inclinado de demonstracao','ButtonPushedFcn',proteger(@aplicarPlanoInclinado));
 uibutton(zaAt,'Text','Restaurar plano vertical padrao','ButtonPushedFcn',proteger(@restaurarPlanoVertical));
@@ -186,7 +184,7 @@ ajudaCampo('Escolha o robo: cartesiano, cilindrico, esferico, SCARA ou antropomo
 ajudaCampo('Sem pulso: o robo controla so a posicao da ponta. Com pulso: juntas extras tambem giram a ferramenta.',lblModoGL,ModoGL);
 ajudaCampo('Medidas dos elos do braco, em metros. Mudam o tamanho do robo e o alcance.',lblComprimentos,L);
 ajudaCampo('Massa de cada elo. Usada so nos graficos de centro de massa; nao altera a cinematica.',lblMassas,Massas);
-ajudaCampo('Deslocamento extra [x y z] no fim do elo, nos eixos locais do elo. [0 0 0] = elo reto, sem desvio.',lblE1,E1,lblE2,E2,lblE3,E3);
+ajudaCampo('Deslocamento extra [x y z] no fim do elo, nos eixos locais do elo. [0 0 0] = elo reto. Casos do relatorio: e1=[dr 0 0] (ombro deslocado) e e2=[0 0 dv] (degrau do segundo elo); nesses casos a inversa e fechada.',lblE1,E1,lblE2,E2,lblE3,E3);
 ajudaCampo('Deslocamento extra [x y z] da ponta (TCP) em relacao ao fim do braco. [0 0 0] = sem desvio.',lblET,ET);
 ajudaCampo('Valores das juntas na pose de partida. Servem de chute inicial para a cinematica inversa.',lblQ0,Q0);
 ajudaCampo('Menor valor que cada junta pode assumir. Se a trajetoria pedir menos, ela e reprovada.',lblQmin,Qmin);
@@ -381,7 +379,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Tipo de manipulador: seleciona PPP, RPP cilindrico, RRP esferico, SCARA RRP ou antropomorfico RRR. FK, IK, Jacobianos, animacao e espaco de trabalho passam a usar o modelo escolhido.',...
     'Versao cinematica: Sem pulso preserva o modelo original de 3 GL. Com pulso usa a mesma interface e acrescenta Rz ao PPP/SCARA (4 GL) ou tres rotacoes ao Cilindrico, Esferico e Antropomorfico (6 GL).',...
     'q_p padrao/inicial, minimo e maximo: valores editaveis das juntas adicionais. Para PPP e SCARA informe um valor; nos demais informe tres. A postura inicial neutra e zero; os limites-padrao do pulso sao +/-pi.',...
-    'Eixos do pulso: define a ordem das rotacoes adicionais. No antropomorfico o campo fica travado em X-Y-X, conforme a convencao do curso. PPP e SCARA usam Z axial. Nos modelos Cilindrico e Esferico, a sequencia inicial Z-Y-X e editavel e deve ser confirmada quando a geometria do pulso for fornecida.',...
+    'Eixos do pulso: define a ordem das rotacoes adicionais. No antropomorfico o campo fica travado em X-Y-X, conforme a convencao do curso. PPP e SCARA usam Z axial. Nos modelos Cilindrico e Esferico o padrao tambem e X-Y-X (primeiro eixo ao longo do braco, como no relatorio); Z-Y-X e Z-Y-Z ficam como alternativas.',...
     'Escala de bancada: PPP, cilindrico, esferico e SCARA usam dimensoes didaticas plausiveis, nao dados certificados de fabricantes. Cursos assinados sao deslocamentos em relacao ao zero, nao comprimentos negativos de elos.',...
     'Geometria fixa [m] (PPP): o campo e mantido somente por compatibilidade; o PPP nao usa comprimentos fixos.',...
     'Base [l1 0 0] m (RPP): l1 e a altura fixa da base. q1 gira em z, q2 translada em z e q3 e radial.',...
@@ -440,11 +438,11 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'SIMULAR recalcula tudo com os campos atuais. Salvar .mat guarda configuracao e ultimo resultado; Carregar .mat restaura campos compativeis.',...
     'Referenciais: a vista inicial identifica J1, J2, J3 e TCP. Selecione uma junta para inspecionar o eixo ativo; Comparar usa desejado tracejado. Marcar juntas e Plano/superficie sao opcionais. X vermelho, Y verde, Z azul.',...
     'Enquadrar/tela restaura a camera calculada; Abrir animacao 2D mostra a projecao XW-ZW; Espaco de trabalho abre 3D e projecoes XY, XZ e YZ. Em 3 GL ele mostra uma aproximacao amostrada do espaco posicional dentro dos limites. Em 4/6 GL ele mostra um corte translacional com o pulso fixo em q_p, pois o espaco completo possui 4 ou 6 dimensoes. Azul indica margem segura de Jacobiano, laranja proximidade de singularidade e vermelho configuracao singular.',...
-    'Atalhos existem apenas no RRR e aplicam exemplos de excentricidade ou plano inclinado; confirme os valores e depois clique em SIMULAR.',...
+    'Atalhos existem apenas no RRR e aplicam os casos A, B e C de excentricidade do relatorio ou o plano inclinado; confirme os valores e depois clique em SIMULAR.',...
     'Comparacao: amarelo tracejado e trajetoria desejada; magenta e ponto terminal realizado. Se nao coincidirem, a tarefa encontrou limite, IK inviavel ou saiu da celula.',...
     'Situacao da trajetoria: APROVADA significa IK, limites e celula validos; APROVADA COM ALERTA significa amostras abaixo do limiar de singularidade; REPROVADA identifica IK/limite invalido ou ponto fora da celula W.',...
     'Perfil temporal/arranque mostra s, s_dot, s_ddot e jerk. Posicao, velocidades, aceleracoes, matrizes, Jacobianos, centros de massa, Equacoes e Resumo usam a ultima simulacao.',...
-    'Equacoes inclui um modelo simbolico nominal em texto (sem excentricidades), adequado para conferir e transcrever no relatorio. A aba Jacobianos mostra o Jacobiano geometrico exato avaliado nas juntas atuais, inclusive com offsets.',...
+    'Equacoes inclui as tabelas D-H do relatorio em texto (casos A/B/C com dr e dv), adequadas para conferir e transcrever no relatorio. A aba Jacobianos mostra o Jacobiano geometrico exato avaliado nas juntas atuais, inclusive com offsets.',...
     'CORES DOS REFERENCIAIS: x vermelho, y verde, z azul. O seletor acima dos graficos alterna entre {0}/{1}/{2}/{3} e a vista essencial {0}/{3}, durante a animacao ou em pausa.',...
     '## REFERENCIA DIMENSIONAL',...
     'O padrao RRR usa 0.1625/0.425/0.3922 m, verificados na descricao oficial do UR5e. E apenas escala dimensional: nosso pulso XYX, offsets, massas e limites nao reproduzem esse robo. Veja a fonte no Resumo e em docs/GUIA_APRESENTACAO.md.',...
@@ -668,21 +666,18 @@ function usarPoseDemonstracao(~,~)
     status.Value=['Pose inicial padrao aplicada em ' nomeUnidadeAngular() '.'];
 end
 function aplicarExcentricidade(caso)
-    % Atalhos visuais de 5 cm em y local. Sao demonstracoes; caso o
-    % professor forneca medidas reais, elas podem ser digitadas nos campos.
+    % Casos A, B e C do relatorio (secao 3.7). dr: deslocamento horizontal
+    % do eixo da base ao ombro (e1=[dr 0 0]); dv: degrau vertical do
+    % segundo elo (e2=[0 0 dv]). Medidas reais podem ser digitadas nos campos.
     E1.Value='[0 0 0]';E2.Value='[0 0 0]';E3.Value='[0 0 0]';
     switch caso
-        case 'e1'
-            E1.Value='[0 0.05 0]';descricao='e1 = [0 0.05 0] m';
-        case 'e2'
-            E2.Value='[0 0.05 0]';descricao='e2 = [0 0.05 0] m';
-        case 'e3'
-            E3.Value='[0 0.05 0]';descricao='e3 = [0 0.05 0] m';
-        case 'todos'
-            E1.Value='[0 0.03 0]';E2.Value='[0 0.03 0]';E3.Value='[0 0.03 0]';
-            descricao='e1=e2=e3 = [0 0.03 0] m';
+        case 'B'
+            E1.Value='[0.05 0 0]';descricao='caso B: dr = 0.05 m (e1 = [0.05 0 0])';
+        case 'C'
+            E1.Value='[0.05 0 0]';E2.Value='[0 0 0.03]';
+            descricao='caso C: dr = 0.05 m e dv = 0.03 m (e1 = [0.05 0 0], e2 = [0 0 0.03])';
         otherwise
-            descricao='e1=e2=e3 = [0 0 0] m';
+            descricao='caso A: braco alinhado (e1 = e2 = e3 = 0)';
     end
     status.Value=['Atalho aplicado: ' descricao '. Clique em SIMULAR.'];
 end
@@ -960,7 +955,7 @@ function mudarRobo(src,~)
         if any(strcmp(tipo,{'Cartesiano PPP','SCARA RRP'}))
             EixosPulso.Items={'Z (axial)'};EixosPulso.Value='Z (axial)';
         else
-            EixosPulso.Items={'Z-Y-X (padrao editavel)','X-Y-X','Z-Y-Z'};EixosPulso.Value='Z-Y-X (padrao editavel)';
+            EixosPulso.Items={'X-Y-X (padrao)','Z-Y-X','Z-Y-Z'};EixosPulso.Value='X-Y-X (padrao)';
         end
         ref=referencias_bancada(tipo);
         L.Value=mat2str(ref.l.');Q0.Value=textoQBase(ref.qInicial);
@@ -1097,12 +1092,16 @@ function aplicarPadraoPulso(tipo)
             EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([0;0;.12]);
         case 'Cilindrico RPP'
             QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos(-pi*ones(3,1));QPmax.Value=textoAngulos(pi*ones(3,1));
-            EixosPulso.Items={'Z-Y-X (padrao editavel)','X-Y-X','Z-Y-Z'};EixosPulso.Value='Z-Y-X (padrao editavel)';
-            EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([.05;-.04;.08]);
+            EixosPulso.Items={'X-Y-X (padrao)','Z-Y-X','Z-Y-Z'};EixosPulso.Value='X-Y-X (padrao)';
+            % Ferramenta para baixo: fica longe de q5=0, a singularidade do
+            % pulso X-Y-X (ferramenta ao longo do braco).
+            EulerInicialPT.Value=textoAngulos([0;pi/2;0]);EulerFinalPT.Value=textoAngulos([.05;pi/2-.04;.08]);
         case 'Esferico RRP'
             QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos(-pi*ones(3,1));QPmax.Value=textoAngulos(pi*ones(3,1));
-            EixosPulso.Items={'Z-Y-X (padrao editavel)','X-Y-X','Z-Y-Z'};EixosPulso.Value='Z-Y-X (padrao editavel)';
-            EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([.05;-.04;.08]);
+            EixosPulso.Items={'X-Y-X (padrao)','Z-Y-X','Z-Y-Z'};EixosPulso.Value='X-Y-X (padrao)';
+            % Ferramenta para baixo: fica longe de q5=0, a singularidade do
+            % pulso X-Y-X (ferramenta ao longo do braco).
+            EulerInicialPT.Value=textoAngulos([0;pi/2;0]);EulerFinalPT.Value=textoAngulos([.05;pi/2-.04;.08]);
         otherwise
             % Pulso esférico XYX do antropomórfico, com faixa completa
             % para que a trajetória padrão seja executável. A extensao de 14 cm

@@ -101,7 +101,7 @@ ui.wmax.Tooltip='Canto mais alto [x y z] da sala (caixa cinza).';
 ui.qmin.Tooltip='Menor comprimento de cada uma das 6 pernas. Se o percurso pedir menos, e reprovado.';
 ui.qmax.Tooltip='Maior comprimento de cada uma das 6 pernas. Se o percurso pedir mais, e reprovado.';
 ui.condmax.Tooltip='Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.';
-ui.tol.Tooltip='Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.';
+ui.tol.Tooltip='Erro aceito pela cinematica direta iterativa (Newton com passo DLS) ao parar.';
 ui.rbRotulo.Tooltip='Distancia do centro da base ate as juntas de baixo das pernas.';
 ui.rpRotulo.Tooltip='Distancia do centro da plataforma ate as juntas de cima das pernas.';
 ui.abRotulo.Tooltip='Angulo entre as duas pernas de cada par, na base. Em graus.';
@@ -323,7 +323,7 @@ end
         uilabel(g,'Text','Método singular'); ui.metodo=uidropdown(g,'Items',{'DLS'},'Value','DLS');
         uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
         uilabel(g,'Text','Limite de condicionamento','Tooltip','Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
-        uilabel(g,'Text','Tolerância da direta','Tooltip','Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
+        uilabel(g,'Text','Tolerância da direta','Tooltip','Erro aceito pela cinematica direta iterativa (Newton com passo DLS) ao parar.'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
         uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','cond(J) alta indica sensibilidade a erros nos comprimentos. Confira a pose e os cursos.','FontColor',[.75 .75 .75],'WordWrap','on');
     end
 
@@ -376,7 +376,7 @@ end
             'Analisar e propor testa alternativas limitadas e pede sua escolha. Pedido original pode ser restaurado e aparece na Comparacao. Nao certifica colisoes ou juntas passivas.',...
             '## LIMITES E SOLUCAO NUMERICA',...
             'Perna mais curta / mais longa permitida (q minimo/maximo) [m]: limites dos seis atuadores. Uma pose fora deles e recusada por seguranca.',...
-            'Metodo singular: DLS usa o amortecimento lambda na cinematica direta iterativa. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
+            'Metodo singular: DLS (secao 6.2) usa lambda como amortecimento maximo perto da singularidade na cinematica direta iterativa; longe dela o passo e o de Newton. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
             'Tolerancia direta [m]: maior residuo permitido entre os comprimentos recuperados e os seis atuadores; passo pequeno nao certifica convergencia.',...
             'Celula W: Origem {0} em W e Euler da base posicionam todo o robô na celula. Min/max sao a caixa permitida usada para sinalizar a trajetoria.',...
             '## LEITURA DOS GRAFICOS',...

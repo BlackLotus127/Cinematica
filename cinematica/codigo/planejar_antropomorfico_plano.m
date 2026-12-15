@@ -123,10 +123,9 @@ for k = 1:N
     JA(:,:,k) = jacobianoAngular(q,cfg);
     sv = svd(J); sigmaMin(k) = sv(end); condJ(k) = sv(1)/max(sv(end),eps);
     detJ(k) = det(J);
-    lambda = 0;
-    if sigmaMin(k) < cfg.limiarSingular, lambda = cfg.lambdaDLS; end
     if status(k)==""
-        DQ(:,k)=inversaVelocidade(J,V0(:,k),lambda);
+        % J*dq=v_d por DLS (secoes 6.2 e 6.3): mu=0 longe da singularidade.
+        DQ(:,k)=passo_dls(J,V0(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,cfg.lambdaDLS);
     else
         DQ(:,k)=zeros(3,1);
     end
@@ -200,9 +199,7 @@ for k=1:N
         DDQ(:,k)=zeros(3,1);continue
     end
     if all(isfinite(Q(:,k)))
-        lambda=0;
-        if sigmaMin(k)<cfg.limiarSingular,lambda=cfg.lambdaDLS;end
-        DDQ(:,k)=inversaVelocidade(JL(:,:,k),A0(:,k)-Jdot(:,:,k)*DQ(:,k),lambda);
+        DDQ(:,k)=passo_dls(JL(:,:,k),A0(:,k)-Jdot(:,:,k)*DQ(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,cfg.lambdaDLS);
     end
 end
 
@@ -380,9 +377,9 @@ for m=1:size(sementes,2)
     for it=1:180
         [p,~]=direta(qc,c); e=pd-p;
         if norm(e)<1e-7,break,end
-        J=jacobiano(qc,c); sv=svd(J); lam=.003;
-        if sv(end)<c.limiarSingular,lam=c.lambdaDLS;end
-        dq=J.'*((J*J.'+lam^2*eye(3))\e);
+        % DLS da secao 6.2: mu vai de 0.003 a lambdaDLS perto da singularidade.
+        J=jacobiano(qc,c);
+        dq=passo_dls(J,e,c.limiarSingular,10*c.limiarSingular,.003,c.lambdaDLS);
         dq=max(min(dq,.15),-.15); qc=qc+dq;
     end
     [qc,dentroDosLimites]=angulosNosLimites(qc,c.qmin,c.qmax,qAnterior);
@@ -491,9 +488,6 @@ function J=jacobianoAngular(q,c)
 % Jacobiano angular geometrico: cada coluna e o eixo da junta revoluta em {0}.
 [~,~,T01,T12]=direta(q,c); T02=T01*T12;
 J=[[0;0;1],T01(1:3,1:3)*[0;1;0],T02(1:3,1:3)*[0;1;0]];
-end
-function qd=inversaVelocidade(J,v,lambda)
-if lambda>0,qd=J.'*((J*J.'+lambda^2*eye(3))\v);else,qd=J\v;end
 end
 function T=Tr(v),T=[eye(3) v(:);0 0 0 1];end
 function R=Rz(a),R=[cos(a) -sin(a) 0 0;sin(a) cos(a) 0 0;0 0 1 0;0 0 0 1];end

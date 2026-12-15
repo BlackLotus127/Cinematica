@@ -1325,6 +1325,7 @@ end
 %% Pulso
 function verificar_simulador_6gl
 % VERIFICAR_SIMULADOR_6GL - auditoria numérica do pacote 4/6 GL.
+conferirDLS();
 conferirDHnominalEJacobiano();
 % Centro do pulso atras da base. Somente a elevacao acima de pi/2 cabe.
 c=configuracaoTestePulso('Esferico RRP');c.lPulso=0;c.lEfetuador=0;
@@ -1859,6 +1860,21 @@ for l={[.1625;.425;.3922],[.15185;.24355;.2132]}
     assert(max(o.erro_posicao)<1e-8 && max(o.erro_orientacao_rad)<1e-8,...
         'Exemplo RRR dimensionado: erro de pose.');
 end
+end
+
+function conferirDLS()
+% Relatorio, secao 6.2: (A'A+mu^2 I)x=A'b, ganho sigma/(sigma^2+mu^2) e
+% mu suave entre os limiares. Inclui matriz de posto deficiente.
+A=[1 0 0;0 1e-3 0;0 0 0];b=[1;1;1];
+[x,mu]=passo_dls(A,b,1e-2,1e-1,0,.05);
+assert(abs(mu-.05)<1e-15,'mu deveria ser o maximo com sigma_min=0.');
+assert(norm((A'*A+mu^2*eye(3))*x-A'*b)<1e-12,'DLS nao resolve a equacao normal amortecida.');
+assert(abs(x(3))<1e-15 && abs(x(2)-1e-3/(1e-6+mu^2))<1e-12,'Ganho por direcao singular incorreto.');
+[x,mu]=passo_dls(diag([2 1 .5]),[1;1;1],1e-2,1e-1,0,.05);
+assert(mu==0 && norm(x-[.5;1;2])<1e-14,'Longe da singularidade o DLS deve ser a inversa.');
+[~,mu]=passo_dls(diag([1 1 .055]),[1;1;1],1e-2,1e-1,0,.05);
+assert(abs(mu-.025)<1e-12,'mu deveria seguir 3s^2-2s^3 no meio do intervalo.');
+fprintf('[OK] DLS da secao 6.2: posto deficiente, inversa regular e amortecimento suave.\n');
 end
 
 function conferirDHnominalEJacobiano()

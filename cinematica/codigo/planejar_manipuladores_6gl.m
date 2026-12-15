@@ -395,15 +395,16 @@ for it=1:140
     % Mesma derivada geometrica exata, avaliada no centro do pulso.
     Jt=jacobianoTotal(tipo,[q;zeros(numeroPulso(tipo),1)],l,zeros(3,1),0,sequenciaPadrao(tipo),cfg);
     J=Jt(1:3,1:3);
+    % DLS da secao 6.2. No RRR os limiares acompanham a escala do
+    % Jacobiano (trocar comprimentos nao muda o criterio): mu vai de 1e-6
+    % a 0.05*sigma_max quando sigma_min cai de 0.05*sigma_max a zero.
     if strcmp(tipo,'Antropomorfico RRR')
-        % Amortecimento relativo a escala do Jacobiano: trocar comprimentos
-        % nao deve deixar uma constante absoluta dominar toda a busca.
-        sv=svd(J);escala=max(sv(1),1e-6);limiar=.05*escala;
-        lambda=max(1e-6,limiar*sqrt(max(0,1-(sv(end)/limiar)^2)));
+        sv=svd(J);limiar=.05*max(sv(1),1e-6);
+        dq=passo_dls(J,e,0,limiar,1e-6,limiar);
     else
-        lambda=sqrt(1e-5);
+        dq=passo_dls(J,e,0,0,sqrt(1e-5),sqrt(1e-5));
     end
-    dq=J'*((J*J'+lambda^2*eye(3))\e);if norm(dq)>.18,dq=.18*dq/norm(dq);end
+    if norm(dq)>.18,dq=.18*dq/norm(dq);end
     if strcmp(tipo,'Antropomorfico RRR')
         aceito=false;
         for reducao=0:10

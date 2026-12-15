@@ -82,12 +82,12 @@ for k=1:N
     T01Hist(:,:,k)=T01;T12Hist(:,:,k)=T12;T23Hist(:,:,k)=T23;T03Hist(:,:,k)=T03;TTCPHist(:,:,k)=TTCP;
     Preal(:,k)=TTCP(1:3,4);Rreal(:,:,k)=TTCP(1:3,1:3);JL(:,:,k)=J;JA(:,:,k)=Jang;
     svals=svd(J);sigmaMin(k)=min(svals);condJ(k)=cond(J);detJ(k)=det(J);
-    lam=0;
     if sigmaMin(k)<cfg.limiarSingular||~isfinite(condJ(k))
-        lam=.02;
         if status(k)=="ok",status(k)="proximo de singularidade (DLS)";end
     end
-    if ~rejeitada(k),DQ(:,k)=J'*((J*J'+lam^2*eye(3))\V0(:,k));end
+    % J*dq=v_d por DLS (relatorio, secoes 6.2 e 6.3): mu cresce de 0 a 0.02
+    % quando sigma_min cai de 10*limiar para o limiar.
+    if ~rejeitada(k),DQ(:,k)=passo_dls(J,V0(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);end
 end
 
 Vreal=zeros(3,N);Wreal=Vreal;PFrames=zeros(3,5,N);WFrames=zeros(3,5,N);JAFrames=zeros(3,3,5,N);JLFrames=zeros(3,3,5,N);
@@ -130,8 +130,7 @@ JdotL=derivada(JL,t);JdotA=derivada(JA,t);
 % Aceleracao articular: J*ddq + Jdot*dq = a_desejada. O termo Jdot
 % impede que o grafico de ddq ignore a variacao geometrica do braco.
 for k=1:N
-    lam=0;if sigmaMin(k)<cfg.limiarSingular||~isfinite(condJ(k)),lam=.02;end
-    if ~rejeitada(k),DDQ(:,k)=JL(:,:,k)'*((JL(:,:,k)*JL(:,:,k)'+lam^2*eye(3))\(A0(:,k)-JdotL(:,:,k)*DQ(:,k)));end
+    if ~rejeitada(k),DDQ(:,k)=passo_dls(JL(:,:,k),A0(:,k)-JdotL(:,:,k)*DQ(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);end
     Areal(:,k)=JL(:,:,k)*DDQ(:,k)+JdotL(:,:,k)*DQ(:,k);
     Aangular(:,k)=JA(:,:,k)*DDQ(:,k)+JdotA(:,:,k)*DQ(:,k);
 end
@@ -218,9 +217,9 @@ if strcmp(tipo,'SCARA RRP') && r<1e-10 && abs(l(2)-l(3))<1e-10,q(1)=qAnterior(1)
 end
 function [q,ok]=refinarTCP(tipo,q,l,e,p)
 % TEORIA - cinematica diferencial (Cap. 3) aplicada a IK numerica:
-% erro=p_d-p(q); delta_q=J'*(J*J'+lambda^2*I)^(-1)*erro.
-% DLS (minimos quadrados amortecidos) regulariza o passo perto de
-% singularidades; e escolha numerica, nao prova de alcance/convergencia.
+% erro=p_d-p(q); delta_q pelo DLS da secao 6.2 com mu constante 0.02
+% (mu_baixo=mu_alto). Regulariza o passo perto de singularidades;
+% e escolha numerica, nao prova de alcance/convergencia.
 ok=false;
 for it=1:80
     erro=p-tcpModelo(tipo,q,l,e);
@@ -229,7 +228,7 @@ for it=1:80
         return
     end
     J=jacTCP(tipo,q,l,e);
-    dq=J'*((J*J'+.02^2*eye(3))\erro);
+    dq=passo_dls(J,erro,0,0,.02,.02);
     if norm(dq)>.25
         dq=dq*.25/norm(dq);
     end

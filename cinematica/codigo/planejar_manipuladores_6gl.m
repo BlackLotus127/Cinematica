@@ -46,6 +46,11 @@ for k=1:N
     else
         RD(:,:,k)=interpolarRotacao(rotZYX(cfg.eulerInicial),rotZYX(cfg.eulerFinal),S(k));
     end
+    if strcmp(cfg.orientacaoFerramenta,'manual') && strcmp(char(cfg.tipo),'SCARA RRP')
+        % No SCARA os angulos manuais partem da garra vertical: [0 0 0] e a
+        % garra para baixo e o terceiro angulo (yaw) a gira em torno de z.
+        RD(:,:,k)=RD(:,:,k)*Trajetorias.garraSCARA();
+    end
 end
 
 % R_TCP = R_flange * R_montagem. O recuo usa o deslocamento fisico
@@ -169,9 +174,12 @@ function cfg=normalizarCfg(cfg)
 if ~isfield(cfg,'superficie'),cfg.superficie=struct;end
 if ~isfield(cfg,'orientacaoFerramenta'),cfg.orientacaoFerramenta='manual';end
 cfg.RmontagemTCP=eye(3);
-if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ismember(char(cfg.tipo),{'Cartesiano PPP','SCARA RRP'})
-    % PPP e SCARA: R_base=Rz(.) e pulso Rz(q4); a montagem Rx(beta) fixa
-    % inclina a ferramenta uma unica vez, como no ensaio do cartesiano.
+if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && strcmp(char(cfg.tipo),'SCARA RRP')
+    % SCARA do livro: garra sempre vertical, sem montagem inclinada.
+    cfg.orientacaoFerramenta='superficie';
+elseif strcmp(cfg.orientacaoFerramenta,'contato_indexado') && strcmp(char(cfg.tipo),'Cartesiano PPP')
+    % PPP: R_base=I e pulso Rz(q4); a montagem Rx(beta) fixa inclina a
+    % ferramenta uma unica vez.
     cfg.RmontagemTCP=Trajetorias.montagemTCP(cfg.caminho);
 elseif ~ismember(cfg.orientacaoFerramenta,{'manual','superficie'})
     error('robotica:OrientacaoInvalida','Orientacao deve ser manual ou superficie.');
@@ -477,7 +485,9 @@ function [q,ok]=ikPulso(tipo,Rrel,q0,qmin,qmax,sequencia)
 % residual nao transforma uma orientacao inviavel em solucao exata.
 q0=min(max(q0(:),qmin(:)),qmax(:));
 if isscalar(q0)
-    [q,achou]=selecionarContinua(atan2(Rrel(2,1),Rrel(1,1)),q0,qmin,qmax,true);
+    % SCARA: Rrel=Rz(q4)*G, com G a garra vertical fixa; Rz sai de Rrel*G'.
+    Rz4=Rrel;if strcmp(char(tipo),'SCARA RRP'),Rz4=Rrel*Trajetorias.garraSCARA().';end
+    [q,achou]=selecionarContinua(atan2(Rz4(2,1),Rz4(1,1)),q0,qmin,qmax,true);
     if ~achou,ok=false;return,end
     ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-5;return
 end
@@ -543,7 +553,7 @@ if nargout>2
 end
 end
 
-function R=wristRotation(~,q,sequencia)
+function R=wristRotation(tipo,q,sequencia)
 q=q(:);Rx=@(a)[1 0 0;0 cos(a) -sin(a);0 sin(a) cos(a)];Ry=@(a)[cos(a) 0 sin(a);0 1 0;-sin(a) 0 cos(a)];Rz=@(a)[cos(a) -sin(a) 0;sin(a) cos(a) 0;0 0 1];
 R=eye(3);
 for i=1:numel(q)
@@ -557,6 +567,8 @@ for i=1:numel(q)
     end
     R=R*Ri;
 end
+% SCARA (livro, Fig. E.2.31): garra vertical para baixo depois do giro em z.
+if strcmp(char(tipo),'SCARA RRP'),R=R*Trajetorias.garraSCARA();end
 end
 
 function J=jacobianoTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)

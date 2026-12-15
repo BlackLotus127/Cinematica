@@ -24,6 +24,14 @@ methods (Static)
         end
     end
 
+    function R=garraSCARA()
+        % Livro, Cap. 1 (Fig. 1.5) e Exercicio 2.31: no SCARA a garra fica
+        % vertical, apontando para baixo, e o unico giro do punho e em torno
+        % do eixo vertical. Ry(pi/2) leva o eixo x da ferramenta (eixo da
+        % garra) para -z; o giro q4 continua em torno de z.
+        R=[0 0 1;0 1 0;-1 0 0];
+    end
+
     function [R,beta]=montagemTCP(caminho)
         % Indexacao MECANICA em torno do eixo longitudinal X da ferramenta.
         % Cada ensaio tem uma montagem constante; nenhuma junta extra e comandada.

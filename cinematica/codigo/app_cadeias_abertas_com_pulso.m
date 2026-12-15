@@ -389,7 +389,7 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Com pulso: l_p e a distancia do centro do pulso ate a flange; l_e vai da flange ate a extremidade. Os comprimentos iniciais sao PPP=0.05/0.10 m, SCARA=0.02/0.02 m, Cilindrico=0.04/0.06 m, Esferico=0.04/0.06 m e RRR=0.06/0.08 m; eles sao referencias didaticas e podem ser alterados.',...
     'Valores do pulso: o botao Restaurar padrao deste robo repoe comprimentos, angulos iniciais, limites e sequencia do pulso sem modificar as medidas do braco, o plano ou a trajetoria.',...
     'Deslocamento do ponto terminal e [m]: excentricidade adicional local [x y z] apos l_p e l_e. Com e=[0 0 0], a ponta ainda considera l_p+l_e. A sigla tecnica TCP e mantida apenas entre parenteses.',...
-    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. O contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
+    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. SCARA (livro, Fig. 1.5 e Ex. 2.31): garra sempre vertical, para baixo; trabalha em plano horizontal. Cartesiano: o contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
     'q inicial: configuracao usada como semente e pose inicial visual. As unidades exibidas no rotulo mudam conforme as juntas do modelo.',...
     'Limite mínimo/máximo das juntas (q minimo e q maximo): limites fisicos de cada junta. Se a tarefa os ultrapassar, a trajetoria e marcada como reprovada e Comparacao mostra a diferenca.',...
     'Ombro e Cotovelo: disponiveis no RRR de 3 e 6 GL. Automatico prioriza continuidade; direito/esquerdo e acima/abaixo impoem o ramo. Se o ramo nao atende alcance, pulso ou limites, a amostra e reprovada. Com offsets, os nomes seguem a classificacao nominal.',...
@@ -553,7 +553,13 @@ function simular(~,~)
                 % Compara o eixo azul pedido com +Z da base na primeira falha.
                 zPedido=out.R_desejada(:,3,falhas(1));
                 angulo=atan2d(hypot(zPedido(1),zPedido(2)),zPedido(3));
-                if deg2rad(angulo)>1e-5
+                if strcmp(cfg.tipo,'SCARA RRP')
+                    % Garra vertical: o eixo x (vermelho) fica sempre em -Z.
+                    xPedido=out.R_desejada(:,1,falhas(1));
+                    inclinacao=acosd(max(-1,min(1,-xPedido(3))));
+                    detalhe=sprintf(['No SCARA (livro, Fig. 1.5 e Ex. 2.31) a garra e sempre vertical, para baixo, e so gira em torno de z. ' ...
+                        'A superficie pede a garra inclinada %.2f graus da vertical. Use um plano horizontal: normal [0 0 1].'],inclinacao);
+                elseif deg2rad(angulo)>1e-5
                     detalhe=sprintf('A tangente pede %.2f graus em relacao a +Z da base. O pulso Z so gira em torno desse eixo e mantem o eixo azul do TCP apontado para +Z.',angulo);
                 else
                     detalhe='O eixo azul esta alinhado com +Z. Confira os limites de giro do pulso para alinhar o eixo vermelho contra a normal.';
@@ -682,6 +688,17 @@ function aplicarPlanoInclinado(~,~)
 end
 function aplicarCaminhoAfastado(~,~)
     if strcmp(TipoRobo.Value,'Antropomorfico RRR'),aplicarExemploRRR(false);return,end
+    if strcmp(TipoRobo.Value,'SCARA RRP') && strcmp(ModoGL.Value,'Com pulso (4/6 GL)')
+        % SCARA do livro: trabalha em plano horizontal com a garra vertical.
+        DominioTarefa.Value='plano';Caminho.Value='reta';
+        OF.Value='[0 0 0.10]';NF.Value='[0 0 1]';XF.Value='[1 0 0]';
+        ModoPlano.Value='Vetores: normal + x_F (anterior)';
+        Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
+        OrientacaoFerramenta.Value='superficie';verPlano.Value=true;
+        mudarModoPlano([],[]);mudarDominioTarefa(DominioTarefa,[]);mudarOrientacaoFerramenta([],[]);
+        status.Value='SCARA: plano horizontal a 10 cm, garra vertical para baixo e q4 seguindo a tangente. Clique em SIMULAR.';
+        return
+    end
     % No plano vertical y_F aponta para -Z. Diminuir y_F faz z_TCP seguir
     % a reta em +Z, realizavel inclusive com apenas um giro de pulso.
     DominioTarefa.Value='plano';Caminho.Value='reta';
@@ -1077,15 +1094,17 @@ function mudarOrientacaoFerramenta(src,~)
 end
 function mudarModoGL(src,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
-    % PPP e SCARA com pulso so giram a ferramenta em Z: R_TCP=Rz(.)*Rx(beta).
-    % Os dois recebem a mesma montagem fixa e os mesmos exemplos de contato.
+    % PPP e SCARA com pulso so giram a ferramenta em Z. So o PPP recebe a
+    % montagem fixa inclinada Rx(beta); no SCARA, como no livro (Fig. 1.5 e
+    % Ex. 2.31), a garra fica sempre vertical e so gira em torno de z.
     axialZ=comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'});
+    indexavel=comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP');
     rotuloContato=sprintf('Contato %s: montagem fixa do exemplo',siglaPulsoZ(TipoRobo.Value));
     tinhaMontagem=ismember('contato_indexado',OrientacaoFerramenta.ItemsData);
-    if axialZ~=tinhaMontagem || (axialZ && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
+    if indexavel~=tinhaMontagem || (indexavel && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
         rotulos={'Manual: Euler inicial/final','Superficie: normal + tangente'};
         ids={'manual','superficie'};valor=OrientacaoFerramenta.Value;
-        if axialZ
+        if indexavel
             rotulos{end+1}=rotuloContato;ids{end+1}='contato_indexado';
             if ~tinhaMontagem,valor='contato_indexado';end
         elseif strcmp(valor,'contato_indexado')
@@ -1096,8 +1115,8 @@ function mudarModoGL(src,~)
         mudarOrientacaoFerramenta([],[]);
     end
     if axialZ && strcmp(TipoRobo.Value,'SCARA RRP')
-        bCaminhoAfastado.Text='Exemplo SCARA no plano';
-        bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
+        bCaminhoAfastado.Text='Exemplo SCARA no plano horizontal';
+        bCaminhoAfastado.Tooltip='Plano horizontal a 10 cm, garra vertical para baixo; q4 gira a garra em torno de z para seguir a tangente.';
     elseif axialZ
         bCaminhoAfastado.Text='Exemplo cartesiano no plano';
         bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
@@ -1160,9 +1179,9 @@ function ajustarRetaPadrao()
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado') && (geral || axial)
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.13 0.02 0]';
     elseif comPulso && strcmp(OrientacaoFerramenta.Value,'superficie') && (geral || indexada) && ...
-            ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'})
+            ismember(TipoRobo.Value,{'Cartesiano PPP','Esferico RRP'})
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
-    elseif indexada && ~(comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'}))
+    elseif indexada && ~(comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP'))
         Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
     end
 end
@@ -2886,6 +2905,7 @@ if comPulso
         error('Confira a postura fixa e os limites do pulso.');
     end
     Rpulso=rotacaoPulsoEspaco(qp,cfg.sequenciaPulso);
+    if strcmp(cfg.tipo,'SCARA RRP'),Rpulso=Rpulso*Trajetorias.garraSCARA();end
 else
     qp=[];Rpulso=eye(3);
 end
@@ -2937,7 +2957,9 @@ function P=pontosComPulso0(cfg,q)
 % Pontos do braco, centro do pulso, flange e extremidade em {0}.
 q=q(:);nP=numel(cfg.qPulso0);qBase=q(1:3);qPulso=q(4:3+nP);
 [T01,T12,T23]=transformacoesBaseComPulso(cfg.tipo,qBase,cfg.l,cfg);T02=T01*T12;T03=T02*T23;
-Rw=rotacaoPulsoEspaco(qPulso,cfg.sequenciaPulso);Tw=[Rw zeros(3,1);0 0 0 1];
+Rw=rotacaoPulsoEspaco(qPulso,cfg.sequenciaPulso);
+if strcmp(cfg.tipo,'SCARA RRP'),Rw=Rw*Trajetorias.garraSCARA();end
+Tw=[Rw zeros(3,1);0 0 0 1];
 Tflange=T03*Tw*tr6([cfg.lPulso;0;0]);
 Tterminal=T03*Tw*tr6([cfg.lPulso+cfg.lEfetuador;0;0]+cfg.eTCP(:));
 P=[[0;0;0],T01(1:3,4),T02(1:3,4),T03(1:3,4),Tflange(1:3,4),Tterminal(1:3,4)];

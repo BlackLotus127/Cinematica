@@ -248,7 +248,7 @@ methods (Static)
     end
 
     %% painel_superficie
-    function painel=painel_superficie(pai,centroInicial,aoAtivar,eixoFerramenta)
+    function painel=painel_superficie(pai,centroInicial,aoAtivar,eixoFerramenta,aoEscolher)
     % PAPEL DESTE ARQUIVO: Le parametros UV, raios e expressoes da superficie.
     % SE O PROFESSOR PERGUNTAR: A parametrizacao e avaliada em caminho_superficie; o painel somente
     % organiza entradas.
@@ -260,6 +260,9 @@ methods (Static)
     rotulos={'Centro em F [m]','Raios / semieixos [m]','UV inicial [rad*]','UV final [rad*]','Abertura calota [rad]','Dominio livre UV','x(u,v) livre [m]','y(u,v) livre [m]','z(u,v) livre [m]'};
     valores={mat2str(centroInicial(:).',15),'[0.05 0.04 0.03]','[0 0.25]','[6.283185307179586 0.75]','1.047197551196598','[0 6.283185307179586 0 1]','0.05*cos(u)','0.05*sin(u)','0.02*v+0.01*sin(2*u)'};
     if nargin<4,eixoFerramenta='X';end
+    % aoEscolher() devolve [TWF,nuvemW]: referencial {F} em {W} e pontos do
+    % workspace ja calculado (ou []), usados no botao de clicar na superficie.
+    if nargin<5,aoEscolher=[];end
     exemplos=PaineisRobotica.exemplos_superficie(centroInicial,eixoFerramenta);
     salvos=struct();porMontagem=struct();
     catalogo=Trajetorias.catalogo();tipoSelecionado='superficie_esfera';seletorTipo=[];
@@ -294,8 +297,8 @@ methods (Static)
             host=[];
             try
             host=uigridlayout(pai,[1 1]);host.Padding=[0 0 0 0];
-            canvas=JanelasRobotica.area_rolavel_responsiva(host,[365 620]);
-            g=uigridlayout(canvas,[14 2]);g.ColumnWidth={135,'1x'};g.RowSpacing=5;g.RowHeight=[{32,64} repmat({30},1,9) {96,32} {'1x'}];g.Padding=[6 6 6 6];
+            canvas=JanelasRobotica.area_rolavel_responsiva(host,[365 660]);
+            g=uigridlayout(canvas,[15 2]);g.ColumnWidth={135,'1x'};g.RowSpacing=5;g.RowHeight=[{32,64} repmat({30},1,9) {96,32,32} {'1x'}];g.Padding=[6 6 6 6];
             uilabel(g,'Text','Tipo de superficie');
             seletorTipo=uidropdown(g,'Items',catalogo.superficie.rotulos,'ItemsData',catalogo.superficie.valores,'Value',tipoSelecionado,'Tag','TipoSuperficie','ValueChangedFcn',@ativar);
             nota=uilabel(g,'Text','Escolha a superficie em Tipo de tarefa ou nesta aba. Clique em SIMULAR para recalcular. UV define a curva 3D; Pi/Pf/C do plano sao ignorados.','WordWrap','on');nota.Layout.Column=[1 2];
@@ -305,6 +308,8 @@ methods (Static)
             controles.dominio.Tooltip='[umin umax vmin vmax]';
             texto=uilabel(g,'Text','* UV livre usa unidades do parametro. Esfera/calota: raio 1; elipsoide: 3 semieixos; toroide: R>r. A normal e a tangente definem a orientacao no modo Superficie.','WordWrap','on');texto.Layout.Column=[1 2];
             usar=uibutton(g,'Text','Usar esta superficie','Tag','AtivarSuperficie','ButtonPushedFcn',@ativar);usar.Layout.Column=[1 2];
+            clicar=uibutton(g,'Text','Clicar INICIO e FIM na superficie','Tag','ClicarSuperficie','ButtonPushedFcn',@escolherClicando);clicar.Layout.Column=[1 2];
+            clicar.Tooltip='Abre a superficie em 3D: 1o clique = inicio, 2o clique = fim. Preenche UV inicial e UV final. Verde = regiao alcancavel (mostre o espaco de trabalho antes).';
             JanelasRobotica.aplicar_tema_escuro(canvas);pronto=true;
             catch ME
                 if isgraphics(host),delete(host);end
@@ -316,6 +321,18 @@ methods (Static)
             if ~JanelasRobotica.objeto_grafico_ativo(fig) || isequal(getappdata(fig,'EncerrandoSimulador'),true),return,end
             definirTipo(obterTipo());
             if isa(aoAtivar,'function_handle'),aoAtivar();end
+        end
+        function escolherClicando(~,~)
+            if ~JanelasRobotica.objeto_grafico_ativo(fig) || ~isa(aoEscolher,'function_handle'),return,end
+            try
+                [TWF,nuvem]=aoEscolher();c=ler();
+                [uvI,uvF]=PaineisRobotica.escolher_extremos_superficie(obterTipo(),c,TWF,nuvem,'Clique o INICIO e o FIM na superficie');
+                if isempty(uvI) || ~JanelasRobotica.objeto_grafico_ativo(fig),return,end
+                c.uvInicial=uvI;c.uvFinal=uvF;aplicar(c);
+                if isa(aoAtivar,'function_handle'),aoAtivar();end
+            catch ME
+                if JanelasRobotica.objeto_grafico_ativo(fig),uialert(fig,ME.message,'Clicar na superficie');end
+            end
         end
         function textos=lerTextos()
             textos=valores;
@@ -438,8 +455,138 @@ methods (Static)
     end
     end
 
+
+    %% escolher_extremos_plano
+    function [pI,pF]=escolher_extremos_plano(TWF,nuvemW,piAtual,pfAtual,titulo)
+    % ESCOLHER_EXTREMOS_PLANO Dois cliques no plano da tarefa, desenhado em {F}:
+    % o 1o clique e o INICIO Pi e o 2o e o FIM Pf (ambos com z_F=0).
+    % Verde: amostras do workspace a poucos mm do plano (indicativo, pois o
+    % workspace e calculado so pela geometria e pelos cursos).
+    % Esc ou fechar a janela cancela e devolve vazio.
+    pI=[];pF=[];cliques=zeros(2,0);
+    janela=figure('Name',titulo,'NumberTitle','off','Color',[.10 .11 .13],...
+        'Position',JanelasRobotica.posicao_janela_segura([860 660]));
+    limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(janela));
+    ax=axes(janela);estiloSeletor(ax);hold(ax,'on');
+    xlabel(ax,'x_F [m]');ylabel(ax,'y_F [m]');
+    enquadrar=[zeros(2,1) piAtual(1:2) pfAtual(1:2)];
+    nota='Dica: mostre o ESPACO DE TRABALHO antes para ver onde o robo alcanca.';
+    if ~isempty(nuvemW)
+        PF=TWF(1:3,1:3).'*(nuvemW-TWF(1:3,4));
+        tol=max(.005,.03*max(max(PF,[],2)-min(PF,[],2)));perto=abs(PF(3,:))<tol;
+        if any(perto)
+            scatter(ax,PF(1,perto),PF(2,perto),14,[.30 .75 .45],'filled','PickableParts','none',...
+                'DisplayName',sprintf('Alcancavel (workspace a ate %.0f mm do plano)',1000*tol));
+            enquadrar=[enquadrar PF(1:2,perto)];
+            nota='Verde: onde o workspace toca o plano (indicativo). Clique dentro do verde.';
+        else
+            nota='Nenhum ponto do workspace toca este plano: confira altura e inclinacao.';
+        end
+    end
+    plot(ax,0,0,'+','Color',[.85 .85 .85],'MarkerSize',12,'LineWidth',1.5,'PickableParts','none','DisplayName','Origem de {F}');
+    plot(ax,[piAtual(1) pfAtual(1)],[piAtual(2) pfAtual(2)],'--','Color',[.55 .55 .55],'PickableParts','none','DisplayName','Pi e Pf atuais');
+    lo=min(enquadrar,[],2);hi=max(enquadrar,[],2);m=max(.05,.15*max(hi-lo));
+    axis(ax,'equal');xlim(ax,[lo(1)-m hi(1)+m]);ylim(ax,[lo(2)-m hi(2)+m]);
+    lg=legend(ax,'show');set(lg,'Location','southoutside','TextColor',[.9 .9 .9],'Color',[.14 .15 .18],'AutoUpdate','off');
+    title(ax,{'Clique 1: INICIO Pi   |   Clique 2: FIM Pf',nota,'Esc ou fechar a janela cancela.'},'Color',[.95 .95 .95]);
+    try,disableDefaultInteractivity(ax);catch,end
+    set(ax,'ButtonDownFcn',@clicar);set(janela,'KeyPressFcn',@tecla);
+    uiwait(janela);
+    if size(cliques,2)==2,pI=[cliques(:,1);0];pF=[cliques(:,2);0];end
+        function clicar(~,~)
+            r=get(ax,'CurrentPoint');c=r(1,1:2).';
+            if ~isempty(cliques) && norm(c-cliques(:,1))<1e-9,return,end
+            cliques(:,end+1)=c;n=size(cliques,2);
+            cores={[.25 .85 .35],[.95 .30 .30]};nomes={' Pi (inicio)',' Pf (fim)'};
+            plot(ax,c(1),c(2),'o','MarkerSize',11,'LineWidth',2,'Color',cores{n},'MarkerFaceColor',cores{n},'PickableParts','none');
+            text(ax,c(1),c(2),nomes{n},'Color',cores{n},'FontWeight','bold','VerticalAlignment','bottom','PickableParts','none');
+            if n==2
+                plot(ax,cliques(1,:),cliques(2,:),'-','Color',[.95 .80 .25],'LineWidth',1.5,'PickableParts','none');
+                drawnow;pause(.4);uiresume(janela);
+            end
+        end
+        function tecla(~,evt)
+            if strcmp(evt.Key,'escape'),cliques=zeros(2,0);uiresume(janela);end
+        end
+    end
+
+    %% escolher_extremos_superficie
+    function [uvI,uvF]=escolher_extremos_superficie(tipo,config,TWF,nuvemW,titulo)
+    % ESCOLHER_EXTREMOS_SUPERFICIE Dois cliques sobre a superficie S(u,v):
+    % 1o clique = INICIO e 2o clique = FIM. Cada clique e levado ao no mais
+    % proximo de uma grade (u,v), que vira UV inicial/UV final do percurso.
+    % Verde: nos da superficie a poucos mm de amostras do workspace.
+    % Setas do teclado giram a vista; Esc ou fechar a janela cancela.
+    uvI=[];uvF=[];escolhidos=zeros(1,0);
+    g=caminho_superficie(tipo,config,'grade');
+    P=TWF(1:3,1:3)*[g.X(:) g.Y(:) g.Z(:)].'+TWF(1:3,4);
+    X=reshape(P(1,:),size(g.U));Y=reshape(P(2,:),size(g.U));Z=reshape(P(3,:),size(g.U));
+    cor=repmat(reshape([.62 .66 .74],1,1,3),size(g.U,1),size(g.U,2));
+    nota='Dica: mostre o ESPACO DE TRABALHO antes para colorir onde o robo alcanca.';
+    if ~isempty(nuvemW)
+        tol=max(.005,.03*max(max(nuvemW,[],2)-min(nuvemW,[],2)));perto=false(size(g.U));
+        for k=1:numel(perto),perto(k)=min(sum((nuvemW-P(:,k)).^2,1))<tol^2;end
+        [i,j]=find(perto);
+        for k=1:numel(i),cor(i(k),j(k),:)=reshape([.30 .75 .45],1,1,3);end
+        nota=sprintf('Verde: ate %.0f mm do workspace (indicativo). Clique dentro do verde.',1000*tol);
+    end
+    janela=figure('Name',titulo,'NumberTitle','off','Color',[.10 .11 .13],...
+        'Position',JanelasRobotica.posicao_janela_segura([900 700]));
+    limpar=onCleanup(@()JanelasRobotica.fechar_janela_segura(janela));
+    ax=axes(janela);estiloSeletor(ax);hold(ax,'on');
+    surf(ax,X,Y,Z,cor,'EdgeColor',[.25 .27 .30],'EdgeAlpha',.3,'ButtonDownFcn',@clicar);
+    try
+        s=linspace(0,1,41);C=zeros(3,numel(s));
+        for k=1:numel(s),C(:,k)=caminho_superficie(tipo,config,s(k));end
+        C=TWF(1:3,1:3)*C+TWF(1:3,4);
+        plot3(ax,C(1,:),C(2,:),C(3,:),'--','Color',[.95 .80 .25],'LineWidth',1.2,'PickableParts','none');
+    catch
+        % UV atual invalido: mostra so a superficie.
+    end
+    axis(ax,'equal');view(ax,35,25);xlabel(ax,'X_W [m]');ylabel(ax,'Y_W [m]');zlabel(ax,'Z_W [m]');
+    title(ax,{'Clique 1: INICIO   |   Clique 2: FIM   (sobre a superficie)',nota,...
+        'Setas do teclado giram a vista. Esc ou fechar a janela cancela.'},'Color',[.95 .95 .95]);
+    try,disableDefaultInteractivity(ax);catch,end
+    set(janela,'KeyPressFcn',@tecla);
+    uiwait(janela);
+    if numel(escolhidos)==2
+        uvI=[g.U(escolhidos(1));g.V(escolhidos(1))];uvF=[g.U(escolhidos(2));g.V(escolhidos(2))];
+    end
+        function clicar(~,evt)
+            p=[];
+            try,p=evt.IntersectionPoint(:);catch,end
+            if numel(p)==3 && all(isfinite(p))
+                [~,k]=min(sum((P-p).^2,1));
+            else
+                r=get(ax,'CurrentPoint');a=r(1,:).';d=r(2,:).'-a;d=d/norm(d);w=P-a;
+                [~,k]=min(sum(w.^2,1)-(d.'*w).^2);
+            end
+            if ~isempty(escolhidos) && norm(P(:,k)-P(:,escolhidos(1)))<1e-9,return,end
+            escolhidos(end+1)=k;n=numel(escolhidos);
+            cores={[.25 .85 .35],[.95 .30 .30]};nomes={' INICIO',' FIM'};
+            plot3(ax,P(1,k),P(2,k),P(3,k),'o','MarkerSize',11,'LineWidth',2,'Color',cores{n},'MarkerFaceColor',cores{n},'PickableParts','none');
+            text(ax,P(1,k),P(2,k),P(3,k),nomes{n},'Color',cores{n},'FontWeight','bold','PickableParts','none');
+            if n==2,drawnow;pause(.4);uiresume(janela);end
+        end
+        function tecla(~,evt)
+            [az,el]=view(ax);
+            switch evt.Key
+                case 'escape',escolhidos=zeros(1,0);uiresume(janela);
+                case 'leftarrow',view(ax,az-10,el);
+                case 'rightarrow',view(ax,az+10,el);
+                case 'uparrow',view(ax,az,min(90,el+10));
+                case 'downarrow',view(ax,az,max(-90,el-10));
+            end
+        end
+    end
+
 end
 end
+function estiloSeletor(ax)
+set(ax,'Color',[.14 .15 .18],'XColor',[.85 .85 .85],'YColor',[.85 .85 .85],'ZColor',[.85 .85 .85]);
+grid(ax,'on');box(ax,'on');
+end
+
 function a=numeros(s)
 s=strtrim(regexprep(char(s),'[\[\],;]',' '));
 if isempty(s),a=[];return,end

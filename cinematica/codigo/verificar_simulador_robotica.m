@@ -538,6 +538,13 @@ fRuim=f;fRuim.expressoes={'sqrt(-1)','v','u'};deveFalhar(@()caminho_superficie('
 fRuim=f;fRuim.uvFinal=[2;1];deveFalhar(@()caminho_superficie('superficie_livre',fRuim,.5));
 % Nao enfraquece o contrato dos caminhos planares.
 deveFalhar(@()caminho_plano('reta',[0;0;.1],[1;0;0],[0;0;0],.5,[]));
+% Grade UV usada para clicar INICIO/FIM na superficie: cada no e S(u,v).
+exGrade=PaineisRobotica.exemplos_superficie([.30;0;0],'X');
+for nome={'superficie_esfera','superficie_toroide','superficie_livre'}
+    g=caminho_superficie(nome{1},exGrade.(nome{1}),'grade');k=round(numel(g.U)/3);
+    cg=exGrade.(nome{1});cg.uvInicial=[g.U(k);g.V(k)];cg.uvFinal=cg.uvInicial+[1e-4;1e-4];
+    assert(norm(caminho_superficie(nome{1},cg,0)-[g.X(k);g.Y(k);g.Z(k)])<1e-12,'Grade UV de clique diverge da superficie.');
+end
 conferirPlanejadores(tipos);
 % No plano vertical padrao, o pulso Z do PPP consegue
 % acompanhar a geratriz do cilindro parabolico com a triade de contato.
@@ -2344,6 +2351,7 @@ setappdata(fig,'SuperficieAtivada',false);
 botao=findall(fig,'Tag','AtivarSuperficie');assert(isscalar(botao),'Botao para usar superficie atual ausente.');
 callback=botao.ButtonPushedFcn;callback(botao,[]);
 assert(getappdata(fig,'SuperficieAtivada'),'Usar superficie atual nao notificou ativacao.');
+assert(isscalar(findall(fig,'Tag','ClicarSuperficie')),'Botao para clicar INICIO/FIM na superficie ausente.');
 
 abaAssistencia=uitab(guias,'Title','Assistencia');
 ajuda=PaineisRobotica.painel_assistencia(abaAssistencia,@(~,~)disp('Proposta nao executada no teste de layout.'),@(~,~)disp('Restauracao nao executada.'));

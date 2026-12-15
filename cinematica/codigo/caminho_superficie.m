@@ -11,6 +11,11 @@ function [p,dp,d2p,normal,malha]=caminho_superficie(tipo,config,s)
 persistent ultimaChave modelo
 if nargin<2 || isempty(config),config=struct;end
 if nargin<3,s=0;end
+if (ischar(s) || isstring(s)) && strcmp(char(s),'grade')
+    % Modo auxiliar da interface: amostra S(u,v) em todo o dominio para o
+    % usuario clicar na superficie e escolher os extremos UV do percurso.
+    p=gradeUV(char(tipo),config);dp=[];d2p=[];normal=[];malha=[];return
+end
 validateattributes(s,{'numeric'},{'real','finite','scalar','>=',0,'<=',1});
 chave=struct('tipo',char(tipo),'config',config);
 if isempty(ultimaChave) || ~isequaln(chave,ultimaChave)
@@ -27,6 +32,25 @@ if nargout>4
     malha=struct('X',reshape(P(1,:),size(U)),'Y',reshape(P(2,:),size(U)),...
         'Z',reshape(P(3,:),size(U)),'tipo',m.tipo,'parametros',config);
 end
+end
+
+function g=gradeUV(tipo,c)
+% Grade (u,v) cobrindo o dominio inteiro; os extremos atuais sao trocados
+% por valores validos so para montar o modelo.
+dom=[0 2*pi;0 1];
+if strcmp(erase(tipo,'superficie_'),'livre')
+    if isfield(c,'dominio') && isequal(size(c.dominio),[2 2]),dom=c.dominio;end
+    c.uvInicial=dom(:,1);c.uvFinal=dom(:,1)+(dom(:,2)-dom(:,1))/2;
+else
+    c.uvInicial=[0;0];c.uvFinal=[1e-3;1e-3];
+end
+m=normalizar(tipo,c);
+if ~strcmp(m.tipo,'livre'),dom=[0 2*pi;0 m.vmax];else,dom=m.dominio;end
+[U,V]=meshgrid(linspace(dom(1,1),dom(1,2),73),linspace(dom(2,1),dom(2,2),49));
+P=zeros(3,numel(U));
+for k=1:numel(U),P(:,k)=posicao(m,U(k),V(k));end
+g=struct('U',U,'V',V,'X',reshape(P(1,:),size(U)),'Y',reshape(P(2,:),size(U)),...
+    'Z',reshape(P(3,:),size(U)),'dominio',dom);
 end
 
 function m=normalizar(tipo,c)

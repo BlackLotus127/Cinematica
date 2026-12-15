@@ -53,7 +53,7 @@ tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
 tabG=uitab(tgIn,'Title','Geometria'); tabP=uitab(tgIn,'Title','Plano e trajetoria');
 tabW=uitab(tgIn,'Title','Celula de producao {W}');tabL=uitab(tgIn,'Title','Limites e seguranca');
 
-tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie,'Z');
+tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie,'Z',@referencialTarefaENuvem);
 tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 abasEntrada=[tabG tabP tabW tabL tabSup tabAssistencia];
 uilabel(cabTarefa,'Text','Configuracao');
@@ -297,7 +297,12 @@ end
         uilabel(g,'Text','Ponto C: centro/controle [m]','Tooltip','Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle. Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
         uilabel(g,'Text','Lista de pontos [m]','Tooltip','Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas e curvas por pontos.');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
-        uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosPlano));
+        uilabel(g,'Text','CLICAR no plano','Tooltip','Escolha o percurso clicando no desenho do plano, em vez de digitar coordenadas.');
+        gcl=uigridlayout(g,[1 2]);gcl.Padding=[0 0 0 0];gcl.ColumnSpacing=4;
+        ui.clicarExtremos=uibutton(gcl,'Text','Início e fim','ButtonPushedFcn',proteger(@clicarExtremosPlano),...
+            'Tooltip','Abre o plano: 1o clique = INICIO Pi, 2o clique = FIM Pf. Verde = onde a plataforma alcanca (mostre o espaco de trabalho antes).');
+        ui.marcarPontos=uibutton(gcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosPlano),...
+            'Tooltip','Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.');
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
     end
 
@@ -504,7 +509,7 @@ end
     end
     function mudarDominioTarefa(src,~)
         habilitar='off';plano=strcmp(DominioTarefa.Value,'plano');if plano,habilitar='on';end
-        camposPlano={ui.pif,ui.pff,ui.ctrl,ui.caminho,ui.listaPontos,ui.importarPontos,ui.marcarPontos};
+        camposPlano={ui.pif,ui.pff,ui.ctrl,ui.caminho,ui.listaPontos,ui.importarPontos,ui.marcarPontos,ui.clicarExtremos};
         for iCampoPlano=1:numel(camposPlano)
             camposPlano{iCampoPlano}.Enable=habilitar;
         end
@@ -524,6 +529,25 @@ end
         if isequal(nome,0) || ~janelaDisponivel(),return,end
         M=readmatrix(fullfile(pasta,nome));M=M(:,1:min(3,size(M,2)));M=M(all(isfinite(M),2),:);
         aplicarPontosPlano(M);
+    end
+
+    function [TWF,nuvemW]=referencialTarefaENuvem()
+        % {F} escrito em {W} (mesma conta da simulacao) e pontos aceitos do
+        % workspace ja exibido, para colorir a regiao alcancavel.
+        d=lerEntradas();TWF=[d.RW0*d.R0F d.RW0*d.OF+d.OW0;0 0 0 1];nuvemW=[];
+        if ~isempty(workspaceFig) && isgraphics(workspaceFig),nuvemW=getappdata(workspaceFig,'PontosAlcancaveisW');end
+    end
+
+    function clicarExtremosPlano(~,~)
+        if ~janelaDisponivel(),return,end
+        [TWF,nuvemW]=referencialTarefaENuvem();
+        try,piAtual=vetor(ui.pif.Value,3,'Pi');pfAtual=vetor(ui.pff.Value,3,'Pf');catch,piAtual=zeros(3,1);pfAtual=zeros(3,1);end
+        [pI,pF]=PaineisRobotica.escolher_extremos_plano(TWF,nuvemW,piAtual(:),pfAtual(:),'Clique o INICIO e o FIM do percurso no plano');
+        if isempty(pI) || ~janelaDisponivel(),return,end
+        ui.pif.Value=mat2str(pI.',4);ui.pff.Value=mat2str(pF.',4);
+        if ismember(ui.caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'}),ui.caminho.Value='reta';end
+        DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
+        ui.status.Value='Pi e Pf escolhidos com o mouse. Clique em SIMULAR.';
     end
 
     function marcarPontosPlano(~,~)
@@ -1212,6 +1236,8 @@ end
             ui.status.Value='Etapa 1: preparando a casca e o corte do workspace...';
             drawnow nocallbacks;
             nova=visualizar_workspace(w);
+            % Guardado para colorir a regiao alcancavel ao clicar Pi/Pf.
+            setappdata(nova,'PontosAlcancaveisW',w.cascaP);
             if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
             figure(nova);
             workspaceFig=nova;workspaceCfg=d;pronto=true;

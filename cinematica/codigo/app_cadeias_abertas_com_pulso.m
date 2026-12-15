@@ -74,7 +74,7 @@ catalogo=Trajetorias.catalogo();
 DominioTarefa=uidropdown(cabTarefa,'Items',[{'No plano'} catalogo.superficie.rotulos],'ItemsData',[{'plano'} catalogo.superficie.valores],...
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 tabsIn=uitabgroup(pg);tg=uitab(tabsIn,'Title','Geometria e IK');tp=uitab(tabsIn,'Title','Plano e trajetoria');tw=uitab(tabsIn,'Title','Celula de producao {W}');taAtalhos=uitab(tabsIn,'Title','Atalhos');
-tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie);
+tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie,'X',@referencialTarefaENuvem);
 taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(taAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 % Cada guia possui seu proprio painel rolavel. Isso preserva, por exemplo,
 % os campos Ombro e Cotovelo em telas baixas e com DPI alto.
@@ -143,7 +143,12 @@ lblCaminho=uilabel(zp,'Text','FORMA do percurso'); Caminho=uidropdown(zp,...
     'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
 lblPontosLista=uilabel(zp,'Text','Lista de pontos [m]'); PontosLista=uieditfield(zp,'text','Value','[0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]');
 uilabel(zp,'Text','Importar pontos'); bImportarPontos=uibutton(zp,'Text','Importar .xlsx/.csv','ButtonPushedFcn',proteger(@importarPontos));
-uilabel(zp,'Text','Marcar pontos'); bMarcarPontos=uibutton(zp,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosNoPlano));
+lblClicarPlano=uilabel(zp,'Text','CLICAR no plano');zcl=uigridlayout(zp,[1 2]);zcl.Padding=[0 0 0 0];zcl.ColumnSpacing=4;
+bClicarExtremos=uibutton(zcl,'Text','Início e fim','ButtonPushedFcn',proteger(@clicarExtremosNoPlano));
+bMarcarPontos=uibutton(zcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosNoPlano));
+lblClicarPlano.Tooltip='Escolha o percurso clicando no desenho do plano, em vez de digitar coordenadas.';
+bClicarExtremos.Tooltip='Abre o plano: 1o clique = INICIO Pi, 2o clique = FIM Pf. Verde = onde o robo alcanca (mostre o espaco de trabalho antes).';
+bMarcarPontos.Tooltip='Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.';
 lblPerfil=uilabel(zp,'Text','Perfil de velocidade'); Perfil=uidropdown(zp,...
     'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
     'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
@@ -406,7 +411,9 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Ponto C em F [m]: arco usa Pi, C e Pf para definir o circulo; circunferencia usa C como centro e Pi como ponto inicial. A reta nao usa C.',...
     'Lista de pontos em F [m]: escreva uma linha por ponto, separando linhas por ponto e virgula. Exemplo: [0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]. O primeiro e o ultimo substituem Pi e Pf. Polilinha segue retas; curva interpolada usa spline cubica C2 por distancia acumulada, sem parada obrigatoria nos pontos. Pode ultrapassar os segmentos; todas as amostras sao verificadas. Nao garante jerk continuo nem velocidade constante ao longo do arco.',...
     'Importar pontos: escolha um arquivo .xlsx, .xls, .csv ou .txt com tres colunas numericas x_F, y_F e z_F. Linhas de cabecalho nao numericas sao ignoradas.',...
-    'Marcar no plano 2D: abre uma janela local de {F}; clique os pontos na ordem desejada e pressione Enter. Os cliques fornecem pontos com z_F=0; selecione polilinha ou curva interpolada.',...
+    'CLICAR no plano > Inicio e fim: abre o plano em {F}; o 1o clique vira Pi e o 2o vira Pf (z_F=0). Pontos verdes mostram onde o robo alcanca, se o espaco de trabalho ja foi exibido.',...
+    'CLICAR no plano > Varios pontos: clique os pontos na ordem desejada e pressione Enter; cria polilinha ou curva interpolada.',...
+    'Superficies > Clicar INICIO e FIM na superficie: abre a superficie em 3D; os dois cliques preenchem UV inicial e UV final. Setas do teclado giram a vista.',...
     'Caminho geometrico: reta, polilinha, curva interpolada C2, polilinha com paradas, arco, circunferencia, elipse e poligonos regulares. Sao as geometrias explicitamente anotadas para o plano; todas sao construidas em {F}, com z_F=0, e depois transformadas para {0} e {W}.',...
     'Elipse: C e o centro; Pi-C e Pf-C sao os dois semieixos perpendiculares (Pf nao e o destino). Exemplo C=[0.25 0.05 0], Pi=[0.35 0.05 0], Pf=[0.25 0.10 0]. Fecha em Pi. O fechamento e de posicao; com pulso, orientacoes inicial e final diferentes nao fecham a pose completa.',...
     'Triangulo, quadrado e hexagono: C e o centro, Pi e o primeiro vertice; Pf e ignorado. Percurso anti-horario em F, fechado, com parada em cada vertice.',...
@@ -841,6 +848,31 @@ function marcarPontosNoPlano(~,~)
     end
     aplicarPontosDaPolilinha([x(:) y(:) zeros(numel(x),1)],'Pontos marcados no plano 2D.');
 end
+function [TWF,nuvemW]=referencialTarefaENuvem()
+    % {F} do plano/superficie escrito em {W} (mesma conta da etapa 2) e
+    % pontos do workspace ja exibido, para colorir a regiao alcancavel.
+    c=lerCfg();n0=c.plano.normal(:);
+    if norm(n0)<1e-12,error('A normal do plano nao pode ser nula.');end
+    n0=n0/norm(n0);xF=c.plano.x(:)-n0*(n0.'*c.plano.x(:));
+    if norm(xF)<1e-12,error('O eixo x_F nao pode ser paralelo a normal do plano.');end
+    xF=xF/norm(xF);yF=cross(n0,xF);RW0=rotW(c.mundo.eulerBaseZYX);
+    TWF=[RW0*[xF yF n0],c.mundo.origemBase(:)+RW0*c.plano.origem(:);0 0 0 1];
+    nuvemW=[];
+    if ~isempty(workspaceFig) && isgraphics(workspaceFig),nuvemW=getappdata(workspaceFig,'PontosAlcancaveisW');end
+end
+function clicarExtremosNoPlano(~,~)
+    [TWF,nuvemW]=referencialTarefaENuvem();
+    try,piAtual=v(Pi.Value);pfAtual=v(Pf.Value);catch,piAtual=zeros(3,1);pfAtual=zeros(3,1);end
+    if numel(piAtual)~=3,piAtual=zeros(3,1);end
+    if numel(pfAtual)~=3,pfAtual=zeros(3,1);end
+    [pI,pF]=PaineisRobotica.escolher_extremos_plano(TWF,nuvemW,piAtual(:),pfAtual(:),'Clique o INICIO e o FIM do percurso no plano');
+    if isempty(pI) || ~janelaDisponivel(),return,end
+    DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
+    Pi.Value=mat2str(pI.',4);Pf.Value=mat2str(pF.',4);
+    if ismember(Caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'}),Caminho.Value='reta';end
+    atualizarEquacoes(lerCfg());atualizarResumo(lerCfg(),false);
+    status.Value='Pi e Pf escolhidos com o mouse. Clique em SIMULAR.';
+end
 function aplicarPontosDaPolilinha(M,mensagem)
     DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
     if size(M,2)~=3 || size(M,1)<2 || any(~isfinite(M(:))) || any(abs(M(:,3))>1e-10)
@@ -859,7 +891,7 @@ function ativarTarefaSuperficie()
 end
 function mudarDominioTarefa(src,~)
     ativo=strcmp(DominioTarefa.Value,'plano');habilitar='off';if ativo,habilitar='on';end
-    camposPlano={Pi,Pf,CF,Caminho,PontosLista,bImportarPontos,bMarcarPontos};
+    camposPlano={Pi,Pf,CF,Caminho,PontosLista,bImportarPontos,bMarcarPontos,bClicarExtremos};
     for iCampoPlano=1:numel(camposPlano)
         camposPlano{iCampoPlano}.Enable=habilitar;
     end
@@ -2951,6 +2983,8 @@ d.linhas=struct('P',{c.suporte,c.guias,c.braco,c.distal,R(:,4:end)},...
     'cor',{[.42 .49 .60],[.58 .64 .72],[.08 .42 .92],[.16 .70 .82],[.98 .55 .08]});
 if ~d.malha.valida,d.malha.centro=(min(d.P,[],2)+max(d.P,[],2))/2;end
 janela=visualizar_workspace(d);
+% Guardado para colorir a regiao alcancavel ao clicar Pi/Pf no plano ou na superficie.
+setappdata(janela,'PontosAlcancaveisW',d.P(:,d.classes<3));
 end
 
 function P=pontosComPulso0(cfg,q)

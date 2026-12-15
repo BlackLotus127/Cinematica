@@ -684,7 +684,12 @@ end
             end
             sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
         end
-        dQ=derivada(Q,t);ddQ=derivada(dQ,t);
+        % Secao 5.3 do relatorio: dl=Gs*dx e ddl pela formula escalar de cada
+        % perna, a partir do twist e da aceleracao da ferramenta.
+        dQ=zeros(6,d.N);ddQ=zeros(6,d.N);
+        for k=1:d.N
+            [dQ(:,k),ddQ(:,k)]=funcoes_stewart('velocidades_pernas',Xtcp(:,k),twist(:,k),ddTwist(:,k),d,d.e);
+        end
         Xdir=zeros(6,d.N);residuoDireta=zeros(1,d.N);erroP=residuoDireta;erroR=residuoDireta;
         % O primeiro palpite apenas escolhe a vizinhanca de montagem.
         % Todas as poses, inclusive a primeira, sao recuperadas pelas pernas.
@@ -1458,12 +1463,6 @@ if norm(n)<1e-10,error('A normal do plano deve ser diferente de zero.');end
 z=n/norm(n);x=x-z*(z.'*x);
 if norm(x)<1e-10,error('A direcao x_F nao pode ser paralela a normal.');end
 x=x/norm(x);y=cross(z,x);y=y/norm(y);x=cross(y,z);R=[x y z];
-end
-function D=derivada(Y,t)
-D=zeros(size(Y));
-if numel(t)<2, return; end
-D(:,1)=(Y(:,2)-Y(:,1))/(t(2)-t(1)); D(:,end)=(Y(:,end)-Y(:,end-1))/(t(end)-t(end-1));
-for k=2:numel(t)-1, D(:,k)=(Y(:,k+1)-Y(:,k-1))/(t(k+1)-t(k-1)); end
 end
 function v=vetor(txt,n,nome)
 txt=regexprep(char(txt),'[\[\],;]',' '); v=sscanf(txt,'%f');

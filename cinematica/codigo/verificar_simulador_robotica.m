@@ -2052,6 +2052,20 @@ Xrot=[0;0;.464;.08;-.06;.10];
 qrot=funcoes_stewart('inversa',Xrot,par);
 assert(all(isfinite(qrot)) && all(qrot>0),'Pose orientada gerou perna invalida.');
 
+% Secao 5.3: dl e ddl analiticos devem coincidir com as diferencas
+% finitas dos comprimentos ao longo de uma pose suave da ferramenta.
+eT=[.01;-.02;.08]; h=1e-4; t0=.7;
+Xf=@(t)[.02*sin(t);.03*cos(2*t);.50+.02*t^2;.1*sin(t);.05*t;-.08*cos(t)];
+Rf=@(t)funcoes_stewart('rotacao',.1*sin(t),.05*t,-.08*cos(t));
+pf=@(t)[.02*sin(t);.03*cos(2*t);.50+.02*t^2];
+wf=@(t)veeM((Rf(t+h)-Rf(t-h))/(2*h)*Rf(t).');
+qf=@(t)funcoes_stewart('inversa',funcoes_stewart('pose_plataforma',Xf(t),eT),par);
+vT=(pf(t0+h)-pf(t0-h))/(2*h); aT=(pf(t0+h)-2*pf(t0)+pf(t0-h))/h^2;
+[dl,ddl]=funcoes_stewart('velocidades_pernas',Xf(t0),[vT;wf(t0)],[aT;(wf(t0+h)-wf(t0-h))/(2*h)],par,eT);
+assert(max(abs(dl-(qf(t0+h)-qf(t0-h))/(2*h)))<1e-8 && ...
+    max(abs(ddl-(qf(t0+h)-2*qf(t0)+qf(t0-h))/h^2))<1e-5,...
+    'Velocidades/aceleracoes das pernas (secao 5.3) divergem das diferencas finitas.');
+
 % Plano horizontal padrão: Pi, Pf e C pertencem ao plano z=0 de {F};
 % O_F desloca a trajetória para z=0.416 m no referencial da base.
 OF=[0;0;.416]; Pi=[-.08;-.064;0]; Pf=[.096;.08;0]; C=[0;.144;0];
@@ -2692,4 +2706,9 @@ if teveApontamento
     error('O checkcode encontrou apontamentos. Corrija-os antes de apresentar.');
 end
 fprintf('\nVerificacao de codigo concluida: nenhum apontamento encontrado.\n');
+end
+
+function v=veeM(M)
+% Vetor de uma matriz antissimetrica: [w]x -> w.
+v=[M(3,2);M(1,3);M(2,1)];
 end

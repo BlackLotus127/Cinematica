@@ -35,6 +35,8 @@ switch lower(acao)
     case 'direta'
         [varargout{1},varargout{2},varargout{3}] = ...
             cinematica_direta(varargin{1},varargin{2},varargin{3});
+    case 'velocidades_pernas'
+        [varargout{1},varargout{2}]=velocidades_pernas(varargin{:});
     otherwise
         error('Acao invalida.');
 end
@@ -241,6 +243,25 @@ Xtcp=Xtcp(:);e=e(:);
 R=rotacao_zyx(Xtcp(4),Xtcp(5),Xtcp(6));
 Xplat=Xtcp;Xplat(1:3)=Xtcp(1:3)-R*e;
 Tbp=[R Xplat(1:3);0 0 0 1];Tbtcp=[R Xtcp(1:3);0 0 0 1];
+end
+
+function [dl,ddl]=velocidades_pernas(Xtcp,twistTCP,dTwistTCP,par,e)
+% Relatorio, secao 5.3: velocidade e aceleracao das pernas pela pose.
+% O twist da ferramenta e passado ao centro do disco com d=R*e:
+% v_P=v_E-w x d e a_P=a_E-dw x d-w x (w x d). Para cada perna,
+% v_i=v_P+w x r_i, dl_i=u_i'*v_i e
+% ddl_i=u_i'*(a_P+dw x r_i+w x (w x r_i))+v_i'*(I-u_i*u_i')*v_i/||s_i||.
+Xtcp=Xtcp(:);twistTCP=twistTCP(:);dTwistTCP=dTwistTCP(:);
+R=rotacao_zyx(Xtcp(4),Xtcp(5),Xtcp(6));d=R*e(:);p=Xtcp(1:3)-d;
+w=twistTCP(4:6);dw=dTwistTCP(4:6);
+vP=twistTCP(1:3)-cross(w,d);aP=dTwistTCP(1:3)-cross(dw,d)-cross(w,cross(w,d));
+dl=zeros(6,1);ddl=zeros(6,1);
+for i=1:6
+    r=R*par.P(:,i);si=p+r-par.B(:,i);L=norm(si);u=si/L;
+    v=vP+cross(w,r);
+    dl(i)=u.'*v;
+    ddl(i)=u.'*(aP+cross(dw,r)+cross(w,cross(w,r)))+(v.'*v-(u.'*v)^2)/L;
+end
 end
 
 %% Direta pelas seis restricoes de comprimento

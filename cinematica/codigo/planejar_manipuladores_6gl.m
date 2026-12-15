@@ -140,16 +140,34 @@ for k=1:N
     qBAnterior=qB;qPAnterior=qP;
 end
 
-DQ=derivada(Q,t);DDQ=derivada(DQ,t);J=zeros(6,n,N);condJ=zeros(1,N);sigma=zeros(1,N);
-V=zeros(3,N);W=zeros(3,N);erroP=zeros(1,N);erroR=zeros(1,N);
+J=zeros(6,n,N);condJ=zeros(1,N);sigma=zeros(1,N);erroP=zeros(1,N);erroR=zeros(1,N);
 for k=1:N
     J(:,:,k)=jacobianoTotal(cfg.tipo,Q(:,k),cfg.l,deslocamentoTerminal(cfg),cfg.lPulso,cfg.sequenciaPulso,cfg);
     sv=svd(J(:,:,k));sigma(k)=min(sv);condJ(k)=max(sv)/max(min(sv),eps);
-    twist=J(:,:,k)*DQ(:,k);V(:,k)=twist(1:3);W(:,k)=twist(4:6);
     erroP(k)=norm(P(:,k)-PD(:,k));erroR(k)=anguloRotacao(R(:,:,k)'*RD(:,:,k));
     if sigma(k)<cfg.limiarSingular && status(k)=="ok",status(k)="proximo de singularidade";end
 end
-A=derivada(V,t);Alpha=derivada(W,t);
+% Relatorio, secoes 2.1, 2.2 e 6.3: resolvida a pose, as referencias
+% articulares vem de J*dq=V_d e J*ddq=dV_d-dJ*dq. V_d=[v_d;w_d], com
+% [w_d]x=dR_d*R_d' (secao 2.2) e dJ derivado no tempo. O passo e o DLS da
+% secao 6.2 (mu=0 longe da singularidade). Amostras reprovadas ficam paradas.
+dRD=reshape(derivada(reshape(RD,9,N),t),3,3,N);WD=zeros(3,N);
+for k=1:N,WD(:,k)=veeAntissimetrica(dRD(:,:,k)*RD(:,:,k).');end
+AlphaD=derivada(WD,t);
+Jdot=reshape(derivada(reshape(J,6*n,N),t),6,n,N);
+movimento=status=="ok" | status=="proximo de singularidade";
+DQ=zeros(n,N);DDQ=zeros(n,N);V=zeros(3,N);W=V;A=V;Alpha=V;
+for k=find(movimento)
+    DQ(:,k)=passo_dls(J(:,:,k),[VD(:,k);WD(:,k)],cfg.limiarSingular,10*cfg.limiarSingular,0,.02);
+end
+for k=find(movimento)
+    DDQ(:,k)=passo_dls(J(:,:,k),[AD(:,k);AlphaD(:,k)]-Jdot(:,:,k)*DQ(:,k),cfg.limiarSingular,10*cfg.limiarSingular,0,.02);
+end
+for k=1:N
+    % Movimento realizado pela direta diferencial: V=J*dq e dV=J*ddq+dJ*dq.
+    twist=J(:,:,k)*DQ(:,k);V(:,k)=twist(1:3);W(:,k)=twist(4:6);
+    dTwist=J(:,:,k)*DDQ(:,k)+Jdot(:,:,k)*DQ(:,k);A(:,k)=dTwist(1:3);Alpha(:,k)=dTwist(4:6);
+end
 [OmegaBraco,AlphaBraco]=movimentoAngularBraco(cfg.tipo,Q,DQ,DDQ);
 PWd=RW0*PD+cfg.mundo.origemBase(:);PWr=RW0*P+cfg.mundo.origemBase(:);
 dentro=all(PWd>=cfg.mundo.min(:)&PWd<=cfg.mundo.max(:),1);
@@ -166,6 +184,8 @@ out=struct('cfg',cfg,'t',t,'s',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'T0F',T0F,'R0F',R
     'indices_singulares',find(sigma<cfg.limiarSingular),...
     'indices_recuperados',find(recuperado),'indices_descontinuos',find(descontinuo),'passo_angular_proposto',passoProposto);
 out.metodo_jacobiano='Geometrico exato em {0}; twist [v;omega]; Cap. 3, secao 3.10.';
+out.metodo_derivadas='J*dq=V_d e J*ddq=dV_d-dJ*dq por DLS (secoes 2.1 e 6.3 do relatorio).';
+out.omega_desejada=WD;out.alpha_desejada=AlphaD;out.Jdot=Jdot;
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
 out.normal_superficie_W=RW0*out.normal_superficie_0;
 end
@@ -600,6 +620,10 @@ function T=translacao(v),T=[eye(3) v(:);0 0 0 1];end
 function valor=campoOu(s,nome,padrao)
 if isfield(s,nome),valor=s.(nome);else,valor=padrao;end
 valor=valor(:);
+end
+function v=veeAntissimetrica(M)
+% Vetor de [v]x, usando a parte antissimetrica para filtrar arredondamento.
+M=(M-M.')/2;v=[M(3,2);M(1,3);M(2,1)];
 end
 function a=anguloRotacao(R)
 % atan2 evita os picos artificiais de acos(trace) para rotacoes quase iguais.

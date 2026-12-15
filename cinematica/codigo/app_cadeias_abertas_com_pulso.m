@@ -573,16 +573,39 @@ function simular(~,~)
             falhas=out.indices_invalidos;
             contatoAxial=isfield(out,'modoPulso') && out.modoPulso && ...
                 ismember(cfg.tipo,{'Cartesiano PPP','SCARA RRP'}) && strcmp(cfg.orientacaoFerramenta,'superficie');
-            if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
-                [~,beta]=Trajetorias.montagemTCP(cfg.caminho);
-                motivo=sprintf('%s\nMontagem fixa do exemplo: %.0f graus em X da ferramenta. O unico giro comandado e q4 em Z. Confira a normal, a tangente e os limites de q4.',motivo,rad2deg(beta));
+            contatoIndexado=strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ~isempty(falhas) && ...
+                strcmp(out.status(falhas(1)),'orientacao fora dos limites');
+            if contatoIndexado
+                % Cartesiano: R_TCP=Rz(q4)*Rx(beta). Logo x_TCP (contra a
+                % normal) fica sempre horizontal e z_TCP (tangente) faz
+                % beta graus com +Z da base, subindo. Mensagem pela geometria.
+                [~,beta]=Trajetorias.montagemTCP(cfg.caminho);b=rad2deg(beta);
+                xPedido=out.R_desejada(:,1,falhas(1));zPedido=out.R_desejada(:,3,falhas(1));
+                angTangente=acosd(max(-1,min(1,zPedido(3))));
+                angNormal=asind(max(-1,min(1,abs(xPedido(3)))));
+                motivo=sprintf('REPROVADA: %d de %d amostras. A ferramenta inclinada do cartesiano nao consegue seguir este percurso.',numel(falhas),numel(out.t));
+                if b<60
+                    dica=['No plano em pe (normal [0 1 0]), use uma reta subindo a 45 graus: diminua x e y do plano na mesma quantidade, ' ...
+                        'por exemplo Pi [0.23 0.12 0] -> Pf [0.13 0.02 0].'];
+                else
+                    dica='Nas superficies, use um caminho com a tangente horizontal, como um arco em volta do eixo vertical (o "equador" da esfera).';
+                end
+                detalhe=sprintf(['Motivo: a geometria do manipulador. O cartesiano tem tres juntas prismaticas e um pulso de 1 GL que so gira em torno do eixo vertical. ' ...
+                    'A ferramenta e presa ao pulso com inclinacao fixa de %.0f graus (montagem do exemplo), que nao muda durante o movimento. Por isso:' newline ...
+                    '- a normal da superficie precisa ficar horizontal;' newline ...
+                    '- a tangente do caminho precisa fazer %.0f graus com a vertical, subindo.' newline ...
+                    'Na primeira amostra reprovada, a tangente esta a %.1f graus da vertical e a normal a %.1f graus da horizontal.' newline newline ...
+                    '%s Para uma reta vertical, use "Superficie: normal + tangente"; para qualquer percurso sem controlar a orientacao, use o modo sem pulso.'],...
+                    b,b,angTangente,angNormal,dica);
             end
-            if contatoAxial && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
+            if (contatoAxial || contatoIndexado) && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
                 % Na base destes dois robos, Rz(q)*[0;0;1] = [0;0;1].
                 % Compara o eixo azul pedido com +Z da base na primeira falha.
                 zPedido=out.R_desejada(:,3,falhas(1));
                 angulo=atan2d(hypot(zPedido(1),zPedido(2)),zPedido(3));
-                if strcmp(cfg.tipo,'SCARA RRP')
+                if contatoIndexado
+                    % Motivo e detalhe ja montados acima.
+                elseif strcmp(cfg.tipo,'SCARA RRP')
                     % Garra vertical: o eixo x (vermelho) fica sempre em -Z.
                     xPedido=out.R_desejada(:,1,falhas(1));
                     inclinacao=acosd(max(-1,min(1,-xPedido(3))));
@@ -602,6 +625,7 @@ function simular(~,~)
                 atalho=bCaminhoAfastado.Text;
                 tituloAviso='Orientacao do pulso Z';
                 if strcmp(cfg.tipo,'SCARA RRP'),tituloAviso='SCARA: limite da geometria do manipulador';end
+                if contatoIndexado,tituloAviso='Cartesiano: limite da geometria do manipulador';end
                 escolha=uiconfirm(f,[motivo newline newline detalhe newline newline ...
                     'Carregar o exemplo substitui o percurso atual. Depois clique em SIMULAR.'],...
                     tituloAviso,'Icon','warning','Options',{'Manter percurso',atalho},...

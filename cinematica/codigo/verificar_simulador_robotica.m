@@ -718,6 +718,7 @@ conferirConvencaoEulerDaCelula();
 conferirContinuidadeRRR3GL();
 conferirOffsetsNoPlanoInclinado();
 conferirPerfisTemporais(tipos);
+conferirJacobianoDerivado(tipos);
 conferirGeometriasPlano();
 conferirCurvaInterpolada();
 conferirFigurasFechadasEParadas();
@@ -966,6 +967,38 @@ out=planejar_cadeia_aberta_plano(cfg);
 conferirPlanoEReta(out,cfg);
 assert(isempty(out.indices_invalidos),'Plano inclinado do PPP deveria ser alcancavel.');
 fprintf('[OK] Plano inclinado: reta permanece no plano {F}.\n');
+end
+
+function conferirJacobianoDerivado(tipos)
+% Livro, Cap. 3, secao 3.10: cada elemento do Jacobiano e a derivada de uma
+% equacao de posicao em relacao a uma junta. As formulas derivadas estao em
+% modelo_simbolico_cadeia_aberta (aba de equacoes e relatorio). Aqui elas sao
+% avaliadas nas juntas de uma trajetoria real e comparadas com o Jacobiano
+% que os planejadores usam (forma geometrica eixo x braco de alavanca).
+pior=0;
+for i=1:numel(tipos)
+    cfg=configuracaoTesteBracos(tipos{i});
+    if strcmp(cfg.tipo,'Antropomorfico RRR'),out=planejar_antropomorfico_plano(cfg);
+    else,out=planejar_cadeia_aberta_plano(cfg);end
+    expressao=modelo_simbolico_cadeia_aberta(cfg.tipo).jacobiano;
+    for k=1:size(out.q,2)
+        Jd=avaliarJacobianoDerivado(expressao,cfg.tipo,out.q(:,k),cfg.l);
+        diferenca=max(abs(Jd(:)-reshape(out.JL(:,:,k),[],1)));pior=max(pior,diferenca);
+        assert(diferenca<1e-12,sprintf('%s: Jacobiano derivado (Cap. 3.10) difere do usado em %.3g.',cfg.tipo,diferenca));
+    end
+end
+fprintf('[OK] Jacobiano derivado das equacoes (Cap. 3.10) igual ao usado nos cinco bracos; maior diferenca %.2g.\n',pior);
+end
+
+function J_L=avaliarJacobianoDerivado(expressao,tipo,q,l)
+% Variaveis das formulas: q1..q3; SCARA usa l0,l1,l2 e os demais l1,l2,l3.
+q1=q(1);q2=q(2);q3=q(3);I_3=eye(3); %#ok<NASGU>
+if strcmp(tipo,'SCARA RRP'),l0=l(1);l1=l(2);l2=l(3); %#ok<NASGU>
+else,l1=l(1);l2=l(2);l3=l(3);end %#ok<NASGU>
+if strcmp(tipo,'Esferico RRP'),r=l2+q3;end %#ok<NASGU>
+texto=strrep(strtrim(expressao),'. J_L=','; J_L=');
+if texto(end)=='.',texto(end)=[];end
+J_L=[];eval([texto ';']);
 end
 
 function conferirPerfisTemporais(tipos)

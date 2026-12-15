@@ -276,6 +276,18 @@ O Jacobiano segue o Cap.~3, Seç.~3.10, do livro: cada elemento é a derivada de
 \]
 resolvidas pelo passo DLS da Seção~\ref{sec:dls}. Nos modelos de três graus de liberdade usa-se só a parte linear, $V_d=v_d$. No planejador com pulso, $V_d=(v_d,\omega_d)$ e $\dot V_d=(a_d,\dot\omega_d)$, com $[\omega_d]_\times=\dot R_dR_d\transp$ obtida da orientação desejada da ferramenta. O termo $\dot J$ é estimado pela variação de $J$ entre amostras consecutivas. As velocidades e acelerações da ponta mostradas nos gráficos são recalculadas por $J\dot q$ e $J\ddot q+\dot J\dot q$, de modo que qualquer erro introduzido pelo amortecimento aparece no gráfico. Os pontos intermediários do braço (fim de cada elo e centro do pulso) usam o mesmo método: cada um tem seu Jacobiano geométrico, com as colunas apenas das juntas anteriores a ele, e $v=J\dot q$, $a=J\ddot q+\dot J\dot q$ (arquivo \arq{jacobiano_pontos_cadeia.m}). Na Stewart, as velocidades e acelerações dos atuadores vêm das fórmulas analíticas da Seção~\ref{sec:stewart}. A velocidade angular $\omega$ e as três derivadas dos ângulos de Euler são grandezas diferentes. Perto de uma singularidade, o menor valor singular do Jacobiano diminui e um movimento pequeno da ponta pode exigir deslocamentos articulares grandes.
 
+\textbf{Por que a forma geométrica dá o mesmo Jacobiano da Seç.~3.10.} No livro, a coluna $i$ do Jacobiano de posição é a derivada $\partial p/\partial q_i$ da posição da ponta. Quando só a junta $i$ varia, tudo o que vem depois dela se move como um corpo rígido:
+\begin{itemize}
+\item \emph{Junta rotativa}, de eixo unitário $u_i$ passando por $o_i$: a ponta gira em torno desse eixo. Um giro $\mathrm{d}q_i$ desloca a ponta de $\mathrm{d}p=(u_i\,\mathrm{d}q_i)\times(p-o_i)$, logo $\partial p/\partial q_i=u_i\times(p-o_i)$, e a coluna angular é $u_i$.
+\item \emph{Junta prismática}, de direção $u_i$: a ponta translada ao longo de $u_i$, logo $\partial p/\partial q_i=u_i$, e a coluna angular é nula.
+\end{itemize}
+Portanto as duas formas calculam a mesma derivada; a geométrica só não precisa escrever $p(q)$ por extenso. No antropomórfico sem excentricidades, com $p=(\rho\cos q_1,\ \rho\sin q_1,\ l_1-v)$, $\rho=l_2\cos q_2+l_3\cos(q_2+q_3)$ e $v=l_2\sin q_2+l_3\sin(q_2+q_3)$:
+\begin{itemize}
+\item junta 1, $u_1=e_z$ pela origem: $e_z\times p=(-\rho\sin q_1,\ \rho\cos q_1,\ 0)$, que é exatamente $\partial p/\partial q_1$;
+\item junta 2, $u_2=(-\sin q_1,\ \cos q_1,\ 0)$ pelo ombro $o_2=(0,0,l_1)$: $u_2\times(p-o_2)=(-v\cos q_1,\ -v\sin q_1,\ -\rho)$, que é exatamente $\partial p/\partial q_2$.
+\end{itemize}
+O programa usa a forma geométrica porque, com o pulso de três juntas e as excentricidades, as expressões derivadas ficam longas, enquanto os eixos $u_i$ e as origens $o_i$ já saem da cinemática direta de cada amostra. As fórmulas derivadas continuam na aba de equações e neste relatório. Para garantir que as duas coincidem, o verificador (\arq{conferirJacobianoDerivado}) avalia as fórmulas derivadas da Seç.~3.10 nas juntas de todas as amostras de uma trajetória de cada um dos cinco braços e as compara com a matriz usada pelos planejadores: a maior diferença foi $8\times10^{-17}$, nível do arredondamento numérico. O Jacobiano completo, com pulso, também é comparado com a derivada numérica da cinemática direta.
+
 A Tabela~\ref{tab:sing} reúne as condições de singularidade de cada braço. As do braço vêm dos determinantes do Jacobiano de posição no centro do pulso. Nos pulsos de três eixos, $B=0$ ou $\pi$ alinha o primeiro e o terceiro eixos, situação conhecida como \emph{gimbal lock}; só a soma ou a diferença dos dois ângulos externos fica determinada.
 
 \begin{table}[ht]

@@ -2107,13 +2107,18 @@ function atualizarQuadro(k,token)
     matrizes=cat(3,TW01,TW02,TW03);
     apresentar=strcmp(selReferenciais.Value,'apresentar');
     fisicas=apresentar || startsWith(selReferenciais.Value,'fisica');
+    % Quando uma junta fica praticamente no mesmo ponto do TCP (ex.: SCARA,
+    % com a ponta logo abaixo de J3), as duas triades se sobrepoem. Com o
+    % TCP visivel, a triade dessa junta e recolhida e so o rotulo permanece.
+    tcpVisivel=strcmp(estado.refsJuntas(4).hx.Visible,'on');
     for j=1:3
         T=matrizes(:,:,j);nome=sprintf('{%d}',j);
         if fisicas,T(1:3,4)=pJuntas(:,j);nome=estado.nomesJuntas{j};end
         if apresentar,nome=sprintf('J%d',j);end
         if strcmp(estado.refsJuntas(j).hx.Visible,'on')
-            atualizarReferencialJunta3D(estado.refsJuntas(j),T,.70*escalaRef,nome);
-            atualizarReferencialJunta2D(estado.refsJuntas2D(j),T,.75*escalaRef,nome);
+            fator=1;if tcpVisivel && norm(T(1:3,4)-TWtcp(1:3,4))<1.2*escalaRef,fator=0;end
+            atualizarReferencialJunta3D(estado.refsJuntas(j),T,fator*.70*escalaRef,nome);
+            atualizarReferencialJunta2D(estado.refsJuntas2D(j),T,fator*.75*escalaRef,nome);
         end
     end
     if fisicas && ~apresentar && estado.temGeometriaPulso
@@ -2646,7 +2651,13 @@ if isfield(out,'normal_superficie_W') && size(out.normal_superficie_W,2)==size(P
 else
     normais=out.TWF(1:3,3);
 end
-g=PaineisRobotica.referencial_percurso(P,normais,5);
+g=PaineisRobotica.referencial_percurso(P,normais,7);
+% Pi e Pf ja tem marcadores e, ali, a triade da ferramenta coincide com a do
+% percurso; desenhar so os pontos internos evita setas sobrepostas.
+if numel(g.indices)>2
+    manter=2:numel(g.indices)-1;
+    g.indices=g.indices(manter);g.p=g.p(:,manter);g.t=g.t(:,manter);g.n=g.n(:,manter);g.b=g.b(:,manter);
+end
 if isempty(g.indices),return,end
 p=g.p;m=ceil(numel(g.indices)/2);
 dados={'t',g.t,[1 .82 .08];'n',g.n,[.30 .88 1];'n×t',g.b,[.80 .64 1]};

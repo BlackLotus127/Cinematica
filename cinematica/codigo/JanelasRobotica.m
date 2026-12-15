@@ -176,7 +176,10 @@ for k=1:numel(objetos)
         if isprop(o,'BackgroundColor'),o.BackgroundColor=[.12 .13 .16];end
         aplicarTemaFilhos(o);
     elseif startsWith(nome,'matlab.ui.control.')
-        if isprop(o,'FontColor'),o.FontColor=[.90 .92 .95];end
+        % Titulos de bloco das abas de entrada mantem a cor de destaque.
+        if isprop(o,'FontColor')
+            if strcmp(o.Tag,'TituloBloco'),o.FontColor=[.45 .75 1];else,o.FontColor=[.90 .92 .95];end
+        end
         if isprop(o,'BackgroundColor')
             if isa(o,'matlab.ui.control.Button')
                 cor=o.BackgroundColor;

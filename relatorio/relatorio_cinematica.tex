@@ -172,15 +172,15 @@ O TCP pode estar afastado do ponto de encontro dos eixos do pulso. Seja $d$ o ve
 \]
 A inversa das primeiras três juntas usa $p_c$. Em seguida, a orientação restante $R_{\mathrm{rel}}$ fornece as juntas do pulso. Na direta, a mesma distância é somada de volta, $p_{\mathrm{TCP}}=p_c+R_fd$. O recuo deve girar com a flange. Retirar um comprimento sempre na direção do eixo $x$ do mundo produziria um erro dependente da orientação.
 
-Nos três modelos de seis graus de liberdade (cilíndrico, esférico e antropomórfico), a sequência padrão do pulso é $R_{\mathrm{rel}}=R_x(A)R_y(B)R_x(C)$, o produto $R_\alpha R_\beta R_\gamma$ desenhado no quadro em aula para o pulso esférico. É essa sequência que corresponde às linhas 4 a 6 da Tabela~\ref{tab:dh}, com a compensação $K=R_y(\pi/2)$. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, um ramo regular é
+Nos três modelos de seis graus de liberdade (cilíndrico, esférico e antropomórfico), a sequência padrão do pulso é $R_{\mathrm{rel}}=R_x(A)R_y(B)R_x(C)$, o produto $R_\alpha R_\beta R_\gamma$ desenhado no quadro em aula para o pulso esférico. É essa sequência que corresponde às linhas 4 a 6 da Tabela~\ref{tab:dh}, com a compensação $K=R_y(\pi/2)$. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, o produto dá $r_{11}=\cos B$, $(r_{21},-r_{31})=\sin B(\sin A,\cos A)$ e $(r_{12},r_{13})=\sin B(\sin C,\cos C)$. Para cada $\sigma=\pm1$,
 \begin{align*}
- A&=\atdois(r_{21},-r_{31}),&
- B&=\atdois(\sqrt{r_{21}^2+r_{31}^2},r_{11}),&
- C&=\atdois(r_{12},r_{13}).
+ B&=\atdois\!\big(\sigma\sqrt{r_{12}^2+r_{13}^2},\,r_{11}\big),&
+ A&=\atdois(\sigma r_{21},-\sigma r_{31}),&
+ C&=\atdois(\sigma r_{12},\sigma r_{13}).
 \end{align*}
-O segundo ramo é $(A+\pi,-B,C+\pi)$, com os ângulos reduzidos ao intervalo das juntas. Se $\sin B=0$, os eixos externos são colineares (\emph{gimbal lock}) e os dois ângulos externos não podem ser determinados individualmente pela orientação. Por isso, no cilíndrico e no esférico a orientação inicial padrão da interface aponta a ferramenta para baixo, longe de $B=0$. A pose reconstruída e a continuidade das juntas são os critérios para avaliar a solução.
+O ramo $\sigma=-1$ equivale a $(A+\pi,-B,C+\pi)$, e o programa testa os dois dentro dos limites, ficando com o mais próximo da amostra anterior. Se $\sin B=0$, os eixos externos são colineares (\emph{gimbal lock}): em $B=0$ só a soma $A+C$ é determinada e em $B=\pi$ só a diferença $A-C$. Nesse caso o programa reparte esse ângulo entre as duas juntas externas com o menor deslocamento, sem busca numérica. Por isso, no cilíndrico e no esférico a orientação inicial padrão da interface aponta a ferramenta para baixo, longe de $B=0$. A pose reconstruída e a continuidade das juntas são os critérios para avaliar a solução.
 
-Como alternativa, a interface do cilíndrico e do esférico também oferece $R_z(A)R_y(B)R_x(C)$, a de rolamento, arfagem e guinada do Exemplo~2.21 do livro, resolvida por $A=\atdois(r_{21},r_{11})$, $B=\atdois(-r_{31},\sqrt{r_{11}^2+r_{21}^2})$, $C=\atdois(r_{32},r_{33})$, e os ângulos de Euler $Z$--$Y$--$Z$. Essas opções não são o padrão e não entram na tabela D--H. No cartesiano e no SCARA o pulso tem uma única junta, $R_z(q_4)$, e o giro pedido em torno de $z$ fornece $q_4$ diretamente (no SCARA, descontando $q_1+q_2$).
+Como alternativa, a interface do cilíndrico e do esférico também oferece $R_z(A)R_y(B)R_x(C)$, a de rolamento, arfagem e guinada do Exemplo~2.21 do livro, resolvida por $A=\atdois(r_{21},r_{11})$, $B=\atdois(-r_{31},\sqrt{r_{11}^2+r_{21}^2})$, $C=\atdois(r_{32},r_{33})$, e os ângulos de Euler $Z$--$Y$--$Z$ da Seç.~2.10.2, resolvidos por $A=\atdois(\sigma r_{23},\sigma r_{13})$, $B=\atdois(\sigma\sqrt{r_{13}^2+r_{23}^2},r_{33})$, $C=\atdois(\sigma r_{32},-\sigma r_{31})$. As três sequências usam a mesma lógica de dois ramos e o mesmo tratamento do alinhamento dos eixos externos. Essas opções não são o padrão e não entram na tabela D--H. No cartesiano e no SCARA o pulso tem uma única junta, $R_z(q_4)$, e o giro pedido em torno de $z$ fornece $q_4$ diretamente (no SCARA, descontando $q_1+q_2$).
 
 \subsection{Espaço de trabalho, percurso e orientação de contato}
 \label{sec:contato}

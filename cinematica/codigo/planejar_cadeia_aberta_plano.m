@@ -197,7 +197,7 @@ function q=ikModelo(tipo,p,l,qAnterior)
 % q1=atan2(y,x), q2=z-l0, q3=hypot(x,y). Esferico:
 % q2=atan2(l0-z,hypot(x,y)), q3=norm([x;y;l0-z])-a.
 % SCARA: lei dos cossenos no triangulo de lados a,b e hypot(x,y);
-% q2=+/-acos(c), q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2)).
+% q2=atan2(+/-sqrt(1-c^2),c), q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2)).
 % Esta funcao gera uma semente nominal; resolverModelo testa o outro ramo,
 % limites, continuidade e residuo da direta. O clamp de c nao aprova alcance.
 x=p(1);y=p(2);z=p(3);r=hypot(x,y);

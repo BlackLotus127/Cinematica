@@ -268,10 +268,15 @@ end
     end
 
     function ui=criarAbaPlanejamento(parent,ui)
-        p=criarConteudoRolavel(parent,570);
+        p=criarConteudoRolavel(parent,640);
         % Campos compactos: todos os dados do planejamento cabem na guia
         % antes do painel de acoes, mesmo com escala/DPI alto.
-        g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={180,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        % Quatro blocos na ordem em que a tarefa e definida: plano, percurso,
+        % orientacao da ferramenta e tempo. Os campos sao habilitados por modo,
+        % sem esconder linhas, entao a ordem das linhas pode mudar livremente.
+        g=uigridlayout(p,[27 2]); g.RowHeight=repmat({22},1,27); g.ColumnWidth={180,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        corTitulo=[.45 .75 1];
+        tituloBloco=uilabel(g,'Text','1) PLANO: posição, altura e inclinação','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
         uilabel(g,'Text','POSIÇÃO/ALTURA do plano [m]','Tooltip','ALTURA E POSICAO DO PLANO. Formato [x y z], medido a partir do centro da base fixa. O ultimo numero (z) e a ALTURA: [0 0 0.416] = plano a 41,6 cm. x e y deslocam o plano na horizontal.');ui.of=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','INCLINAÇÃO: definir por','Tooltip','Como definir a INCLINACAO do plano. Vetores: pela normal (mais facil). Euler: por tres rotacoes. Tres pontos: por tres pontos do plano. So os campos do modo escolhido ficam editaveis.');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',proteger(@atualizarModoPlano));
         uilabel(g,'Text','Inclinação por ângulos [rad]','Tooltip','INCLINACAO DO PLANO (modo Euler), em radianos: [rotX rotY rotZ]. [0 0 0] = plano HORIZONTAL. Primeiro valor = 1.5708 (90 graus) deixa o plano vertical.');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
@@ -280,20 +285,11 @@ end
         uilabel(g,'Text','Ponto 1 do plano [m]','Tooltip','Modo Tres pontos: P1 vira a origem do plano (posicao/altura). Tres pontos [x y z] nao alinhados definem a inclinacao.');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
         uilabel(g,'Text','Ponto 2 do plano [m]','Tooltip','Modo Tres pontos: P1->P2 vira o eixo x do plano.');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
         uilabel(g,'Text','Ponto 3 do plano [m]','Tooltip','Modo Tres pontos: terceiro ponto, fora da linha P1-P2, que fecha o plano.');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
-        uilabel(g,'Text','INICIO do percurso Pi [m]','Tooltip','ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
-        uilabel(g,'Text','FIM do percurso Pf [m]','Tooltip','ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
-        uilabel(g,'Text','Orientação da ferramenta','Tooltip','Superficie: o eixo z da ferramenta segue a normal e o x a tangente do caminho. Manual: usa os angulos Euler de inicio e fim abaixo.');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
-        ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
-        uilabel(g,'Text','Plataforma no início [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Plataforma no fim [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
+        tituloBloco=uilabel(g,'Text','2) PERCURSO: caminho do TCP dentro do plano','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
         uilabel(g,'Text','FORMA do percurso','Tooltip','FORMATO do caminho no plano: reta, parabola, varias retas, arco, circulo, elipse, poligonos...');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
-        uilabel(g,'Text','Perfil de velocidade','Tooltip','Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).'); ui.perfil=uidropdown(g,...
-            'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
-            'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
-        uilabel(g,'Text','Duração do movimento [s]','Tooltip','Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
-        uilabel(g,'Text','Número de amostras','Tooltip','Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
-        uilabel(g,'Text','Velocidade da animação','Tooltip','So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
+        uilabel(g,'Text','INICIO do percurso Pi [m]','Tooltip','ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
+        uilabel(g,'Text','FIM do percurso Pf [m]','Tooltip','ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
         uilabel(g,'Text','Ponto C: centro/controle [m]','Tooltip','Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle. Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
         uilabel(g,'Text','Lista de pontos [m]','Tooltip','Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas e curvas por pontos.');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
@@ -304,6 +300,18 @@ end
         ui.marcarPontos=uibutton(gcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosPlano),...
             'Tooltip','Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.');
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
+        tituloBloco=uilabel(g,'Text','3) ORIENTAÇÃO da ferramenta ao longo do percurso','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
+        uilabel(g,'Text','Orientação da ferramenta','Tooltip','Superficie: o eixo z da ferramenta segue a normal e o x a tangente do caminho. Manual: usa os angulos Euler de inicio e fim abaixo.');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
+        ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
+        uilabel(g,'Text','Plataforma no início [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Plataforma no fim [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
+        tituloBloco=uilabel(g,'Text','4) TEMPO: lei de movimento e amostragem','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');tituloBloco.Layout.Column=[1 2];
+        uilabel(g,'Text','Perfil de velocidade','Tooltip','Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).'); ui.perfil=uidropdown(g,...
+            'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
+            'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
+        uilabel(g,'Text','Duração do movimento [s]','Tooltip','Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
+        uilabel(g,'Text','Número de amostras','Tooltip','Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
+        uilabel(g,'Text','Velocidade da animação','Tooltip','So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
     end
 
     function ui=criarAbaCelula(parent,ui)

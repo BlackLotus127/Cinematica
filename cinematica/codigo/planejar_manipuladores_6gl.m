@@ -239,6 +239,10 @@ cfg.sequenciaPulso=upper(regexprep(char(cfg.sequenciaPulso),'[^XYZ]',''));
 if numel(cfg.sequenciaPulso)~=nP
     error('A sequencia do pulso deste modelo deve conter %d eixo(s).',nP);
 end
+% Sequencias com inversa fechada (secao 3.1 e livro, secao 2.10).
+if ~ismember(cfg.sequenciaPulso,{'Z','XYX','ZYX','ZYZ'})
+    error('Sequencia de pulso %s nao suportada: use X-Y-X, Z-Y-X ou Z-Y-Z.',cfg.sequenciaPulso);
+end
 if ~isfield(cfg,'qPulso0'),cfg.qPulso0=zeros(nP,1);end
 if ~isfield(cfg,'qPulsoMin'),cfg.qPulsoMin=-pi*ones(nP,1);end
 if ~isfield(cfg,'qPulsoMax'),cfg.qPulsoMax=pi*ones(nP,1);end
@@ -365,10 +369,11 @@ if strcmp(char(tipo),'SCARA RRP')
     if abs(c2)>1+1e-10
         q=min(max(q0(:),qmin(:)),qmax(:));ok=false;return
     end
-    c2=min(1,max(-1,c2));q2a=acos(c2);
+    % Relatorio (PDF), secao 3.3, Eqs. (9)-(11).
+    c2=min(1,max(-1,c2));
     candidatos=zeros(3,2);
     for i=1:2
-        if i==1,q2=q2a;else,q2=-q2a;end
+        sigma=3-2*i;q2=atan2(sigma*sqrt(1-c2^2),c2);
         q1=atan2(y,x)-atan2(b*sin(q2),a+b*cos(q2));
         % Elos iguais dobrados sobre a base deixam q1 livre para a posicao.
         if hypot(x,y)<1e-10 && abs(a-b)<1e-10,q1=q0(1);end
@@ -491,49 +496,48 @@ if isscalar(q0)
     if ~achou,ok=false;return,end
     ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-5;return
 end
-% A sequencia Z-Y-X e a configuracao padrao do pulso para os modelos
-% cilindrico e esferico. Decompo-la analiticamente evita que a busca
-% numerica escolha um minimo local quando o braco ja esta inclinado.
-if strcmp(sequencia,'ZYX')
-    c2=hypot(Rrel(1,1),Rrel(2,1));
-    if c2>1e-8
-        qa=[atan2(Rrel(2,1),Rrel(1,1));atan2(-Rrel(3,1),c2);atan2(Rrel(3,2),Rrel(3,3))];
-        qb=[normalizarAngulo(qa(1)+pi);normalizarAngulo(pi-qa(2));normalizarAngulo(qa(3)+pi)];
-        candidatos=[normalizarAngulo(qa),qb];
-        [q,achou]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-        if achou
-            ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;
-            return
+% Relatorio (PDF), secao 3.1, Eq. (2): pulso padrao B=Rx(q4)Ry(q5)Rx(q6).
+% B11=cos q5, (B21,-B31)=sin q5 (sin q4, cos q4), (B12,B13)=sin q5 (sin q6, cos q6).
+% Para sigma=+/-1: q5=atan2(sigma*sqrt(B12^2+B13^2),B11),
+% q4=atan2(sigma*B21,-sigma*B31), q6=atan2(sigma*B12,sigma*B13).
+% As opcoes Z-Y-X (RPY, Eqs. 2.41-2.43 do livro) e Z-Y-Z (Euler, sec. 2.10)
+% usam a mesma ideia. Os dois ramos sao testados nos limites e escolhe-se
+% o mais proximo da amostra anterior. Em sin q5=0 (ou cos B=0 no Z-Y-X)
+% so a soma/diferenca dos angulos externos e determinada (pulsoSingular).
+switch sequencia
+    case 'XYX'
+        sb=hypot(Rrel(1,2),Rrel(1,3));
+        regular=sb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,1),-Rrel(3,1));atan2(sb,Rrel(1,1));atan2(Rrel(1,2),Rrel(1,3))];
+            qb=[atan2(-Rrel(2,1),Rrel(3,1));atan2(-sb,Rrel(1,1));atan2(-Rrel(1,2),-Rrel(1,3))];
         end
-    end
-end
-% O pulso do antropomorfico foi definido como X-Y-X. Assim como no caso
-% Z-Y-X acima, a decomposicao fechada evita minimos locais da busca
-% numerica. Para R=Rx(a)*Ry(b)*Rx(c), R11=cos(b),
-% R21=sin(a)sin(b), R31=-cos(a)sin(b), R12=sin(b)sin(c) e
-% R13=sin(b)cos(c). As duas solucoes equivalentes sao avaliadas dentro
-% dos limites articulares, escolhendo a mais proxima da pose anterior.
-if strcmp(sequencia,'XYX')
-    sb=hypot(Rrel(2,1),Rrel(3,1));
-    if sb<=1e-8
-        [q,ok]=pulsoXYXSingular(Rrel,q0,qmin,qmax);
-        return
-    end
-    if sb>1e-8
-        qa=[atan2(Rrel(2,1),-Rrel(3,1));atan2(sb,Rrel(1,1));atan2(Rrel(1,2),Rrel(1,3))];
-        qb=[normalizarAngulo(qa(1)+pi);-qa(2);normalizarAngulo(qa(3)+pi)];
-        candidatos=[normalizarAngulo(qa),normalizarAngulo(qb)];
-        [q,achou]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-        if achou
-            ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;
-            return
+    case 'ZYZ'
+        % R=Rz(a)Ry(b)Rz(c): R33=cos b, (R13,R23)=sin b (cos a, sin a),
+        % (R31,R32)=sin b (-cos c, sin c).
+        sb=hypot(Rrel(1,3),Rrel(2,3));
+        regular=sb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,3),Rrel(1,3));atan2(sb,Rrel(3,3));atan2(Rrel(3,2),-Rrel(3,1))];
+            qb=[atan2(-Rrel(2,3),-Rrel(1,3));atan2(-sb,Rrel(3,3));atan2(-Rrel(3,2),Rrel(3,1))];
         end
-    end
+    case 'ZYX'
+        % R=Rz(a)Ry(b)Rx(c): ramo de cos b positivo e o ramo (a+pi,pi-b,c+pi).
+        cb=hypot(Rrel(1,1),Rrel(2,1));
+        regular=cb>1e-8;
+        if regular
+            qa=[atan2(Rrel(2,1),Rrel(1,1));atan2(-Rrel(3,1),cb);atan2(Rrel(3,2),Rrel(3,3))];
+            qb=[atan2(-Rrel(2,1),-Rrel(1,1));atan2(-Rrel(3,1),-cb);atan2(-Rrel(3,2),-Rrel(3,3))];
+        end
+    otherwise
+        error('Sequencia de pulso invalida.');
 end
-% FMINSEARCH pertence ao MATLAB basico, evitando depender de toolboxes.
-f=@(x)anguloRotacao(wristRotation(tipo,min(max(x(:),qmin),qmax),sequencia)'*Rrel)^2;
-op=optimset('Display','off','MaxIter',350,'MaxFunEvals',900,'TolX',1e-10,'TolFun',1e-12);
-q=fminsearch(f,q0,op);q=min(max(q(:),qmin),qmax);ok=sqrt(f(q))<2e-4;
+if ~regular
+    [q,ok]=pulsoSingular(Rrel,q0,qmin,qmax,sequencia);
+    return
+end
+[q,ok]=selecionarContinua([qa qb],q0,qmin,qmax,true(3,1));
+if ok,ok=anguloRotacao(wristRotation(tipo,q,sequencia)'*Rrel)<1e-7;end
 end
 
 function [T,pts]=fkTotal(tipo,q,l,dTerminal,lPulso,sequencia,cfg)
@@ -665,12 +669,22 @@ for k=1:size(candidatos,2)
 end
 end
 
-function [q,ok]=pulsoXYXSingular(R,q0,qmin,qmax)
-% Em b=0, apenas a+c e observavel; em b=pi, apenas a-c. Distribui a
-% rotacao entre os eixos externos com menor deslocamento, sem busca livre.
-sinal=1;b=0;
-if R(1,1)<0,sinal=-1;b=pi;end
-angulo=atan2(R(3,2),R(2,2));
+function [q,ok]=pulsoSingular(R,q0,qmin,qmax,sequencia)
+% Relatorio (PDF), secao 3.1: com sin q5=0 os eixos externos se alinham.
+% X-Y-X e Z-Y-Z: em b=0 so a+c e observavel; em b=pi, so a-c.
+% Z-Y-X: em b=-pi/2 so a+c; em b=+pi/2 so a-c. Distribui a rotacao
+% entre os eixos externos com o menor deslocamento, sem busca livre.
+switch sequencia
+    case 'XYX'
+        sinal=1;b=0;if R(1,1)<0,sinal=-1;b=pi;end
+        angulo=atan2(R(3,2),R(2,2));
+    case 'ZYZ'
+        sinal=1;b=0;if R(3,3)<0,sinal=-1;b=pi;end
+        angulo=atan2(-R(1,2),R(2,2));
+    otherwise
+        sinal=1;b=-pi/2;if R(3,1)<0,sinal=-1;b=pi/2;end
+        angulo=atan2(-R(1,2),R(2,2));
+end
 if sinal==1
     minimo=qmin(1)+qmin(3);maximo=qmax(1)+qmax(3);
 else
@@ -692,7 +706,7 @@ for n=voltas
     candidatos=[candidatos [a;b;c]]; %#ok<AGROW>
 end
 [q,ok]=selecionarContinua(candidatos,q0,qmin,qmax,true(3,1));
-if ok,ok=anguloRotacao(wristRotation('',q,'XYX')'*R)<1e-7;end
+if ok,ok=anguloRotacao(wristRotation('',q,sequencia)'*R)<1e-7;end
 end
 
 function R=interpolarRotacao(Ri,Rf,s)

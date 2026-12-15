@@ -84,14 +84,14 @@ taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=PaineisRobotica.pa
 % 20 linhas de geometria, incluindo os valores do pulso. A altura fixa
 % maior cria uma area realmente rolavel em telas baixas/DPI alto.
 pgGeom=criarConteudoRolavel(tg,510);
-pgPlano=criarConteudoRolavel(tp,670);
+pgPlano=criarConteudoRolavel(tp,720);
 pgMundo=criarConteudoRolavel(tw,170);
 pgAtalhos=criarConteudoRolavel(taAtalhos,390);
 % Linhas compactas: em monitores de menor altura ou com escala de 125/150%
 % todos os campos de Geometria/IK cabem; se ainda faltar altura, o painel
 % da propria aba fornece rolagem. Isso evita esconder o seletor Cotovelo.
 zg=uigridlayout(pgGeom,[21 2]);zg.RowHeight=repmat({22},1,21);zg.ColumnWidth={172,'1x'};zg.Padding=[6 3 6 3];zg.RowSpacing=1;
-zp=uigridlayout(pgPlano,[23 2]);zp.RowHeight=repmat({22},1,23);zp.ColumnWidth={172,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
+zp=uigridlayout(pgPlano,[27 2]);zp.RowHeight=repmat({22},1,27);zp.ColumnWidth={172,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
 zw=uigridlayout(pgMundo,[4 2]);zw.RowHeight=repmat({22},1,4);zw.ColumnWidth={172,'1x'};zw.Padding=[6 3 6 3];zw.RowSpacing=1;
 
 lblTipoRobo=uilabel(zg,'Text','Manipulador'); TipoRobo=uidropdown(zg,'Tag','TipoRobo','Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',proteger(@mudarRobo));
@@ -142,7 +142,7 @@ lblCF=uilabel(zp,'Text','Ponto C: centro/controle [m]'); CF=uieditfield(zp,'text
 lblCaminho=uilabel(zp,'Text','FORMA do percurso'); Caminho=uidropdown(zp,...
     'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
 lblPontosLista=uilabel(zp,'Text','Lista de pontos [m]'); PontosLista=uieditfield(zp,'text','Value','[0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]');
-uilabel(zp,'Text','Importar pontos'); bImportarPontos=uibutton(zp,'Text','Importar .xlsx/.csv','ButtonPushedFcn',proteger(@importarPontos));
+lblImportarPontos=uilabel(zp,'Text','Importar pontos'); bImportarPontos=uibutton(zp,'Text','Importar .xlsx/.csv','ButtonPushedFcn',proteger(@importarPontos));
 lblClicarPlano=uilabel(zp,'Text','CLICAR no plano');zcl=uigridlayout(zp,[1 2]);zcl.Padding=[0 0 0 0];zcl.ColumnSpacing=4;
 bClicarExtremos=uibutton(zcl,'Text','Início e fim','ButtonPushedFcn',proteger(@clicarExtremosNoPlano));
 bMarcarPontos=uibutton(zcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosNoPlano));
@@ -157,6 +157,30 @@ lblIntervalos=uilabel(zp,'Text','Número de amostras'); Intervalos=uieditfield(z
 Intervalos.Tooltip='2 a 3200 intervalos. Limite de recursos; mais amostras nao criam alcance nem eliminam singularidades.';
 lblLimiar=uilabel(zp,'Text','Limite p/ singularidade'); Limiar=uieditfield(zp,'numeric','Value',1e-5,'Limits',[eps inf]);
 lblVel=uilabel(zp,'Text','Velocidade da animação'); Vel=uidropdown(zp,'Items',{'0.25x','0.5x','1x','2x'},'Value','1x');
+% A aba e dividida em quatro blocos, na ordem em que a tarefa e definida:
+% 1) onde fica o plano, 2) por onde a ponta passa nele, 3) como a
+% ferramenta fica orientada (so com pulso) e 4) em quanto tempo.
+corTitulo=[.45 .75 1];
+tituloPlano=uilabel(zp,'Text','1) PLANO: posição, altura e inclinação','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');
+tituloPercurso=uilabel(zp,'Text','2) PERCURSO: caminho da ponta dentro do plano','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');
+tituloOrientacao=uilabel(zp,'Text','3) ORIENTAÇÃO da ferramenta ao longo do percurso','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');
+tituloTempo=uilabel(zp,'Text','4) TEMPO: lei de movimento e amostragem','FontWeight','bold','FontColor',corTitulo,'Tag','TituloBloco');
+% Linha de cada campo na grade; mudarModoPlano e mudarModoGL usam os mesmos nomes.
+linhaPlano=struct('OF',2,'Euler',4,'NF',5,'XF',6,'P1',7,'P2',8,'P3',9,'Orientacao',[18 19 20 21]);
+posicoesPlano={{tituloPlano},1;{lblOF,OF},2;{lblModoPlano,ModoPlano},3;{lblEulerPlano,EulerPlano},4;...
+    {lblNormalPlano,NF},5;{lblXPlano,XF},6;{lblP1,P1},7;{lblP2,P2},8;{lblP3,P3},9;...
+    {tituloPercurso},10;{lblCaminho,Caminho},11;{lblPi,Pi},12;{lblPf,Pf},13;{lblCF,CF},14;...
+    {lblPontosLista,PontosLista},15;{lblImportarPontos,bImportarPontos},16;{lblClicarPlano,zcl},17;...
+    {tituloOrientacao},18;{lblOrientacaoFerramenta,OrientacaoFerramenta},19;{lblEulerInicialPT,EulerInicialPT},20;...
+    {lblEulerFinalPT,EulerFinalPT},21;{tituloTempo},22;{lblPerfil,Perfil},23;{lblTempo,Tempo},24;...
+    {lblIntervalos,Intervalos},25;{lblLimiar,Limiar},26;{lblVel,Vel},27};
+for iLinha=1:size(posicoesPlano,1)
+    itensLinha=posicoesPlano{iLinha,1};
+    for jItem=1:numel(itensLinha)
+        itensLinha{jItem}.Layout.Row=posicoesPlano{iLinha,2};
+        if isscalar(itensLinha),itensLinha{jItem}.Layout.Column=[1 2];else,itensLinha{jItem}.Layout.Column=jItem;end
+    end
+end
 
 % Atalhos reunidos em uma aba propria para nao esconder os campos tecnicos.
 zaAt=uigridlayout(pgAtalhos,[12 1]);zaAt.RowHeight={32,18,26,26,26,26,18,26,26,32,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
@@ -1180,12 +1204,11 @@ function mudarModoGL(src,~)
     lblLEfetuador.Visible=usarGeometriaPulso;LEfetuador.Visible=usarGeometriaPulso;
     lblEixosPulso.Visible=usarGeometriaPulso;EixosPulso.Visible=usarGeometriaPulso;
     lblPadraoPulso.Visible=usarGeometriaPulso;bPadraoPulso.Visible=usarGeometriaPulso;
-    controlesOrientacaoPT={lblOrientacaoFerramenta,OrientacaoFerramenta,lblEulerInicialPT,EulerInicialPT,lblEulerFinalPT,EulerFinalPT};
+    % Sem pulso o braco controla so a posicao: o bloco 3 (orientacao) some.
+    controlesOrientacaoPT={tituloOrientacao,lblOrientacaoFerramenta,OrientacaoFerramenta,lblEulerInicialPT,EulerInicialPT,lblEulerFinalPT,EulerFinalPT};
     for iOrientacao=1:numel(controlesOrientacaoPT),controlesOrientacaoPT{iOrientacao}.Visible=usarGeometriaPulso;end
-    if usarGeometriaPulso
-        zp.RowHeight{11}=22;zp.RowHeight{12}=22;zp.RowHeight{13}=22;
-    else
-        zp.RowHeight{11}=1;zp.RowHeight{12}=1;zp.RowHeight{13}=1;
+    for iLinhaO=linhaPlano.Orientacao
+        if usarGeometriaPulso,zp.RowHeight{iLinhaO}=22;else,zp.RowHeight{iLinhaO}=1;end
     end
     if usarGeometriaPulso
         zg.RowHeight{17}=22;zg.RowHeight{18}=22;zg.RowHeight{19}=22;zg.RowHeight{20}=22;
@@ -1226,17 +1249,18 @@ function mudarModoPlano(~,~)
     lblNormalPlano.Visible=~usarEuler && ~usarPontos;NF.Visible=~usarEuler && ~usarPontos;
     lblXPlano.Visible=~usarEuler && ~usarPontos;XF.Visible=~usarEuler && ~usarPontos;
     lblP1.Visible=usarPontos;P1.Visible=usarPontos;lblP2.Visible=usarPontos;P2.Visible=usarPontos;lblP3.Visible=usarPontos;P3.Visible=usarPontos;
+    lnP=linhaPlano;
     if usarPontos
-        zp.RowHeight{1}=1;zp.RowHeight{6}=26;zp.RowHeight{7}=26;zp.RowHeight{8}=26;
+        zp.RowHeight{lnP.OF}=1;zp.RowHeight{lnP.P1}=26;zp.RowHeight{lnP.P2}=26;zp.RowHeight{lnP.P3}=26;
     else
-        zp.RowHeight{1}=26;zp.RowHeight{6}=1;zp.RowHeight{7}=1;zp.RowHeight{8}=1;
+        zp.RowHeight{lnP.OF}=26;zp.RowHeight{lnP.P1}=1;zp.RowHeight{lnP.P2}=1;zp.RowHeight{lnP.P3}=1;
     end
     if usarEuler
-        zp.RowHeight{3}=26;zp.RowHeight{4}=1;zp.RowHeight{5}=1;
+        zp.RowHeight{lnP.Euler}=26;zp.RowHeight{lnP.NF}=1;zp.RowHeight{lnP.XF}=1;
     elseif usarPontos
-        zp.RowHeight{3}=1;zp.RowHeight{4}=1;zp.RowHeight{5}=1;
+        zp.RowHeight{lnP.Euler}=1;zp.RowHeight{lnP.NF}=1;zp.RowHeight{lnP.XF}=1;
     else
-        zp.RowHeight{3}=1;zp.RowHeight{4}=26;zp.RowHeight{5}=26;
+        zp.RowHeight{lnP.Euler}=1;zp.RowHeight{lnP.NF}=26;zp.RowHeight{lnP.XF}=26;
     end
 end
 function atualizarEquacoes(cfgEq)

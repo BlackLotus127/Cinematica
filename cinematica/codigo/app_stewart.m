@@ -53,7 +53,7 @@ tgIn=uitabgroup(entradas);tgIn.Layout.Row=2;
 tabG=uitab(tgIn,'Title','Geometria'); tabP=uitab(tgIn,'Title','Plano e trajetoria');
 tabW=uitab(tgIn,'Title','Celula de producao {W}');tabL=uitab(tgIn,'Title','Limites e seguranca');
 
-tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie,'Z');
+tabSup=uitab(tgIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tabSup,[0;0;0],@ativarTarefaSuperficie,'Z',@referencialTarefaENuvem);
 tabAssistencia=uitab(tgIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(tabAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 abasEntrada=[tabG tabP tabW tabL tabSup tabAssistencia];
 uilabel(cabTarefa,'Text','Configuracao');
@@ -64,6 +64,52 @@ ui=criarAbaGeometria(tabG,ui);
 ui=criarAbaPlanejamento(tabP,ui);
 ui=criarAbaCelula(tabW,ui);
 ui=criarAbaLimites(tabL,ui);
+% Nomes um pouco menores para caber a descricao completa de cada campo.
+set(findobj([tabG tabP tabW tabL],'Type','uilabel'),'FontSize',11);
+% Ajuda de cada campo: aparece ao parar o mouse sobre o nome ou o campo.
+ui.of.Tooltip='ALTURA E POSICAO DO PLANO. Formato [x y z], medido a partir do centro da base fixa. O ultimo numero (z) e a ALTURA: [0 0 0.416] = plano a 41,6 cm. x e y deslocam o plano na horizontal.';
+ui.modoPlano.Tooltip='Como definir a INCLINACAO do plano. Vetores: pela normal (mais facil). Euler: por tres rotacoes. Tres pontos: por tres pontos do plano. So os campos do modo escolhido ficam editaveis.';
+ui.eulerPlano.Tooltip='INCLINACAO DO PLANO (modo Euler), em radianos: [rotX rotY rotZ]. [0 0 0] = plano HORIZONTAL. Primeiro valor = 1.5708 (90 graus) deixa o plano vertical.';
+ui.nf.Tooltip='INCLINACAO DO PLANO (modo Vetores). Direcao perpendicular ao plano. [0 0 1] = plano HORIZONTAL (padrao). [0 1 0] ou [1 0 0] = plano vertical. Misturar valores inclina o plano, ex.: [0 0.2 1].';
+ui.xfPlano.Tooltip='GIRO DO PLANO em torno da normal (modo Vetores). Diz para onde aponta o eixo x do plano, usado para medir Pi, Pf e C. Normalmente [1 0 0].';
+ui.p1.Tooltip='Modo Tres pontos: P1 vira a origem do plano (posicao/altura). Tres pontos [x y z] nao alinhados definem a inclinacao.';
+ui.p2.Tooltip='Modo Tres pontos: P1->P2 vira o eixo x do plano.';
+ui.p3.Tooltip='Modo Tres pontos: terceiro ponto, fora da linha P1-P2, que fecha o plano.';
+ui.pif.Tooltip='ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.';
+ui.pff.Tooltip='ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].';
+ui.eulerI.Tooltip='Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.';
+ui.eulerF.Tooltip='Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).';
+ui.caminho.Tooltip='FORMATO do caminho no plano: reta, parabola, varias retas, arco, circulo, elipse, poligonos...';
+ui.perfil.Tooltip='Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).';
+ui.tempo.Tooltip='Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.';
+ui.amostras.Tooltip='Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.';
+ui.vel.Tooltip='So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.';
+ui.ctrl.Tooltip='Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle. Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.';
+ui.listaPontos.Tooltip='Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas e curvas por pontos.';
+ui.rb.Tooltip='Distancia do centro da base ate as juntas de baixo das pernas.';
+ui.rp.Tooltip='Distancia do centro da plataforma ate as juntas de cima das pernas.';
+ui.ab.Tooltip='Angulo entre as duas pernas de cada par, na base. Em graus.';
+ui.ap.Tooltip='Angulo entre as duas pernas de cada par, na plataforma. Em graus.';
+ui.l0.Tooltip='Comprimento fixo descontado de cada perna [L01 ... L06]. Com 0, q e o comprimento total da perna.';
+ui.ecc.Tooltip='Vetor [x y z] do centro da plataforma ate a ponta da ferramenta, nos eixos da plataforma.';
+ui.mBase.Tooltip='Usada so no centro de massa. Nao altera a cinematica.';
+ui.mPlataforma.Tooltip='Usada so no centro de massa. Nao altera a cinematica.';
+ui.ow0.Tooltip='Onde a base da plataforma fica dentro da sala, [x y z] em metros.';
+ui.ew0.Tooltip='Giro da base na sala, [rotX rotY rotZ] em radianos. [0 0 0] = base reta.';
+ui.wmin.Tooltip='Canto mais baixo [x y z] da sala (caixa cinza). A plataforma e o percurso devem ficar dentro.';
+ui.wmax.Tooltip='Canto mais alto [x y z] da sala (caixa cinza).';
+ui.qmin.Tooltip='Menor comprimento de cada uma das 6 pernas. Se o percurso pedir menos, e reprovado.';
+ui.qmax.Tooltip='Maior comprimento de cada uma das 6 pernas. Se o percurso pedir mais, e reprovado.';
+ui.condmax.Tooltip='Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.';
+ui.tol.Tooltip='Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.';
+ui.rbRotulo.Tooltip='Distancia do centro da base ate as juntas de baixo das pernas.';
+ui.rpRotulo.Tooltip='Distancia do centro da plataforma ate as juntas de cima das pernas.';
+ui.abRotulo.Tooltip='Angulo entre as duas pernas de cada par, na base. Em graus.';
+ui.apRotulo.Tooltip='Angulo entre as duas pernas de cada par, na plataforma. Em graus.';
+ui.l0Rotulo.Tooltip='Comprimento fixo descontado de cada perna [L01 ... L06]. Com 0, q e o comprimento total da perna.';
+ui.eccRotulo.Tooltip='Vetor [x y z] do centro da plataforma ate a ponta da ferramenta, nos eixos da plataforma.';
+ui.mBaseRotulo.Tooltip='Usada so no centro de massa. Nao altera a cinematica.';
+ui.mPlataformaRotulo.Tooltip='Usada so no centro de massa. Nao altera a cinematica.';
 
 actions=uipanel(left,'Title','Acoes e camera','ForegroundColor',[.9 .9 .9],...
     'BackgroundColor',[.13 .14 .17]);actions.Layout.Row=2;
@@ -198,22 +244,23 @@ end
         p=criarConteudoRolavel(parent,285);
         % Linhas compactas mais rolagem na propria guia: mantem todos os
         % campos acessiveis tambem com DPI alto e monitor de pouca altura.
-        g=uigridlayout(p,[10 2]); g.RowHeight=repmat({24},1,10); g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
+        g=uigridlayout(p,[10 2]); g.RowHeight=repmat({24},1,10); g.ColumnWidth={185,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
         campo('Tipo','Stewart 6-UPS (6P)',false);
-        campo('Raio da base [m]','0.40',true,'rb');
-        campo('Raio móvel [m]','0.32',true,'rp');
-        campo('Par base [graus]','20',true,'ab');
-        campo('Par móvel [graus]','15',true,'ap');
-        campo('Offset L0 [m]','[0 0 0 0 0 0]',true,'l0');
-        campo('Excentricidade TCP [m]','[0 0 0]',true,'ecc');
-        campo('Massa base [kg]','8',true,'mBase');
-        campo('Massa plataforma [kg]','4',true,'mPlataforma');
+        campo('Raio da base fixa [m]','0.40',true,'rb');
+        campo('Raio da plataforma móvel [m]','0.32',true,'rp');
+        campo('Abertura dos pares na base [°]','20',true,'ab');
+        campo('Abertura pares na plataforma [°]','15',true,'ap');
+        campo('Parte fixa das pernas L0 [m]','[0 0 0 0 0 0]',true,'l0');
+        campo('Desvio da ponta (TCP) [m]','[0 0 0]',true,'ecc');
+        campo('Massa da base [kg]','8',true,'mBase');
+        campo('Massa da plataforma [kg]','4',true,'mPlataforma');
         uilabel(g,'Text','Convenção: ZYX','FontColor',[.75 .75 .75]);
         uilabel(g,'Text','X=[x y z phi theta psi]','FontColor',[.75 .75 .75]);
         function campo(nome,valor,editavel,chave)
-            uilabel(g,'Text',nome);
+            hRotulo=uilabel(g,'Text',nome);
             if editavel
                 ui.(chave)=uieditfield(g,'text','Value',valor);
+                ui.([chave 'Rotulo'])=hRotulo;
             else
                 uieditfield(g,'text','Value',valor,'Editable','off');
             end
@@ -224,54 +271,59 @@ end
         p=criarConteudoRolavel(parent,570);
         % Campos compactos: todos os dados do planejamento cabem na guia
         % antes do painel de acoes, mesmo com escala/DPI alto.
-        g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={175,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
-        uilabel(g,'Text','Origem O_F em {0} [m]');ui.of=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Orientacao do plano');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',proteger(@atualizarModoPlano));
-        uilabel(g,'Text','Euler do plano ZYX [rad]');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Normal z_F em {0}');ui.nf=uieditfield(g,'text','Value','[0 0 1]');
-        uilabel(g,'Text','Direcao x_F em {0}');ui.xfPlano=uieditfield(g,'text','Value','[1 0 0]');
-        uilabel(g,'Text','P1 do plano em {0} [m]');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','P2 do plano em {0} [m]');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
-        uilabel(g,'Text','P3 do plano em {0} [m]');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
-        uilabel(g,'Text','Pi em F [m]');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
-        uilabel(g,'Text','Pf em F [m]');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
-        uilabel(g,'Text','Orientacao da ferramenta');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
+        g=uigridlayout(p,[23 2]); g.RowHeight=repmat({22},1,23); g.ColumnWidth={180,'1x'}; g.Padding=[8 4 8 4];g.RowSpacing=1;
+        uilabel(g,'Text','POSIÇÃO/ALTURA do plano [m]','Tooltip','ALTURA E POSICAO DO PLANO. Formato [x y z], medido a partir do centro da base fixa. O ultimo numero (z) e a ALTURA: [0 0 0.416] = plano a 41,6 cm. x e y deslocam o plano na horizontal.');ui.of=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','INCLINAÇÃO: definir por','Tooltip','Como definir a INCLINACAO do plano. Vetores: pela normal (mais facil). Euler: por tres rotacoes. Tres pontos: por tres pontos do plano. So os campos do modo escolhido ficam editaveis.');ui.modoPlano=uidropdown(g,'Items',{'Vetores (normal e x_F)','Euler ZYX','Tres pontos: P1, P2, P3'},'Value','Vetores (normal e x_F)','ValueChangedFcn',proteger(@atualizarModoPlano));
+        uilabel(g,'Text','Inclinação por ângulos [rad]','Tooltip','INCLINACAO DO PLANO (modo Euler), em radianos: [rotX rotY rotZ]. [0 0 0] = plano HORIZONTAL. Primeiro valor = 1.5708 (90 graus) deixa o plano vertical.');ui.eulerPlano=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','INCLINAÇÃO: normal','Tooltip','INCLINACAO DO PLANO (modo Vetores). Direcao perpendicular ao plano. [0 0 1] = plano HORIZONTAL (padrao). [0 1 0] ou [1 0 0] = plano vertical. Misturar valores inclina o plano, ex.: [0 0.2 1].');ui.nf=uieditfield(g,'text','Value','[0 0 1]');
+        uilabel(g,'Text','Giro do plano: eixo x_F','Tooltip','GIRO DO PLANO em torno da normal (modo Vetores). Diz para onde aponta o eixo x do plano, usado para medir Pi, Pf e C. Normalmente [1 0 0].');ui.xfPlano=uieditfield(g,'text','Value','[1 0 0]');
+        uilabel(g,'Text','Ponto 1 do plano [m]','Tooltip','Modo Tres pontos: P1 vira a origem do plano (posicao/altura). Tres pontos [x y z] nao alinhados definem a inclinacao.');ui.p1=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Ponto 2 do plano [m]','Tooltip','Modo Tres pontos: P1->P2 vira o eixo x do plano.');ui.p2=uieditfield(g,'text','Value','[1 0 0]');
+        uilabel(g,'Text','Ponto 3 do plano [m]','Tooltip','Modo Tres pontos: terceiro ponto, fora da linha P1-P2, que fecha o plano.');ui.p3=uieditfield(g,'text','Value','[0 1 0]');
+        uilabel(g,'Text','INICIO do percurso Pi [m]','Tooltip','ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. O terceiro valor fica 0.');ui.pif=uieditfield(g,'text','Value','[-0.04 -0.032 0]');
+        uilabel(g,'Text','FIM do percurso Pf [m]','Tooltip','ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].');ui.pff=uieditfield(g,'text','Value','[0.048 0.04 0]');
+        uilabel(g,'Text','Orientação da ferramenta','Tooltip','Superficie: o eixo z da ferramenta segue a normal e o x a tangente do caminho. Manual: usa os angulos Euler de inicio e fim abaixo.');ui.orientacao=uidropdown(g,'Items',{'Manual: Euler','Superficie: normal e tangente'},'ItemsData',{'manual','superficie'},'Value','superficie');
         ui.orientacao.Tooltip='Na Stewart, z_TCP segue a normal e x_TCP a tangente. Euler inicial define tambem a orientacao fixa do corte de workspace.';
-        uilabel(g,'Text','Euler inicial / corte [rad]');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Euler final da plataforma [rad]');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
-        uilabel(g,'Text','Percurso no plano');ui.caminho=uidropdown(g,...
+        uilabel(g,'Text','Plataforma no início [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no INICIO (modo Manual). Tambem e a orientacao usada no corte do espaco de trabalho.');ui.eulerI=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Plataforma no fim [rad]','Tooltip','Angulos [rotX rotY rotZ] da plataforma no FIM do percurso (modo Manual).');ui.eulerF=uieditfield(g,'text','Value','[0.04 -0.03 0.05]');
+        uilabel(g,'Text','FORMA do percurso','Tooltip','FORMATO do caminho no plano: reta, parabola, varias retas, arco, circulo, elipse, poligonos...');ui.caminho=uidropdown(g,...
             'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
-        uilabel(g,'Text','Perfil temporal'); ui.perfil=uidropdown(g,...
+        uilabel(g,'Text','Perfil de velocidade','Tooltip','Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado).'); ui.perfil=uidropdown(g,...
             'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
             'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
-        uilabel(g,'Text','Tempo [s]'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
-        uilabel(g,'Text','Amostras'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
-        uilabel(g,'Text','Velocidade animação'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
-        uilabel(g,'Text','Controle C em F [m]'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
-        uilabel(g,'Text','Lista de pontos em F [m]');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
+        uilabel(g,'Text','Duração do movimento [s]','Tooltip','Quanto tempo a plataforma leva para ir do inicio ao fim do percurso.'); ui.tempo=uieditfield(g,'numeric','Value',5,'Limits',[0.1 inf]);
+        uilabel(g,'Text','Número de amostras','Tooltip','Em quantos pontos o caminho e dividido para calcular as pernas. Mais amostras = curva mais fina, mas mais lento.'); ui.amostras=uieditfield(g,'numeric','Value',151,'Limits',[20 2000],'RoundFractionalValues','on');
+        uilabel(g,'Text','Velocidade da animação','Tooltip','So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.'); ui.vel=uidropdown(g,'Items',{'0.25x','0.5x','1x','2x','4x'},'Value','1x');
+        uilabel(g,'Text','Ponto C: centro/controle [m]','Tooltip','Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle. Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.'); ui.ctrl=uieditfield(g,'text','Value','[0 0.072 0]');
+        uilabel(g,'Text','Lista de pontos [m]','Tooltip','Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas e curvas por pontos.');ui.listaPontos=uieditfield(g,'text','Value','[-0.04 -0.032 0;0 0 0;0.048 0.04 0]');
         uilabel(g,'Text','Importar pontos');ui.importarPontos=uibutton(g,'Text','Importar tabela/CSV','ButtonPushedFcn',proteger(@importarPontosPlano));
-        uilabel(g,'Text','Selecionar pontos');ui.marcarPontos=uibutton(g,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosPlano));
+        uilabel(g,'Text','CLICAR no plano','Tooltip','Escolha o percurso clicando no desenho do plano, em vez de digitar coordenadas.');
+        gcl=uigridlayout(g,[1 2]);gcl.Padding=[0 0 0 0];gcl.ColumnSpacing=4;
+        ui.clicarExtremos=uibutton(gcl,'Text','Início e fim','ButtonPushedFcn',proteger(@clicarExtremosPlano),...
+            'Tooltip','Abre o plano: 1o clique = INICIO Pi, 2o clique = FIM Pf. Verde = onde a plataforma alcanca (mostre o espaco de trabalho antes).');
+        ui.marcarPontos=uibutton(gcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosPlano),...
+            'Tooltip','Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.');
         uilabel(g,'Text','Observacao'); uilabel(g,'Text','Pi, Pf e C tem z_F=0','FontColor',[.75 .75 .75]);
     end
 
     function ui=criarAbaCelula(parent,ui)
         p=criarConteudoRolavel(parent,125);
-        g=uigridlayout(p,[4 2]);g.RowHeight=repmat({24},1,4);g.ColumnWidth={165,'1x'};g.Padding=[10 8 10 6];g.RowSpacing=2;
-        uilabel(g,'Text','Origem {0} em W [m]');ui.ow0=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Euler {0} em W ZYX [rad]');ui.ew0=uieditfield(g,'text','Value','[0 0 0]');
-        uilabel(g,'Text','Celula min em W [m]');ui.wmin=uieditfield(g,'text','Value','[-1 -1 0]');
-        uilabel(g,'Text','Celula max em W [m]');ui.wmax=uieditfield(g,'text','Value','[1 1 1.12]');
+        g=uigridlayout(p,[4 2]);g.RowHeight=repmat({24},1,4);g.ColumnWidth={175,'1x'};g.Padding=[10 8 10 6];g.RowSpacing=2;
+        uilabel(g,'Text','Posição da base na sala [m]','Tooltip','Onde a base da plataforma fica dentro da sala, [x y z] em metros.');ui.ow0=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Giro da base na sala [rad]','Tooltip','Giro da base na sala, [rotX rotY rotZ] em radianos. [0 0 0] = base reta.');ui.ew0=uieditfield(g,'text','Value','[0 0 0]');
+        uilabel(g,'Text','Sala: canto mínimo [m]','Tooltip','Canto mais baixo [x y z] da sala (caixa cinza). A plataforma e o percurso devem ficar dentro.');ui.wmin=uieditfield(g,'text','Value','[-1 -1 0]');
+        uilabel(g,'Text','Sala: canto máximo [m]','Tooltip','Canto mais alto [x y z] da sala (caixa cinza).');ui.wmax=uieditfield(g,'text','Value','[1 1 1.12]');
     end
 
     function ui=criarAbaLimites(parent,ui)
         p=criarConteudoRolavel(parent,230);
-        g=uigridlayout(p,[7 2]); g.RowHeight={24,24,24,24,24,24,48}; g.ColumnWidth={155,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
-        uilabel(g,'Text','q mínimo [m]'); ui.qmin=uieditfield(g,'text','Tag','CursoMinStewart','Value','[0.28 0.28 0.28 0.28 0.28 0.28]');
-        uilabel(g,'Text','q máximo [m]'); ui.qmax=uieditfield(g,'text','Tag','CursoMaxStewart','Value','[0.72 0.72 0.72 0.72 0.72 0.72]');
+        g=uigridlayout(p,[7 2]); g.RowHeight={24,24,24,24,24,24,48}; g.ColumnWidth={185,'1x'}; g.Padding=[10 8 10 6];g.RowSpacing=2;
+        uilabel(g,'Text','Perna mais curta permitida [m]','Tooltip','Menor comprimento de cada uma das 6 pernas. Se o percurso pedir menos, e reprovado.'); ui.qmin=uieditfield(g,'text','Tag','CursoMinStewart','Value','[0.28 0.28 0.28 0.28 0.28 0.28]');
+        uilabel(g,'Text','Perna mais longa permitida [m]','Tooltip','Maior comprimento de cada uma das 6 pernas. Se o percurso pedir mais, e reprovado.'); ui.qmax=uieditfield(g,'text','Tag','CursoMaxStewart','Value','[0.72 0.72 0.72 0.72 0.72 0.72]');
         uilabel(g,'Text','Método singular'); ui.metodo=uidropdown(g,'Items',{'DLS'},'Value','DLS');
         uilabel(g,'Text','Lambda DLS'); ui.lambda=uieditfield(g,'numeric','Value',0.01,'Limits',[1e-6 inf]);
-        uilabel(g,'Text','Limite cond(J)'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
-        uilabel(g,'Text','Tolerância direta'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
+        uilabel(g,'Text','Limite de condicionamento','Tooltip','Acima deste valor de cond(J) a pose e considerada perto de singularidade e reprovada.'); ui.condmax=uieditfield(g,'numeric','Value',1e4,'Limits',[10 inf]);
+        uilabel(g,'Text','Tolerância da direta','Tooltip','Erro aceito pela cinematica direta iterativa (Gauss-Newton) ao parar.'); ui.tol=uieditfield(g,'numeric','Value',1e-8,'Limits',[1e-12 inf]);
         uilabel(g,'Text','Nota'); ui.notaSeguranca=uilabel(g,'Text','cond(J) alta indica sensibilidade a erros nos comprimentos. Confira a pose e os cursos.','FontColor',[.75 .75 .75],'WordWrap','on');
     end
 
@@ -292,12 +344,12 @@ end
             'AJUDA DOS CAMPOS EDITAVEIS - PLATAFORMA DE STEWART 6-UPS',...
             '## GEOMETRIA E MASSAS',...
             'Dimensoes didaticas de bancada, sem modelo comercial associado. Base, plataforma, alturas, caminho e cursos foram reduzidos juntos para preservar as proporcoes; limites de juntas passivas e colisoes nao sao certificados.',...
-            'Raio da base [m]: distancia do centro {0} aos seis pontos B_i da base fixa.',...
-            'Raio movel [m]: distancia do centro da plataforma aos seis pontos P_i locais.',...
-            'Par base / Par movel [graus]: abertura angular de cada par de juntas. Estes dois campos sao em graus; os Euler sao em radianos.',...
-            'Offset L0 [m]: [L01 ... L06], comprimento fixo subtraido de cada perna. Com L0=0, q_i e o comprimento total da perna.',...
-            'Excentricidade TCP [m]: vetor local da plataforma ate a ponta TCP. A pose da plataforma e a pose do TCP menos R*e.',...
-            'Massa base / Massa plataforma [kg]: usadas somente para o centro de massa simplificado. A base e concentrada no centro da base; a plataforma, no seu centro geometrico. As massas das seis pernas ainda nao entram neste calculo.',...
+            'Raio da base fixa [m]: distancia do centro {0} aos seis pontos B_i da base fixa.',...
+            'Raio da plataforma móvel [m]: distancia do centro da plataforma aos seis pontos P_i locais.',...
+            'Abertura dos pares na base / na plataforma [graus]: abertura angular de cada par de juntas. Estes dois campos sao em graus; os Euler sao em radianos.',...
+            'Parte fixa das pernas L0 [m]: [L01 ... L06], comprimento fixo subtraido de cada perna. Com L0=0, q_i e o comprimento total da perna.',...
+            'Desvio da ponta (TCP) [m]: vetor local da plataforma ate a ponta TCP. A pose da plataforma e a pose do TCP menos R*e.',...
+            'Massa da base / Massa da plataforma [kg]: usadas somente para o centro de massa simplificado. A base e concentrada no centro da base; a plataforma, no seu centro geometrico. As massas das seis pernas ainda nao entram neste calculo.',...
             '## PLANO E REFERENCIAIS',...
             'Orientacao do plano: escolha Vetores para usar normal z_F e direcao x_F; Euler ZYX para usar somente Euler; ou Tres pontos para informar P1, P2 e P3 em {0}. Neste ultimo modo, O_F=P1, x_F aponta P1->P2 e normal=(P2-P1)x(P3-P1). Use apenas o metodo selecionado.',...
             'Em Vetores, z_F e perpendicular ao plano e x_F fica dentro dele, portanto x_F nao pode ser paralelo a normal. Em Euler, [phi theta psi] gira o referencial {F} por Rz(psi)*Ry(theta)*Rx(phi).',...
@@ -317,13 +369,13 @@ end
             'Na aba Assistencia: Menor rotacao SO3 evita a volta longa entre +179 e -179 graus. Euler ZYX (voltas explicitas) preserva diferencas como 0 a 720 graus, sujeitas a alcance e limites.',...
             'Derivadas angulares sao calculadas da rotacao; salto de representacao Euler nao significa salto fisico. Avisos persistem na barra de status e nos dados exportados.',...
             '## TEMPO E AMOSTRAGEM',...
-            'Perfil temporal: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO e tem velocidade constante no meio.',...
+            'Perfil de velocidade: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO e tem velocidade constante no meio.',...
             'Tempo e Amostras: definem duracao e resolucao. Mais amostras deixam graficos/animacao mais suaves, mas nao mudam a trajetoria teorica.',...
             '## ASSISTENCIA',...
             'Aba Assistencia: ajuste de duracao preserva geometria; limites de velocidade/aceleracao usam m/s e m/s^2 por perna. [] desabilita. O fator temporal nao remove singularidades.',...
             'Analisar e propor testa alternativas limitadas e pede sua escolha. Pedido original pode ser restaurado e aparece na Comparacao. Nao certifica colisoes ou juntas passivas.',...
             '## LIMITES E SOLUCAO NUMERICA',...
-            'q minimo/maximo [m]: limites dos seis atuadores. Uma pose fora deles e recusada por seguranca.',...
+            'Perna mais curta / mais longa permitida (q minimo/maximo) [m]: limites dos seis atuadores. Uma pose fora deles e recusada por seguranca.',...
             'Metodo singular: DLS usa o amortecimento lambda na cinematica direta iterativa. Limite cond(J) e referencia para interpretar a proximidade de singularidade.',...
             'Tolerancia direta [m]: maior residuo permitido entre os comprimentos recuperados e os seis atuadores; passo pequeno nao certifica convergencia.',...
             'Celula W: Origem {0} em W e Euler da base posicionam todo o robô na celula. Min/max sao a caixa permitida usada para sinalizar a trajetoria.',...
@@ -457,7 +509,7 @@ end
     end
     function mudarDominioTarefa(src,~)
         habilitar='off';plano=strcmp(DominioTarefa.Value,'plano');if plano,habilitar='on';end
-        camposPlano={ui.pif,ui.pff,ui.ctrl,ui.caminho,ui.listaPontos,ui.importarPontos,ui.marcarPontos};
+        camposPlano={ui.pif,ui.pff,ui.ctrl,ui.caminho,ui.listaPontos,ui.importarPontos,ui.marcarPontos,ui.clicarExtremos};
         for iCampoPlano=1:numel(camposPlano)
             camposPlano{iCampoPlano}.Enable=habilitar;
         end
@@ -477,6 +529,25 @@ end
         if isequal(nome,0) || ~janelaDisponivel(),return,end
         M=readmatrix(fullfile(pasta,nome));M=M(:,1:min(3,size(M,2)));M=M(all(isfinite(M),2),:);
         aplicarPontosPlano(M);
+    end
+
+    function [TWF,nuvemW]=referencialTarefaENuvem()
+        % {F} escrito em {W} (mesma conta da simulacao) e pontos aceitos do
+        % workspace ja exibido, para colorir a regiao alcancavel.
+        d=lerEntradas();TWF=[d.RW0*d.R0F d.RW0*d.OF+d.OW0;0 0 0 1];nuvemW=[];
+        if ~isempty(workspaceFig) && isgraphics(workspaceFig),nuvemW=getappdata(workspaceFig,'PontosAlcancaveisW');end
+    end
+
+    function clicarExtremosPlano(~,~)
+        if ~janelaDisponivel(),return,end
+        [TWF,nuvemW]=referencialTarefaENuvem();
+        try,piAtual=vetor(ui.pif.Value,3,'Pi');pfAtual=vetor(ui.pff.Value,3,'Pf');catch,piAtual=zeros(3,1);pfAtual=zeros(3,1);end
+        [pI,pF]=PaineisRobotica.escolher_extremos_plano(TWF,nuvemW,piAtual(:),pfAtual(:),'Clique o INICIO e o FIM do percurso no plano');
+        if isempty(pI) || ~janelaDisponivel(),return,end
+        ui.pif.Value=mat2str(pI.',4);ui.pff.Value=mat2str(pF.',4);
+        if ismember(ui.caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'}),ui.caminho.Value='reta';end
+        DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
+        ui.status.Value='Pi e Pf escolhidos com o mouse. Clique em SIMULAR.';
     end
 
     function marcarPontosPlano(~,~)
@@ -1165,6 +1236,8 @@ end
             ui.status.Value='Etapa 1: preparando a casca e o corte do workspace...';
             drawnow nocallbacks;
             nova=visualizar_workspace(w);
+            % Guardado para colorir a regiao alcancavel ao clicar Pi/Pf.
+            setappdata(nova,'PontosAlcancaveisW',w.cascaP);
             if ~isgraphics(nova)||~strcmp(nova.Visible,'on'),error('Workspace nao foi exibido.');end
             figure(nova);
             workspaceFig=nova;workspaceCfg=d;pronto=true;

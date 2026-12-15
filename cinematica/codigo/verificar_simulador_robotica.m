@@ -121,26 +121,28 @@ for j=1:numel(nomes)
     end
     fprintf('[OK] PPP 4 GL %s: %d poses; cursos [m m m rad]=%s.\n',c.caminho,numel(o.t),mat2str(cursos.',4));
 end
-% SCARA 4 GL: R_base=Rz(q1+q2) e pulso Rz(q4), o mesmo conjunto de
-% orientacoes do PPP. Mesmas montagens fixas e mesmos seis exemplos.
+% SCARA 4 GL (livro Cap.1 Fig.1.5 e Ex.2.31): garra sempre vertical para
+% baixo e giro so em z. Contato apenas em plano horizontal: x_T=-z e
+% z_T tangente ao percurso. Plano vertical deve ser recusado.
 s=configuracaoTestePulso('SCARA RRP');ref=referencias_bancada(s.tipo);
 s.l=ref.l;s.qInicial=ref.qInicial;s.qmin=ref.qmin;s.qmax=ref.qmax;
-s.lPulso=ref.lPulso;s.lEfetuador=ref.lEfetuador;
-s.orientacaoFerramenta='contato_indexado';s.piF=[.23;.12;0];s.pfF=[.13;.02;0];
-for j=1:numel(nomes)
-    s.caminho=nomes{j};s.superficie=struct;
-    if isfield(exemplos,s.caminho),s.superficie=exemplos.(s.caminho);end
-    o=planejar_manipuladores_6gl(s);
-    assert(numel(o.t)==101 && isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6 && ...
-        max(o.erro_orientacao_rad)<1e-6,'Falhou o contato SCARA 4 GL em %s.',s.caminho);
-    for k=1:numel(o.t)
-        [~,dp,~,n]=caminho_plano(s.caminho,s.piF,s.pfF,s.cF,o.s(k),[],s.superficie);
-        assert(norm(o.R_TCP(:,1,k)+o.R0F*n)<1e-6 && norm(o.R_TCP(:,3,k)-o.R0F*dp/norm(dp))<1e-6);
-    end
-    assert(max(max(abs(diff(o.q,1,2))))<.1,'SCARA 4 GL saltou de ramo em %s.',s.caminho);
-    cursos=max(o.q,[],2)-min(o.q,[],2);
-    fprintf('[OK] SCARA 4 GL %s: %d poses; cursos [rad rad m rad]=%s.\n',s.caminho,numel(o.t),mat2str(cursos.',4));
+s.lPulso=ref.lPulso;s.lEfetuador=ref.lEfetuador;s.orientacaoFerramenta='superficie';
+s.plano=struct('origem',[0;0;.10],'normal',[0;0;1],'x',[1;0;0]);s.sequenciaPulso='Z';
+s.caminho='reta';s.piF=[.35;-.05;0];s.pfF=[.15;.20;0];s.superficie=struct;
+o=planejar_manipuladores_6gl(s);
+assert(numel(o.t)==101 && isempty(o.indices_invalidos) && max(o.erro_posicao)<1e-6 && ...
+    max(o.erro_orientacao_rad)<1e-6,'Falhou o contato SCARA 4 GL no plano horizontal.');
+for k=1:numel(o.t)
+    [~,dp]=caminho_plano(s.caminho,s.piF,s.pfF,s.cF,o.s(k),[],s.superficie);
+    assert(norm(o.R_TCP(:,1,k)-[0;0;-1])<1e-6 && norm(o.R_TCP(:,3,k)-o.R0F*dp/norm(dp))<1e-6,...
+        'SCARA: garra deve ficar vertical para baixo com z tangente.');
 end
+assert(max(abs(diff(o.q(3,:))))<1e-9,'SCARA: altura q3 deveria ficar constante no plano horizontal.');
+cursos=max(o.q,[],2)-min(o.q,[],2);
+fprintf('[OK] SCARA 4 GL plano horizontal: garra vertical; cursos [rad rad m rad]=%s.\n',mat2str(cursos.',4));
+s.plano=struct('origem',[0;0;.30],'normal',[0;1;0],'x',[1;0;0]);
+s.piF=[.23;.12;0];s.pfF=[.23;.02;0];o=planejar_manipuladores_6gl(s);
+assert(numel(o.indices_invalidos)==101,'SCARA aceitou contato em plano vertical com garra vertical.');
 % A montagem e rigida tambem em um pedido incompativel.
 c.caminho='reta';c.pfF=c.piF+[0;-.10;0];o=planejar_manipuladores_6gl(c);
 assert(numel(o.indices_invalidos)==101,'A montagem indexada girou sozinha para aceitar outra tangente.');
@@ -536,11 +538,18 @@ fRuim=f;fRuim.expressoes={'sqrt(-1)','v','u'};deveFalhar(@()caminho_superficie('
 fRuim=f;fRuim.uvFinal=[2;1];deveFalhar(@()caminho_superficie('superficie_livre',fRuim,.5));
 % Nao enfraquece o contrato dos caminhos planares.
 deveFalhar(@()caminho_plano('reta',[0;0;.1],[1;0;0],[0;0;0],.5,[]));
+% Grade UV usada para clicar INICIO/FIM na superficie: cada no e S(u,v).
+exGrade=PaineisRobotica.exemplos_superficie([.30;0;0],'X');
+for nome={'superficie_esfera','superficie_toroide','superficie_livre'}
+    g=caminho_superficie(nome{1},exGrade.(nome{1}),'grade');k=round(numel(g.U)/3);
+    cg=exGrade.(nome{1});cg.uvInicial=[g.U(k);g.V(k)];cg.uvFinal=cg.uvInicial+[1e-4;1e-4];
+    assert(norm(caminho_superficie(nome{1},cg,0)-[g.X(k);g.Y(k);g.Z(k)])<1e-12,'Grade UV de clique diverge da superficie.');
+end
 conferirPlanejadores(tipos);
-% No plano vertical padrao, os pulsos Z do PPP e do SCARA conseguem
+% No plano vertical padrao, o pulso Z do PPP consegue
 % acompanhar a geratriz do cilindro parabolico com a triade de contato.
 exemplos=PaineisRobotica.exemplos_superficie([.30;0;0],'X');
-for tipo={'Cartesiano PPP','SCARA RRP'}
+for tipo={'Cartesiano PPP'}
     c=configuracaoTestePulso(tipo{1});b=referencias_bancada(c.tipo);
     c.l=b.l;c.qmin=b.qmin;c.qmax=b.qmax;c.qInicial=b.qInicial;
     c.lPulso=b.lPulso;c.lEfetuador=b.lEfetuador;c.intervalos=24;
@@ -2342,6 +2351,7 @@ setappdata(fig,'SuperficieAtivada',false);
 botao=findall(fig,'Tag','AtivarSuperficie');assert(isscalar(botao),'Botao para usar superficie atual ausente.');
 callback=botao.ButtonPushedFcn;callback(botao,[]);
 assert(getappdata(fig,'SuperficieAtivada'),'Usar superficie atual nao notificou ativacao.');
+assert(isscalar(findall(fig,'Tag','ClicarSuperficie')),'Botao para clicar INICIO/FIM na superficie ausente.');
 
 abaAssistencia=uitab(guias,'Title','Assistencia');
 ajuda=PaineisRobotica.painel_assistencia(abaAssistencia,@(~,~)disp('Proposta nao executada no teste de layout.'),@(~,~)disp('Restauracao nao executada.'));

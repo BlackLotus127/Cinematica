@@ -425,7 +425,7 @@ verificar_simulador_robotica
 
 Para executar só os seis ensaios do plano, use `verificar_simulador_robotica('ensaios')`. O modo `geometria` confere cortes, elos e referenciais. O modo `ambiente` confere os recursos da instalação.
 
-O modo `verificar_simulador_robotica('interface')` também exercita janelas ocultas. Confira no monitor da apresentação a legenda, a rolagem, o movimento e a comparação entre alvo e ponta. A auditoria em Python verifica fórmulas de referência. Os gráficos e erros que entram no relatório devem vir de uma execução do projeto no MATLAB.
+O modo `verificar_simulador_robotica('interface')` também exercita janelas ocultas. Confira no monitor da apresentação a legenda, a rolagem, o movimento e a comparação entre alvo e ponta. Os gráficos e erros que entram no relatório devem vir de uma execução do projeto no MATLAB.
 
 ### O que levar para o relatório desta etapa
 

@@ -74,7 +74,7 @@ catalogo=Trajetorias.catalogo();
 DominioTarefa=uidropdown(cabTarefa,'Items',[{'No plano'} catalogo.superficie.rotulos],'ItemsData',[{'plano'} catalogo.superficie.valores],...
     'Value','plano','Tag','TipoTarefa','ValueChangedFcn',proteger(@mudarDominioTarefa));
 tabsIn=uitabgroup(pg);tg=uitab(tabsIn,'Title','Geometria e IK');tp=uitab(tabsIn,'Title','Plano e trajetoria');tw=uitab(tabsIn,'Title','Celula de producao {W}');taAtalhos=uitab(tabsIn,'Title','Atalhos');
-tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie);
+tsSuperficie=uitab(tabsIn,'Title','Superficies');camposSuperficie=PaineisRobotica.painel_superficie(tsSuperficie,[.30;0;0],@ativarTarefaSuperficie,'X',@referencialTarefaENuvem);
 taAssistencia=uitab(tabsIn,'Title','Assistencia');assistencia=PaineisRobotica.painel_assistencia(taAssistencia,@(s,e)executarBotao(@proporAlternativa,s,e),@(s,e)executarBotao(@restaurarTarefa,s,e));
 % Cada guia possui seu proprio painel rolavel. Isso preserva, por exemplo,
 % os campos Ombro e Cotovelo em telas baixas e com DPI alto.
@@ -90,32 +90,32 @@ pgAtalhos=criarConteudoRolavel(taAtalhos,390);
 % Linhas compactas: em monitores de menor altura ou com escala de 125/150%
 % todos os campos de Geometria/IK cabem; se ainda faltar altura, o painel
 % da propria aba fornece rolagem. Isso evita esconder o seletor Cotovelo.
-zg=uigridlayout(pgGeom,[21 2]);zg.RowHeight=repmat({22},1,21);zg.ColumnWidth={145,'1x'};zg.Padding=[6 3 6 3];zg.RowSpacing=1;
-zp=uigridlayout(pgPlano,[23 2]);zp.RowHeight=repmat({22},1,23);zp.ColumnWidth={145,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
-zw=uigridlayout(pgMundo,[4 2]);zw.RowHeight=repmat({22},1,4);zw.ColumnWidth={165,'1x'};zw.Padding=[6 3 6 3];zw.RowSpacing=1;
+zg=uigridlayout(pgGeom,[21 2]);zg.RowHeight=repmat({22},1,21);zg.ColumnWidth={172,'1x'};zg.Padding=[6 3 6 3];zg.RowSpacing=1;
+zp=uigridlayout(pgPlano,[23 2]);zp.RowHeight=repmat({22},1,23);zp.ColumnWidth={172,'1x'};zp.Padding=[6 3 6 3];zp.RowSpacing=1;
+zw=uigridlayout(pgMundo,[4 2]);zw.RowHeight=repmat({22},1,4);zw.ColumnWidth={172,'1x'};zw.Padding=[6 3 6 3];zw.RowSpacing=1;
 
-uilabel(zg,'Text','Tipo de manipulador'); TipoRobo=uidropdown(zg,'Tag','TipoRobo','Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',proteger(@mudarRobo));
-uilabel(zg,'Text','Versão cinemática'); ModoGL=uidropdown(zg,'Items',{'Sem pulso (3 GL)','Com pulso (4/6 GL)'},'Value',modoInicial,'ValueChangedFcn',proteger(@mudarModoGL));
-lblQP0=uilabel(zg,'Text','q_p padrão / inicial [rad]'); QP0=uieditfield(zg,'text','Value','[0 0 0]');
-lblQPmin=uilabel(zg,'Text','q_p mínimo [rad]'); QPmin=uieditfield(zg,'text','Value','[-3.1416 -3.1416 -3.1416]');
-lblQPmax=uilabel(zg,'Text','q_p máximo [rad]'); QPmax=uieditfield(zg,'text','Value','[3.1416 3.1416 3.1416]');
-lblComprimentos=uilabel(zg,'Text','Comprimentos [m]'); L=uieditfield(zg,'text','Value','[0.30 0.45 0.35]');
-uilabel(zg,'Text','Massas dos elos [kg]'); Massas=uieditfield(zg,'text','Value','[1 1 1]');
-lblE1=uilabel(zg,'Text','e1 local [m]'); E1=uieditfield(zg,'text','Value','[0 0 0]');
-lblE2=uilabel(zg,'Text','e2 local [m]'); E2=uieditfield(zg,'text','Value','[0 0 0]');
-lblE3=uilabel(zg,'Text','e3 local [m]'); E3=uieditfield(zg,'text','Value','[0 0 0]');
-uilabel(zg,'Text','Desloc. ponto terminal e [m]'); ET=uieditfield(zg,'text','Value','[0 0 0]');
+lblTipoRobo=uilabel(zg,'Text','Manipulador'); TipoRobo=uidropdown(zg,'Tag','TipoRobo','Items',{'Antropomorfico RRR','Cartesiano PPP','Cilindrico RPP','Esferico RRP','SCARA RRP'},'Value','Antropomorfico RRR','ValueChangedFcn',proteger(@mudarRobo));
+lblModoGL=uilabel(zg,'Text','Com ou sem pulso'); ModoGL=uidropdown(zg,'Items',{'Sem pulso (3 GL)','Com pulso (4/6 GL)'},'Value',modoInicial,'ValueChangedFcn',proteger(@mudarModoGL));
+lblQP0=uilabel(zg,'Text','Pulso: juntas iniciais [rad]'); QP0=uieditfield(zg,'text','Value','[0 0 0]');
+lblQPmin=uilabel(zg,'Text','Pulso: limite mínimo [rad]'); QPmin=uieditfield(zg,'text','Value','[-3.1416 -3.1416 -3.1416]');
+lblQPmax=uilabel(zg,'Text','Pulso: limite máximo [rad]'); QPmax=uieditfield(zg,'text','Value','[3.1416 3.1416 3.1416]');
+lblComprimentos=uilabel(zg,'Text','Tamanho dos elos [m]'); L=uieditfield(zg,'text','Value','[0.30 0.45 0.35]');
+lblMassas=uilabel(zg,'Text','Massas dos elos [kg]'); Massas=uieditfield(zg,'text','Value','[1 1 1]');
+lblE1=uilabel(zg,'Text','Desvio no fim do elo 1 [m]'); E1=uieditfield(zg,'text','Value','[0 0 0]');
+lblE2=uilabel(zg,'Text','Desvio no fim do elo 2 [m]'); E2=uieditfield(zg,'text','Value','[0 0 0]');
+lblE3=uilabel(zg,'Text','Desvio no fim do elo 3 [m]'); E3=uieditfield(zg,'text','Value','[0 0 0]');
+lblET=uilabel(zg,'Text','Desvio da ponta (TCP) [m]'); ET=uieditfield(zg,'text','Value','[0 0 0]');
 % A semente coincide com PiF para o ramo padrao: ombro direito/cotovelo acima.
-lblQ0=uilabel(zg,'Text','q inicial [rad]'); Q0=uieditfield(zg,'text','Value','[0 -1.012647 2.258702]');
-lblQmin=uilabel(zg,'Text','q minimo [rad]'); Qmin=uieditfield(zg,'text','Value','[-3.1416 -3.1416 -3.1416]');
-lblQmax=uilabel(zg,'Text','q maximo [rad]'); Qmax=uieditfield(zg,'text','Value','[3.1416 3.1416 3.1416]');
-lblOmbro=uilabel(zg,'Text','Ombro'); Ombro=uidropdown(zg,'Items',{'automatico','direito','esquerdo'},'Value','automatico');
-lblCotovelo=uilabel(zg,'Text','Cotovelo'); Cotovelo=uidropdown(zg,'Items',{'automatico','acima','abaixo'},'Value','automatico');
+lblQ0=uilabel(zg,'Text','Juntas iniciais [rad]'); Q0=uieditfield(zg,'text','Value','[0 -1.012647 2.258702]');
+lblQmin=uilabel(zg,'Text','Limite mínimo juntas [rad]'); Qmin=uieditfield(zg,'text','Value','[-3.1416 -3.1416 -3.1416]');
+lblQmax=uilabel(zg,'Text','Limite máximo juntas [rad]'); Qmax=uieditfield(zg,'text','Value','[3.1416 3.1416 3.1416]');
+lblOmbro=uilabel(zg,'Text','Solução: ombro'); Ombro=uidropdown(zg,'Items',{'automatico','direito','esquerdo'},'Value','automatico');
+lblCotovelo=uilabel(zg,'Text','Solução: cotovelo'); Cotovelo=uidropdown(zg,'Items',{'automatico','acima','abaixo'},'Value','automatico');
 lblLPulso=uilabel(zg,'Text','Comprimento do pulso l_p [m]'); LPulso=uieditfield(zg,'numeric','Value',0.08,'Limits',[0 inf]);
 lblLEfetuador=uilabel(zg,'Text','Comprimento do efetuador l_e [m]'); LEfetuador=uieditfield(zg,'numeric','Value',0.12,'Limits',[0 inf]);
 lblEixosPulso=uilabel(zg,'Text','Eixos do pulso'); EixosPulso=uidropdown(zg,'Items',{'X-Y-X (antropomorfico)'},'Value','X-Y-X (antropomorfico)');
 lblPadraoPulso=uilabel(zg,'Text','Valores do pulso'); bPadraoPulso=uibutton(zg,'Text','Restaurar padrão deste robô','ButtonPushedFcn',proteger(@restaurarPadraoPulso));
-uilabel(zg,'Text','Unidade angular'); UnidadeAngular=uidropdown(zg,'Items',{'Radianos (rad)','Graus (°)'},'Value','Radianos (rad)','ValueChangedFcn',proteger(@mudarUnidadeAngular));
+lblUnidade=uilabel(zg,'Text','Unidade dos ângulos'); UnidadeAngular=uidropdown(zg,'Items',{'Radianos (rad)','Graus (°)'},'Value','Radianos (rad)','ValueChangedFcn',proteger(@mudarUnidadeAngular));
 LPulso.Tooltip='l_p: distancia do centro do pulso ate a flange, no eixo x terminal.';
 LEfetuador.Tooltip='l_e: distancia da flange ate a extremidade/garra, no eixo x terminal.';
 EixosPulso.Tooltip='Sequencia fisica das articulacoes do pulso. Para o antropomorfico, use X-Y-X conforme a convencao do curso.';
@@ -124,35 +124,39 @@ QPmin.Tooltip='Limites inferiores das juntas do pulso, na unidade angular seleci
 QPmax.Tooltip='Limites superiores das juntas do pulso, na unidade angular selecionada.';
 bPadraoPulso.Tooltip='Restaura comprimentos, configuração inicial, limites e sequência recomendados para o manipulador selecionado.';
 UnidadeAngular.Tooltip='Converte os campos angulares exibidos entre radianos e graus. Os calculos internos continuam em radianos.';
-lblOF=uilabel(zp,'Text','Origem O_F em {0} [m]'); OF=uieditfield(zp,'text','Value','[0 0 0.30]');
-uilabel(zp,'Text','Modo de orientacao'); ModoPlano=uidropdown(zp,'Items',{'Vetores: normal + x_F (anterior)','Angulos: Euler ZYX (novo)','Tres pontos: P1, P2, P3'},'Value','Vetores: normal + x_F (anterior)','ValueChangedFcn',proteger(@mudarModoPlano));
-lblEulerPlano=uilabel(zp,'Text','Angulos Euler ZYX [rad]'); EulerPlano=uieditfield(zp,'text','Value','[0 0 0]');
-EulerPlano.Tooltip='Segue Unidade angular. 45 graus = 0.785398163397448 rad. Em Radianos, digitar 45 significa 45 rad, nao 45 graus.';
-lblNormalPlano=uilabel(zp,'Text','Normal z_F em {0}'); NF=uieditfield(zp,'text','Value','[0 1 0]');
-lblXPlano=uilabel(zp,'Text','Direcao x_F em {0}'); XF=uieditfield(zp,'text','Value','[1 0 0]');
-lblP1=uilabel(zp,'Text','P1 do plano em {0} [m]'); P1=uieditfield(zp,'text','Value','[0 0 0.30]');
-lblP2=uilabel(zp,'Text','P2 do plano em {0} [m]'); P2=uieditfield(zp,'text','Value','[1 0 0.30]');
-lblP3=uilabel(zp,'Text','P3 do plano em {0} [m]'); P3=uieditfield(zp,'text','Value','[0 0 -0.70]');
-uilabel(zp,'Text','Pi em F [m]'); Pi=uieditfield(zp,'text','Tag','InicioTrajetoriaCadeia','Value','[0.35 -0.05 0]');
-uilabel(zp,'Text','Pf em F [m]'); Pf=uieditfield(zp,'text','Tag','FimTrajetoriaCadeia','Value','[0.15 0.20 0]');
-lblOrientacaoFerramenta=uilabel(zp,'Text','Orientacao da ferramenta'); OrientacaoFerramenta=uidropdown(zp,'Tag','OrientacaoFerramenta','Items',{'Manual: Euler inicial/final','Superficie: normal + tangente'},'ItemsData',{'manual','superficie'},'Value','superficie','ValueChangedFcn',proteger(@mudarOrientacaoFerramenta));
+lblOF=uilabel(zp,'Text','POSIÇÃO/ALTURA do plano [m]'); OF=uieditfield(zp,'text','Value','[0 0 0.30]');
+lblModoPlano=uilabel(zp,'Text','INCLINAÇÃO: definir por'); ModoPlano=uidropdown(zp,'Items',{'Vetores: normal + x_F (anterior)','Angulos: Euler ZYX (novo)','Tres pontos: P1, P2, P3'},'Tag','ModoOrientacaoPlano','Value','Vetores: normal + x_F (anterior)','ValueChangedFcn',proteger(@mudarModoPlano));
+lblEulerPlano=uilabel(zp,'Text','Inclinação por ângulos [rad]'); EulerPlano=uieditfield(zp,'text','Value','[0 0 0]');
+lblNormalPlano=uilabel(zp,'Text','INCLINAÇÃO: normal'); NF=uieditfield(zp,'text','Value','[0 1 0]');
+lblXPlano=uilabel(zp,'Text','Giro do plano: eixo x_F'); XF=uieditfield(zp,'text','Value','[1 0 0]');
+lblP1=uilabel(zp,'Text','Ponto 1 do plano [m]'); P1=uieditfield(zp,'text','Value','[0 0 0.30]');
+lblP2=uilabel(zp,'Text','Ponto 2 do plano [m]'); P2=uieditfield(zp,'text','Value','[1 0 0.30]');
+lblP3=uilabel(zp,'Text','Ponto 3 do plano [m]'); P3=uieditfield(zp,'text','Value','[0 0 -0.70]');
+lblPi=uilabel(zp,'Text','INICIO do percurso Pi [m]'); Pi=uieditfield(zp,'text','Tag','InicioTrajetoriaCadeia','Value','[0.35 -0.05 0]');
+lblPf=uilabel(zp,'Text','FIM do percurso Pf [m]'); Pf=uieditfield(zp,'text','Tag','FimTrajetoriaCadeia','Value','[0.15 0.20 0]');
+lblOrientacaoFerramenta=uilabel(zp,'Text','Orientação da ferramenta'); OrientacaoFerramenta=uidropdown(zp,'Tag','OrientacaoFerramenta','Items',{'Manual: Euler inicial/final','Superficie: normal + tangente'},'ItemsData',{'manual','superficie'},'Value','superficie','ValueChangedFcn',proteger(@mudarOrientacaoFerramenta));
 OrientacaoFerramenta.Tooltip='Superficie: x_TCP aponta contra a normal e z_TCP segue a tangente. Requer orientacao alcancavel pelos eixos do robo. Euler inicial/final sao usados apenas no modo Manual.';
-lblEulerInicialPT=uilabel(zp,'Text','Euler inicial do PT [rad]'); EulerInicialPT=uieditfield(zp,'text','Value','[0 0 0]');
-lblEulerFinalPT=uilabel(zp,'Text','Euler final do PT [rad]'); EulerFinalPT=uieditfield(zp,'text','Value','[0 0 0]');
-uilabel(zp,'Text','Ponto C em F [m]'); CF=uieditfield(zp,'text','Value','[0.15 -0.05 0]');
-uilabel(zp,'Text','Percurso no plano'); Caminho=uidropdown(zp,...
+lblEulerInicialPT=uilabel(zp,'Text','Ferramenta no início [rad]'); EulerInicialPT=uieditfield(zp,'text','Value','[0 0 0]');
+lblEulerFinalPT=uilabel(zp,'Text','Ferramenta no fim [rad]'); EulerFinalPT=uieditfield(zp,'text','Value','[0 0 0]');
+lblCF=uilabel(zp,'Text','Ponto C: centro/controle [m]'); CF=uieditfield(zp,'text','Value','[0.15 -0.05 0]');
+lblCaminho=uilabel(zp,'Text','FORMA do percurso'); Caminho=uidropdown(zp,...
     'Items',catalogo.plano.rotulos,'ItemsData',catalogo.plano.valores,'Value','reta','Tag','CaminhoPlano');
-uilabel(zp,'Text','Lista de pontos em F [m]'); PontosLista=uieditfield(zp,'text','Value','[0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]');
+lblPontosLista=uilabel(zp,'Text','Lista de pontos [m]'); PontosLista=uieditfield(zp,'text','Value','[0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]');
 uilabel(zp,'Text','Importar pontos'); bImportarPontos=uibutton(zp,'Text','Importar .xlsx/.csv','ButtonPushedFcn',proteger(@importarPontos));
-uilabel(zp,'Text','Marcar pontos'); bMarcarPontos=uibutton(zp,'Text','Marcar no plano 2D','ButtonPushedFcn',proteger(@marcarPontosNoPlano));
-uilabel(zp,'Text','Perfil temporal'); Perfil=uidropdown(zp,...
+lblClicarPlano=uilabel(zp,'Text','CLICAR no plano');zcl=uigridlayout(zp,[1 2]);zcl.Padding=[0 0 0 0];zcl.ColumnSpacing=4;
+bClicarExtremos=uibutton(zcl,'Text','Início e fim','ButtonPushedFcn',proteger(@clicarExtremosNoPlano));
+bMarcarPontos=uibutton(zcl,'Text','Vários pontos','ButtonPushedFcn',proteger(@marcarPontosNoPlano));
+lblClicarPlano.Tooltip='Escolha o percurso clicando no desenho do plano, em vez de digitar coordenadas.';
+bClicarExtremos.Tooltip='Abre o plano: 1o clique = INICIO Pi, 2o clique = FIM Pf. Verde = onde o robo alcanca (mostre o espaco de trabalho antes).';
+bMarcarPontos.Tooltip='Abre o plano para clicar varios pontos em ordem (Enter conclui). Cria uma polilinha/curva por pontos.';
+lblPerfil=uilabel(zp,'Text','Perfil de velocidade'); Perfil=uidropdown(zp,...
     'Items',{'Cubico (3a ordem)','Quintico (5a ordem)','Setimo grau (7a ordem)','LSPB: parabola-reta-parabola'},...
     'ItemsData',{'cubica','quinta','setima','reta_parabola_reta'},'Value','quinta');
-uilabel(zp,'Text','Tempo [s]'); Tempo=uieditfield(zp,'numeric','Value',10,'Limits',[.01 inf]);
-uilabel(zp,'Text','Intervalos'); Intervalos=uieditfield(zp,'numeric','Value',100,'Limits',[2 3200],'RoundFractionalValues','on');
+lblTempo=uilabel(zp,'Text','Duração do movimento [s]'); Tempo=uieditfield(zp,'numeric','Value',10,'Limits',[.01 inf]);
+lblIntervalos=uilabel(zp,'Text','Número de amostras'); Intervalos=uieditfield(zp,'numeric','Value',100,'Limits',[2 3200],'RoundFractionalValues','on');
 Intervalos.Tooltip='2 a 3200 intervalos. Limite de recursos; mais amostras nao criam alcance nem eliminam singularidades.';
-uilabel(zp,'Text','Limiar singular'); Limiar=uieditfield(zp,'numeric','Value',1e-5,'Limits',[eps inf]);
-uilabel(zp,'Text','Velocidade anim.'); Vel=uidropdown(zp,'Items',{'0.25x','0.5x','1x','2x'},'Value','1x');
+lblLimiar=uilabel(zp,'Text','Limite p/ singularidade'); Limiar=uieditfield(zp,'numeric','Value',1e-5,'Limits',[eps inf]);
+lblVel=uilabel(zp,'Text','Velocidade da animação'); Vel=uidropdown(zp,'Items',{'0.25x','0.5x','1x','2x'},'Value','1x');
 
 % Atalhos reunidos em uma aba propria para nao esconder os campos tecnicos.
 zaAt=uigridlayout(pgAtalhos,[14 1]);zaAt.RowHeight={32,18,26,26,26,26,26,26,18,26,26,32,32,32};zaAt.Padding=[8 8 8 8];zaAt.RowSpacing=3;
@@ -169,10 +173,58 @@ uibutton(zaAt,'Text','Aplicar plano inclinado de demonstracao','ButtonPushedFcn'
 uibutton(zaAt,'Text','Restaurar plano vertical padrao','ButtonPushedFcn',proteger(@restaurarPlanoVertical));
 uibutton(zaAt,'Text','Exemplo de caminho afastado da base','ButtonPushedFcn',proteger(@aplicarCaminhoAfastado));
 uibutton(zaAt,'Text','RRR compacto: escala UR3e + exemplo','ButtonPushedFcn',proteger(@aplicarRRRCompacto));
-uilabel(zw,'Text','Origem {0} em W [m]'); OW0=uieditfield(zw,'text','Value','[0 0 0]');
-lblEW0=uilabel(zw,'Text','Euler {0} em W ZYX [rad]'); EW0=uieditfield(zw,'text','Value','[0 0 0]');
-uilabel(zw,'Text','Celula min em W [m]'); Wmin=uieditfield(zw,'text','Value','[-1 -1 -0.60]');
-uilabel(zw,'Text','Celula max em W [m]'); Wmax=uieditfield(zw,'text','Value','[1 1 1.40]');
+lblOW0=uilabel(zw,'Text','Posição da base na sala [m]'); OW0=uieditfield(zw,'text','Value','[0 0 0]');
+lblEW0=uilabel(zw,'Text','Giro da base na sala [rad]'); EW0=uieditfield(zw,'text','Value','[0 0 0]');
+lblWmin=uilabel(zw,'Text','Sala: canto mínimo [m]'); Wmin=uieditfield(zw,'text','Value','[-1 -1 -0.60]');
+lblWmax=uilabel(zw,'Text','Sala: canto máximo [m]'); Wmax=uieditfield(zw,'text','Value','[1 1 1.40]');
+
+% Nomes um pouco menores para caber a descricao completa de cada campo.
+set(findobj([zg zp zw],'Type','uilabel'),'FontSize',11);
+% Ajuda de cada campo: aparece ao parar o mouse sobre o nome ou o campo.
+% So muda textos de ajuda; nenhum valor ou calculo e alterado.
+ajudaCampo('Escolha o robo: cartesiano, cilindrico, esferico, SCARA ou antropomorfico.',lblTipoRobo,TipoRobo);
+ajudaCampo('Sem pulso: o robo controla so a posicao da ponta. Com pulso: juntas extras tambem giram a ferramenta.',lblModoGL,ModoGL);
+ajudaCampo('Medidas dos elos do braco, em metros. Mudam o tamanho do robo e o alcance.',lblComprimentos,L);
+ajudaCampo('Massa de cada elo. Usada so nos graficos de centro de massa; nao altera a cinematica.',lblMassas,Massas);
+ajudaCampo('Deslocamento extra [x y z] no fim do elo, nos eixos locais do elo. [0 0 0] = elo reto, sem desvio.',lblE1,E1,lblE2,E2,lblE3,E3);
+ajudaCampo('Deslocamento extra [x y z] da ponta (TCP) em relacao ao fim do braco. [0 0 0] = sem desvio.',lblET,ET);
+ajudaCampo('Valores das juntas na pose de partida. Servem de chute inicial para a cinematica inversa.',lblQ0,Q0);
+ajudaCampo('Menor valor que cada junta pode assumir. Se a trajetoria pedir menos, ela e reprovada.',lblQmin,Qmin);
+ajudaCampo('Maior valor que cada junta pode assumir. Se a trajetoria pedir mais, ela e reprovada.',lblQmax,Qmax);
+ajudaCampo('Escolhe qual das solucoes da inversa usar (so no antropomorfico). Automatico pega a mais proxima da amostra anterior.',lblOmbro,lblCotovelo);
+ajudaCampo('Radianos ou graus para TODOS os campos de angulo. Os calculos internos continuam em radianos.',lblUnidade);
+ajudaCampo(['ALTURA E POSICAO DO PLANO. Formato [x y z], medido a partir da base do robo. ' ...
+    'O ultimo numero (z) e a ALTURA: [0 0 0.30] = plano a 30 cm. x e y deslocam o plano para frente/tras e para os lados.'],lblOF,OF);
+ajudaCampo(['Como definir a INCLINACAO do plano. Vetores: pela normal (mais facil). ' ...
+    'Angulos: por tres rotacoes. Tres pontos: por tres pontos do plano. Mostra so os campos do modo escolhido.'],lblModoPlano,ModoPlano);
+ajudaCampo(['INCLINACAO DO PLANO (modo Vetores). Direcao perpendicular ao plano. ' ...
+    '[0 1 0] = plano VERTICAL (em pe, de frente para o robo). [0 0 1] = plano HORIZONTAL (deitado, como uma mesa). ' ...
+    '[1 0 0] = vertical, de lado. Misturar valores inclina o plano, ex.: [0 1 1] = 45 graus.'],lblNormalPlano,NF);
+ajudaCampo(['GIRO DO PLANO em torno da normal (modo Vetores). Diz para onde aponta o eixo x do plano, ' ...
+    'que e usado para medir Pi, Pf e C. Normalmente [1 0 0].'],lblXPlano,XF);
+ajudaCampo(['INCLINACAO DO PLANO (modo Angulos), na unidade escolhida. [rotX rotY rotZ] aplicados ao plano vertical. ' ...
+    '[0 0 0] = vertical. Primeiro valor = 90 graus (1.5708 rad) deixa o plano HORIZONTAL. ' ...
+    'Em Radianos, digitar 45 significa 45 rad, nao 45 graus.'],lblEulerPlano,EulerPlano);
+ajudaCampo('Modo Tres pontos: tres pontos [x y z] nao alinhados, medidos na base. O Ponto 1 vira a origem do plano (posicao/altura) e Ponto 1->Ponto 2 vira o eixo x do plano.',...
+    lblP1,P1,lblP2,P2,lblP3,P3);
+ajudaCampo(['ONDE O PERCURSO COMECA, medido DENTRO do plano a partir da origem do plano: [x y 0]. ' ...
+    'O terceiro valor fica 0 para o ponto estar sobre o plano.'],lblPi,Pi);
+ajudaCampo('ONDE O PERCURSO TERMINA, medido DENTRO do plano a partir da origem do plano: [x y 0].',lblPf,Pf);
+ajudaCampo(['Ponto auxiliar dentro do plano [x y 0]. Parabola: ponto de controle da curva. ' ...
+    'Arco, circulo, elipse e poligonos: centro. Nao e usado na reta.'],lblCF,CF);
+ajudaCampo('FORMATO do caminho no plano: reta, parabola, varias retas, arco, circulo, elipse, poligonos...',lblCaminho,Caminho);
+ajudaCampo('Pontos [x y 0] dentro do plano, separados por ponto e virgula. Usados nas opcoes de varias retas, curva variavel e polilinha com paradas.',lblPontosLista,PontosLista);
+ajudaCampo('Como a ferramenta e orientada ao longo do caminho. Superficie: acompanha a normal e a tangente. Manual: usa os angulos de inicio e fim abaixo.',lblOrientacaoFerramenta);
+ajudaCampo('So no modo Manual: angulos [rotX rotY rotZ] da ferramenta no INICIO do percurso.',lblEulerInicialPT,EulerInicialPT);
+ajudaCampo('So no modo Manual: angulos [rotX rotY rotZ] da ferramenta no FIM do percurso.',lblEulerFinalPT,EulerFinalPT);
+ajudaCampo('Como a velocidade varia no tempo. Quintico: comeca e termina parado e suave (recomendado). LSPB: acelera, velocidade constante e freia.',lblPerfil,Perfil);
+ajudaCampo('Quanto tempo o robo leva para ir do inicio ao fim do percurso.',lblTempo,Tempo);
+ajudaCampo('Em quantos pedacos o caminho e dividido para calcular a inversa. Mais amostras = curva mais fina, mas mais lento.',lblIntervalos,Intervalos);
+ajudaCampo('Valor abaixo do qual o Jacobiano e considerado singular (robo perde um movimento). Normalmente nao precisa mudar.',lblLimiar,Limiar);
+ajudaCampo('So muda a velocidade do desenho na tela. Nao altera o tempo nem os calculos.',lblVel,Vel);
+ajudaCampo('Onde a base do robo fica dentro da sala, [x y z] em metros.',lblOW0,OW0);
+ajudaCampo('Giro da base do robo na sala, [rotX rotY rotZ]. [0 0 0] = base reta, sem giro.',lblEW0);
+ajudaCampo('Limites da sala (caixa cinza): canto mais baixo [x y z] e canto mais alto [x y z]. O robo e o percurso devem ficar dentro.',lblWmin,Wmin,lblWmax,Wmax);
 
 % Acoes fixas no rodape lateral: Simular/Parar/Enquadrar ficam a um clique
 % de distancia em qualquer aba de entrada.
@@ -337,29 +389,31 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Base [l0 l1 l2] m (SCARA): l0 e altura fixa; l1 e l2 sao os dois elos no plano XY. q3 translada em z.',...
     'Comprimentos [l1 l2 l3] m (RRR): l1 e o deslocamento vertical da base; l2 e l3 sao os elos do braco.',...
     'Massas dos elos [kg]: [m1 m2 m3]. Elas ponderam o CM total; o modelo considera cada elo uniforme, com CM geometrico no seu meio.',...
-    'e1, e2, e3 local [m]: deslocamentos locais apos os tres elos do RRR. So ficam ativos no RRR.',...
+    'Desvio no fim do elo 1/2/3 (e1, e2, e3) [m]: deslocamentos locais apos os tres elos do RRR. So ficam ativos no RRR.',...
     'Excentricidades sao translacoes locais, nao angulos de desalinhamento dos eixos. Um eixo montado inclinado exige outro modelo de transformacao; nao e representado por alterar somente e1/e2/e3.',...
     'Com pulso: l_p e a distancia do centro do pulso ate a flange; l_e vai da flange ate a extremidade. Os comprimentos iniciais sao PPP=0.05/0.10 m, SCARA=0.02/0.02 m, Cilindrico=0.04/0.06 m, Esferico=0.04/0.06 m e RRR=0.06/0.08 m; eles sao referencias didaticas e podem ser alterados.',...
     'Valores do pulso: o botao Restaurar padrao deste robo repoe comprimentos, angulos iniciais, limites e sequencia do pulso sem modificar as medidas do braco, o plano ou a trajetoria.',...
     'Deslocamento do ponto terminal e [m]: excentricidade adicional local [x y z] apos l_p e l_e. Com e=[0 0 0], a ponta ainda considera l_p+l_e. A sigla tecnica TCP e mantida apenas entre parenteses.',...
-    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. O contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
+    'Cartesiano e SCARA 4 GL: o pulso so gira em Z. SCARA (livro, Fig. 1.5 e Ex. 2.31): garra sempre vertical, para baixo; trabalha em plano horizontal. Cartesiano: o contato usa montagem constante em X da ferramenta, de 45 graus no plano e na helice ou 90 graus nos quatro arcos. Na aba Juntas, a helice mostra os quatro eixos em movimento.',...
     'q inicial: configuracao usada como semente e pose inicial visual. As unidades exibidas no rotulo mudam conforme as juntas do modelo.',...
-    'q minimo e q maximo: limites fisicos de cada junta. Se a tarefa os ultrapassar, a trajetoria e marcada como reprovada e Comparacao mostra a diferenca.',...
+    'Limite mínimo/máximo das juntas (q minimo e q maximo): limites fisicos de cada junta. Se a tarefa os ultrapassar, a trajetoria e marcada como reprovada e Comparacao mostra a diferenca.',...
     'Ombro e Cotovelo: disponiveis no RRR de 3 e 6 GL. Automatico prioriza continuidade; direito/esquerdo e acima/abaixo impoem o ramo. Se o ramo nao atende alcance, pulso ou limites, a amostra e reprovada. Com offsets, os nomes seguem a classificacao nominal.',...
     '',...
     'PLANO E TRAJETORIA',...
-    'Origem O_F em {0} [m]: ponto [x y z] da origem do referencial do plano, medido na base do robo {0}.',...
+    'POSIÇÃO/ALTURA do plano (origem O_F) [m]: ponto [x y z] da origem do plano, medido na base do robo {0}. O ultimo valor (z) e a ALTURA do plano.',...
     'Modo de orientacao: escolha UMA forma. Vetores usa normal z_F e direcao x_F; Angulos usa somente Euler ZYX; Tres pontos usa P1, P2 e P3 em {0}. Neste ultimo modo, O_F=P1, x_F aponta de P1 para P2 e a normal e (P2-P1)x(P3-P1).',...
     'Angulos Euler ZYX: [roll pitch yaw]=[phi theta psi], na unidade angular selecionada; o app calcula R=Rz(yaw)*Ry(pitch)*Rx(roll). [0 0 0] cria o plano XZ vertical padrao.',...
-    'Normal z_F em {0}: vetor nao nulo perpendicular ao plano. Pode ter qualquer tamanho, pois o app o normaliza.',...
-    'Direcao x_F em {0}: vetor nao nulo dentro do plano. Nao pode ser paralelo a normal; o app o projeta e normaliza.',...
+    'INCLINAÇÃO: normal (z_F) — [0 1 0] plano vertical, [0 0 1] plano horizontal: vetor nao nulo perpendicular ao plano. Pode ter qualquer tamanho, pois o app o normaliza.',...
+    'Giro do plano: eixo x_F: vetor nao nulo dentro do plano. Nao pode ser paralelo a normal; o app o projeta e normaliza.',...
     'P1, P2 e P3 do plano: tres pontos em {0} distintos e nao colineares. Eles definem o mesmo plano e orientacao que origem+normal+x_F, mas por uma forma alternativa de entrada.',...
     '## CAMINHOS E PONTOS',...
-    'Pi em F e Pf em F [m]: inicio e fim do caminho no proprio plano. Devem ter terceiro valor igual a zero (z_F=0). Na circunferencia, Pi define o ponto inicial e o caminho fecha nele.',...
+    'INICIO e FIM do percurso (Pi e Pf) [m]: inicio e fim do caminho no proprio plano. Devem ter terceiro valor igual a zero (z_F=0). Na circunferencia, Pi define o ponto inicial e o caminho fecha nele.',...
     'Ponto C em F [m]: arco usa Pi, C e Pf para definir o circulo; circunferencia usa C como centro e Pi como ponto inicial. A reta nao usa C.',...
     'Lista de pontos em F [m]: escreva uma linha por ponto, separando linhas por ponto e virgula. Exemplo: [0.35 -0.05 0; 0.30 0.05 0; 0.15 0.20 0]. O primeiro e o ultimo substituem Pi e Pf. Polilinha segue retas; curva interpolada usa spline cubica C2 por distancia acumulada, sem parada obrigatoria nos pontos. Pode ultrapassar os segmentos; todas as amostras sao verificadas. Nao garante jerk continuo nem velocidade constante ao longo do arco.',...
     'Importar pontos: escolha um arquivo .xlsx, .xls, .csv ou .txt com tres colunas numericas x_F, y_F e z_F. Linhas de cabecalho nao numericas sao ignoradas.',...
-    'Marcar no plano 2D: abre uma janela local de {F}; clique os pontos na ordem desejada e pressione Enter. Os cliques fornecem pontos com z_F=0; selecione polilinha ou curva interpolada.',...
+    'CLICAR no plano > Inicio e fim: abre o plano em {F}; o 1o clique vira Pi e o 2o vira Pf (z_F=0). Pontos verdes mostram onde o robo alcanca, se o espaco de trabalho ja foi exibido.',...
+    'CLICAR no plano > Varios pontos: clique os pontos na ordem desejada e pressione Enter; cria polilinha ou curva interpolada.',...
+    'Superficies > Clicar INICIO e FIM na superficie: abre a superficie em 3D; os dois cliques preenchem UV inicial e UV final. Setas do teclado giram a vista.',...
     'Caminho geometrico: reta, polilinha, curva interpolada C2, polilinha com paradas, arco, circunferencia, elipse e poligonos regulares. Sao as geometrias explicitamente anotadas para o plano; todas sao construidas em {F}, com z_F=0, e depois transformadas para {0} e {W}.',...
     'Elipse: C e o centro; Pi-C e Pf-C sao os dois semieixos perpendiculares (Pf nao e o destino). Exemplo C=[0.25 0.05 0], Pi=[0.35 0.05 0], Pf=[0.25 0.10 0]. Fecha em Pi. O fechamento e de posicao; com pulso, orientacoes inicial e final diferentes nao fecham a pose completa.',...
     'Triangulo, quadrado e hexagono: C e o centro, Pi e o primeiro vertice; Pf e ignorado. Percurso anti-horario em F, fechado, com parada em cada vertice.',...
@@ -369,16 +423,16 @@ tAjuda=uitab(subInfo,'Title','Ajuda');txtAjuda=PaineisRobotica.painel_documentac
     'Orientacao com pulso: no modo Superficie, x_TCP=-normal e z_TCP=tangente. No modo Manual, Euler inicial/final definem as poses; a interpolacao usa a menor rotacao no espaco SO(3), sem voltas artificiais por +/-pi. Singularidades fisicas continuam sinalizadas.',...
     'Polilinha com paradas: usa a lista sem alterar os segmentos; velocidade e aceleracao cartesianas desejadas zeram em cada vertice por interpolacao quintica local. Nao garante jerk continuo. A discretizacao pode nao coincidir com todos os instantes de parada.',...
     '## TEMPO E QUALIDADE DO MOVIMENTO',...
-    'Perfil temporal: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO, com velocidade constante no trecho central e mudancas abruptas de aceleracao.',...
-    'Tempo [s]: duracao total; padrao de 10 s. Duplicar o tempo do mesmo percurso articular reduz velocidades pela metade e aceleracoes a um quarto. Isso nao afasta singularidades nem certifica limites fisicos de atuadores.',...
-    'Intervalos: divisao do tempo. N intervalos geram N+1 amostras. Com pulso, excentricidades e regioes sensiveis podem exigir mais intervalos para respeitar o passo angular de diagnostico. Aumentar duracao sem refinar as amostras nao reduz o passo de q entre elas.',...
+    'Perfil de velocidade: cubico zera velocidade nas pontas; quintico tambem zera aceleracao; setimo tambem zera jerk; LSPB significa parabola-reta-parabola no TEMPO, com velocidade constante no trecho central e mudancas abruptas de aceleracao.',...
+    'Duração do movimento [s]: duracao total; padrao de 10 s. Duplicar o tempo do mesmo percurso articular reduz velocidades pela metade e aceleracoes a um quarto. Isso nao afasta singularidades nem certifica limites fisicos de atuadores.',...
+    'Número de amostras (intervalos): divisao do tempo. N intervalos geram N+1 amostras. Com pulso, excentricidades e regioes sensiveis podem exigir mais intervalos para respeitar o passo angular de diagnostico. Aumentar duracao sem refinar as amostras nao reduz o passo de q entre elas.',...
     'Limiar singular: alerta quando sigma_min fica abaixo do valor escolhido. Com pulso usa o Jacobiano completo; em 3 GL usa JL. Um alerta nao comprova que DLS foi aplicado. O condicionamento tambem pode piorar acima do limiar.',...
     'Velocidade anim.: 0.25x a 2x muda somente a rapidez de reproducao, nunca os resultados calculados.',...
     '',...
     'CELULA DE PRODUCAO {W}',...
-    'Origem {0} em W [m]: posicao [x y z] da base do robo dentro da celula.',...
+    'Posição da base na sala (origem {0} em W) [m]: posicao [x y z] da base do robo dentro da celula.',...
     'Euler {0} em W ZYX: orientacao da base na celula, na unidade angular selecionada, usando [roll pitch yaw]=[phi theta psi] e Rz(yaw)*Ry(pitch)*Rx(roll).',...
-    'Celula min em W e Celula max em W [m]: cantos inferior e superior [x y z] da caixa permitida. Cada componente de min deve ser menor que a de max.',...
+    'Sala: canto mínimo e máximo (Celula min/max em W) [m]: cantos inferior e superior [x y z] da caixa permitida. Cada componente de min deve ser menor que a de max.',...
     '',...
     'ACOES, ATALHOS E LEITURA DOS RESULTADOS',...
     'Foco nos graficos: recolhe as entradas sem apagar configuracoes; SIMULAR e Pausar/continuar ficam no topo. Escolha Configuracao e graficos para restaurar a lateral.',...
@@ -506,7 +560,13 @@ function simular(~,~)
                 % Compara o eixo azul pedido com +Z da base na primeira falha.
                 zPedido=out.R_desejada(:,3,falhas(1));
                 angulo=atan2d(hypot(zPedido(1),zPedido(2)),zPedido(3));
-                if deg2rad(angulo)>1e-5
+                if strcmp(cfg.tipo,'SCARA RRP')
+                    % Garra vertical: o eixo x (vermelho) fica sempre em -Z.
+                    xPedido=out.R_desejada(:,1,falhas(1));
+                    inclinacao=acosd(max(-1,min(1,-xPedido(3))));
+                    detalhe=sprintf(['No SCARA (livro, Fig. 1.5 e Ex. 2.31) a garra e sempre vertical, para baixo, e so gira em torno de z. ' ...
+                        'A superficie pede a garra inclinada %.2f graus da vertical. Use um plano horizontal: normal [0 0 1].'],inclinacao);
+                elseif deg2rad(angulo)>1e-5
                     detalhe=sprintf('A tangente pede %.2f graus em relacao a +Z da base. O pulso Z so gira em torno desse eixo e mantem o eixo azul do TCP apontado para +Z.',angulo);
                 else
                     detalhe='O eixo azul esta alinhado com +Z. Confira os limites de giro do pulso para alinhar o eixo vermelho contra a normal.';
@@ -635,6 +695,17 @@ function aplicarPlanoInclinado(~,~)
 end
 function aplicarCaminhoAfastado(~,~)
     if strcmp(TipoRobo.Value,'Antropomorfico RRR'),aplicarExemploRRR(false);return,end
+    if strcmp(TipoRobo.Value,'SCARA RRP') && strcmp(ModoGL.Value,'Com pulso (4/6 GL)')
+        % SCARA do livro: trabalha em plano horizontal com a garra vertical.
+        DominioTarefa.Value='plano';Caminho.Value='reta';
+        OF.Value='[0 0 0.10]';NF.Value='[0 0 1]';XF.Value='[1 0 0]';
+        ModoPlano.Value='Vetores: normal + x_F (anterior)';
+        Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
+        OrientacaoFerramenta.Value='superficie';verPlano.Value=true;
+        mudarModoPlano([],[]);mudarDominioTarefa(DominioTarefa,[]);mudarOrientacaoFerramenta([],[]);
+        status.Value='SCARA: plano horizontal a 10 cm, garra vertical para baixo e q4 seguindo a tangente. Clique em SIMULAR.';
+        return
+    end
     % No plano vertical y_F aponta para -Z. Diminuir y_F faz z_TCP seguir
     % a reta em +Z, realizavel inclusive com apenas um giro de pulso.
     DominioTarefa.Value='plano';Caminho.Value='reta';
@@ -777,6 +848,31 @@ function marcarPontosNoPlano(~,~)
     end
     aplicarPontosDaPolilinha([x(:) y(:) zeros(numel(x),1)],'Pontos marcados no plano 2D.');
 end
+function [TWF,nuvemW]=referencialTarefaENuvem()
+    % {F} do plano/superficie escrito em {W} (mesma conta da etapa 2) e
+    % pontos do workspace ja exibido, para colorir a regiao alcancavel.
+    c=lerCfg();n0=c.plano.normal(:);
+    if norm(n0)<1e-12,error('A normal do plano nao pode ser nula.');end
+    n0=n0/norm(n0);xF=c.plano.x(:)-n0*(n0.'*c.plano.x(:));
+    if norm(xF)<1e-12,error('O eixo x_F nao pode ser paralelo a normal do plano.');end
+    xF=xF/norm(xF);yF=cross(n0,xF);RW0=rotW(c.mundo.eulerBaseZYX);
+    TWF=[RW0*[xF yF n0],c.mundo.origemBase(:)+RW0*c.plano.origem(:);0 0 0 1];
+    nuvemW=[];
+    if ~isempty(workspaceFig) && isgraphics(workspaceFig),nuvemW=getappdata(workspaceFig,'PontosAlcancaveisW');end
+end
+function clicarExtremosNoPlano(~,~)
+    [TWF,nuvemW]=referencialTarefaENuvem();
+    try,piAtual=v(Pi.Value);pfAtual=v(Pf.Value);catch,piAtual=zeros(3,1);pfAtual=zeros(3,1);end
+    if numel(piAtual)~=3,piAtual=zeros(3,1);end
+    if numel(pfAtual)~=3,pfAtual=zeros(3,1);end
+    [pI,pF]=PaineisRobotica.escolher_extremos_plano(TWF,nuvemW,piAtual(:),pfAtual(:),'Clique o INICIO e o FIM do percurso no plano');
+    if isempty(pI) || ~janelaDisponivel(),return,end
+    DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
+    Pi.Value=mat2str(pI.',4);Pf.Value=mat2str(pF.',4);
+    if ismember(Caminho.Value,{'polilinha','curva_interpolada','polilinha_com_paradas'}),Caminho.Value='reta';end
+    atualizarEquacoes(lerCfg());atualizarResumo(lerCfg(),false);
+    status.Value='Pi e Pf escolhidos com o mouse. Clique em SIMULAR.';
+end
 function aplicarPontosDaPolilinha(M,mensagem)
     DominioTarefa.Value='plano';mudarDominioTarefa([],[]);
     if size(M,2)~=3 || size(M,1)<2 || any(~isfinite(M(:))) || any(abs(M(:,3))>1e-10)
@@ -795,7 +891,7 @@ function ativarTarefaSuperficie()
 end
 function mudarDominioTarefa(src,~)
     ativo=strcmp(DominioTarefa.Value,'plano');habilitar='off';if ativo,habilitar='on';end
-    camposPlano={Pi,Pf,CF,Caminho,PontosLista,bImportarPontos,bMarcarPontos};
+    camposPlano={Pi,Pf,CF,Caminho,PontosLista,bImportarPontos,bMarcarPontos,bClicarExtremos};
     for iCampoPlano=1:numel(camposPlano)
         camposPlano{iCampoPlano}.Enable=habilitar;
     end
@@ -876,7 +972,7 @@ function mudarRobo(src,~)
         case 'Cilindrico RPP',lblComprimentos.Text='Base [l1 0 0] m';
         case 'Esferico RRP',lblComprimentos.Text='Base [l1 l2 0] m';
         case 'SCARA RRP',lblComprimentos.Text='Base [l0 l1 l2] m';
-        otherwise,lblComprimentos.Text='Comprimentos [m]';
+        otherwise,lblComprimentos.Text='Tamanho dos elos [m]';
     end
     aplicarPadraoPulso(tipo);
     mudarModoGL([],[]);
@@ -963,25 +1059,25 @@ function nome=nomeUnidadeAngular()
 end
 function atualizarRotulosAngulares()
     if strcmp(unidadeAngular,'graus'),u='graus (°)';else,u='rad';end
-    lblQP0.Text=['q_p padrão / inicial [' u ']'];lblQPmin.Text=['q_p mínimo [' u ']'];lblQPmax.Text=['q_p máximo [' u ']'];
-    lblEulerPlano.Text=['Angulos Euler ZYX [' u ']'];
-    lblEulerInicialPT.Text=['Euler inicial do PT [' u ']'];
-    lblEulerFinalPT.Text=['Euler final do PT [' u ']'];
+    lblQP0.Text=['Pulso: juntas iniciais [' u ']'];lblQPmin.Text=['Pulso: limite mínimo [' u ']'];lblQPmax.Text=['Pulso: limite máximo [' u ']'];
+    lblEulerPlano.Text=['Inclinação por ângulos [' u ']'];
+    lblEulerInicialPT.Text=['Ferramenta no início [' u ']'];
+    lblEulerFinalPT.Text=['Ferramenta no fim [' u ']'];
     % Euler da base está na aba da célula e usa sempre três rotações.
-    lblEW0.Text=['Euler {0} em W ZYX [' u ']'];
+    lblEW0.Text=['Giro da base na sala [' u ']'];
     try
-        EW0.Tooltip=['Euler ZYX da base em ' u '.'];
+        EW0.Tooltip=['Giro da base do robo na sala, [rotX rotY rotZ] em ' u '. [0 0 0] = base reta.'];
     catch
     end
     switch char(TipoRobo.Value)
         case 'Cartesiano PPP'
-            lblQ0.Text='q inicial [m]';lblQmin.Text='q minimo [m]';lblQmax.Text='q maximo [m]';
+            lblQ0.Text='Juntas iniciais [m]';lblQmin.Text='Limite mínimo juntas [m]';lblQmax.Text='Limite máximo juntas [m]';
         case 'Cilindrico RPP'
-            lblQ0.Text=['q inicial [' u ' m m]'];lblQmin.Text=['q minimo [' u ' m m]'];lblQmax.Text=['q maximo [' u ' m m]'];
+            lblQ0.Text=['Juntas iniciais [' u ' m m]'];lblQmin.Text=['Limite mínimo [' u ' m m]'];lblQmax.Text=['Limite máximo [' u ' m m]'];
         case {'Esferico RRP','SCARA RRP'}
-            lblQ0.Text=['q inicial [' u ' ' u ' m]'];lblQmin.Text=['q minimo [' u ' ' u ' m]'];lblQmax.Text=['q maximo [' u ' ' u ' m]'];
+            lblQ0.Text=['Juntas iniciais [' u ' ' u ' m]'];lblQmin.Text=['Limite mínimo [' u ' ' u ' m]'];lblQmax.Text=['Limite máximo [' u ' ' u ' m]'];
         otherwise
-            lblQ0.Text=['q inicial [' u ']'];lblQmin.Text=['q minimo [' u ']'];lblQmax.Text=['q maximo [' u ']'];
+            lblQ0.Text=['Juntas iniciais [' u ']'];lblQmin.Text=['Limite mínimo juntas [' u ']'];lblQmax.Text=['Limite máximo juntas [' u ']'];
     end
 end
 function aplicarPadraoPulso(tipo)
@@ -1030,15 +1126,17 @@ function mudarOrientacaoFerramenta(src,~)
 end
 function mudarModoGL(src,~)
     comPulso=strcmp(ModoGL.Value,'Com pulso (4/6 GL)');
-    % PPP e SCARA com pulso so giram a ferramenta em Z: R_TCP=Rz(.)*Rx(beta).
-    % Os dois recebem a mesma montagem fixa e os mesmos exemplos de contato.
+    % PPP e SCARA com pulso so giram a ferramenta em Z. So o PPP recebe a
+    % montagem fixa inclinada Rx(beta); no SCARA, como no livro (Fig. 1.5 e
+    % Ex. 2.31), a garra fica sempre vertical e so gira em torno de z.
     axialZ=comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'});
+    indexavel=comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP');
     rotuloContato=sprintf('Contato %s: montagem fixa do exemplo',siglaPulsoZ(TipoRobo.Value));
     tinhaMontagem=ismember('contato_indexado',OrientacaoFerramenta.ItemsData);
-    if axialZ~=tinhaMontagem || (axialZ && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
+    if indexavel~=tinhaMontagem || (indexavel && ~strcmp(OrientacaoFerramenta.Items{end},rotuloContato))
         rotulos={'Manual: Euler inicial/final','Superficie: normal + tangente'};
         ids={'manual','superficie'};valor=OrientacaoFerramenta.Value;
-        if axialZ
+        if indexavel
             rotulos{end+1}=rotuloContato;ids{end+1}='contato_indexado';
             if ~tinhaMontagem,valor='contato_indexado';end
         elseif strcmp(valor,'contato_indexado')
@@ -1049,8 +1147,8 @@ function mudarModoGL(src,~)
         mudarOrientacaoFerramenta([],[]);
     end
     if axialZ && strcmp(TipoRobo.Value,'SCARA RRP')
-        bCaminhoAfastado.Text='Exemplo SCARA no plano';
-        bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
+        bCaminhoAfastado.Text='Exemplo SCARA no plano horizontal';
+        bCaminhoAfastado.Tooltip='Plano horizontal a 10 cm, garra vertical para baixo; q4 gira a garra em torno de z para seguir a tangente.';
     elseif axialZ
         bCaminhoAfastado.Text='Exemplo cartesiano no plano';
         bCaminhoAfastado.Tooltip='Carrega a diagonal no plano vertical com a ferramenta indexada a 45 graus.';
@@ -1113,9 +1211,9 @@ function ajustarRetaPadrao()
     if strcmp(OrientacaoFerramenta.Value,'contato_indexado') && (geral || axial)
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.13 0.02 0]';
     elseif comPulso && strcmp(OrientacaoFerramenta.Value,'superficie') && (geral || indexada) && ...
-            ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP','Esferico RRP'})
+            ismember(TipoRobo.Value,{'Cartesiano PPP','Esferico RRP'})
         Pi.Value='[0.23 0.12 0]';Pf.Value='[0.23 0.02 0]';
-    elseif indexada && ~(comPulso && ismember(TipoRobo.Value,{'Cartesiano PPP','SCARA RRP'}))
+    elseif indexada && ~(comPulso && strcmp(TipoRobo.Value,'Cartesiano PPP'))
         Pi.Value='[0.35 -0.05 0]';Pf.Value='[0.15 0.20 0]';
     end
 end
@@ -2839,6 +2937,7 @@ if comPulso
         error('Confira a postura fixa e os limites do pulso.');
     end
     Rpulso=rotacaoPulsoEspaco(qp,cfg.sequenciaPulso);
+    if strcmp(cfg.tipo,'SCARA RRP'),Rpulso=Rpulso*Trajetorias.garraSCARA();end
 else
     qp=[];Rpulso=eye(3);
 end
@@ -2884,13 +2983,17 @@ d.linhas=struct('P',{c.suporte,c.guias,c.braco,c.distal,R(:,4:end)},...
     'cor',{[.42 .49 .60],[.58 .64 .72],[.08 .42 .92],[.16 .70 .82],[.98 .55 .08]});
 if ~d.malha.valida,d.malha.centro=(min(d.P,[],2)+max(d.P,[],2))/2;end
 janela=visualizar_workspace(d);
+% Guardado para colorir a regiao alcancavel ao clicar Pi/Pf no plano ou na superficie.
+setappdata(janela,'PontosAlcancaveisW',d.P(:,d.classes<3));
 end
 
 function P=pontosComPulso0(cfg,q)
 % Pontos do braco, centro do pulso, flange e extremidade em {0}.
 q=q(:);nP=numel(cfg.qPulso0);qBase=q(1:3);qPulso=q(4:3+nP);
 [T01,T12,T23]=transformacoesBaseComPulso(cfg.tipo,qBase,cfg.l,cfg);T02=T01*T12;T03=T02*T23;
-Rw=rotacaoPulsoEspaco(qPulso,cfg.sequenciaPulso);Tw=[Rw zeros(3,1);0 0 0 1];
+Rw=rotacaoPulsoEspaco(qPulso,cfg.sequenciaPulso);
+if strcmp(cfg.tipo,'SCARA RRP'),Rw=Rw*Trajetorias.garraSCARA();end
+Tw=[Rw zeros(3,1);0 0 0 1];
 Tflange=T03*Tw*tr6([cfg.lPulso;0;0]);
 Tterminal=T03*Tw*tr6([cfg.lPulso+cfg.lEfetuador;0;0]+cfg.eTCP(:));
 P=[[0;0;0],T01(1:3,4),T02(1:3,4),T03(1:3,4),Tflange(1:3,4),Tterminal(1:3,4)];
@@ -3096,5 +3199,12 @@ for k=1:numel(nomes)
         v=S.(nomes{k});
         return
     end
+end
+end
+
+function ajudaCampo(texto,varargin)
+% Mesmo texto de ajuda para o nome do campo e para o proprio campo.
+for i=1:numel(varargin)
+    if isgraphics(varargin{i}),varargin{i}.Tooltip=texto;end
 end
 end

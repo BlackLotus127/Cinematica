@@ -108,7 +108,7 @@ Para obter a inversa, calcula-se $x^2+y^2=a^2+b^2+2ab\cos q_2$. Definindo $D=(x^
  q_2&=\atdois(\pm\sqrt{1-D^2},D),\\
  q_1&=\atdois(y,x)-\atdois(b\sin q_2,a+b\cos q_2),\qquad q_3=z-h.
 \end{align*}
-Os sinais representam dois ramos do cotovelo. Se $|D|>1$ além da tolerância numérica, a posição está fora do alcance nominal. Com $\sin q_2=0$, os elos se alinham e $\det J_p=ab\sin q_2$ se anula. Com o pulso ativo, a rotação da ferramenta em torno da vertical inclui também as rotações dos dois elos. Essa soma é importante para calcular a quarta junta.
+Os sinais representam dois ramos do cotovelo. Se $|D|>1$ além da tolerância numérica, a posição está fora do alcance nominal. Com $\sin q_2=0$, os elos se alinham e $\det J_p=ab\sin q_2$ se anula. Com o pulso ativo, a garra segue o livro (Fig.~1.5 e Exemplo~2.31): fica sempre vertical, apontando para baixo, e só gira em torno de $z$. A orientação atingível é $R_z(q_1+q_2+q_4)\,G$, em que $G$ é a rotação fixa que leva o eixo $x$ da ferramenta para $-z$. Logo $q_4=\psi-q_1-q_2$, sendo $\psi$ o giro pedido em torno da vertical. Como a garra não inclina, o contato só é possível em planos horizontais.
 
 \subsection{Robô antropomórfico RRR}
 \label{sec:rrr}
@@ -156,13 +156,13 @@ O TCP pode estar afastado do ponto de encontro dos eixos do pulso. Seja $d$ o ve
 \]
 A inversa das primeiras três juntas usa $p_c$. Em seguida, a orientação restante $R_{\mathrm{rel}}$ fornece as juntas do pulso. Na direta, a mesma distância é somada de volta, $p_{\mathrm{TCP}}=p_c+R_fd$. O recuo deve girar com a flange. Retirar um comprimento sempre na direção do eixo $x$ do mundo produziria um erro dependente da orientação.
 
-Nos modelos cilíndrico e esférico de seis graus de liberdade, a sequência usual do pulso é $R_z(A)R_y(B)R_x(C)$. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, um ramo regular é
+Nos modelos cilíndrico e esférico de seis graus de liberdade, a sequência padrão do pulso é $R_z(A)R_y(B)R_x(C)$, a de rolamento, arfagem e guinada usada pelo livro no Exemplo~2.21. O programa também oferece $X$--$Y$--$X$ e os ângulos de Euler $Z$--$Y$--$Z$ do livro. A sequência $Z$--$Y$--$Z$ fica singular na posição zero, pois o primeiro e o terceiro eixos coincidem, e por isso não foi adotada como padrão. Indicando as entradas de $R_{\mathrm{rel}}$ por $r_{ij}$, um ramo regular é
 \begin{align*}
  A&=\atdois(r_{21},r_{11}),&
  B&=\atdois(-r_{31},\sqrt{r_{11}^2+r_{21}^2}),&
  C&=\atdois(r_{32},r_{33}).
 \end{align*}
-No antropomórfico de seis graus de liberdade utiliza-se $R_x(A)R_y(B)R_x(C)$. Nesse caso,
+No antropomórfico de seis graus de liberdade utiliza-se $R_x(A)R_y(B)R_x(C)$, o produto $R_\alpha R_\beta R_\gamma$ desenhado no quadro em aula para o pulso esférico sobre o braço 3R. No cartesiano e no SCARA o pulso tem uma única junta, $R_z(q_4)$. Nesse caso,
 \begin{align*}
  A&=\atdois(r_{21},-r_{31}),&
  B&=\atdois(\sqrt{r_{21}^2+r_{31}^2},r_{11}),&
@@ -191,6 +191,26 @@ Na Stewart, a montagem usa $x_T=t$ e $z_T=n$, com $y_T=n\times t$. Em ambos os c
 Conforme os Capítulos 3 e 5, o perfil temporal define quando cada ponto é atingido. Para duração $T$, um perfil de quinta ordem usa $\xi=t_{\mathrm{tempo}}/T$ e $s=10\xi^3-15\xi^4+6\xi^5$. A velocidade e a aceleração desejadas resultam de $\dot p=p'(s)\dot s$ e $\ddot p=p''(s)\dot s^2+p'(s)\ddot s$. Mesmo em um trecho percorrido com $\dot s$ constante, a curvatura pode produzir aceleração.
 
 O Jacobiano geométrico relaciona $\dot q$ ao vetor $(v,\omega)$. Para uma junta rotativa, de eixo unitário $u_i$ que passa por $o_i$, a coluna é $[u_i\times(p_{\mathrm{TCP}}-o_i);\,u_i]$. Para uma junta prismática é $[u_i;\,0]$. Todos os vetores devem estar no mesmo referencial. Resulta $\dot p=J_v\dot q$ e $\ddot p=J_v\ddot q+\dot J_v\dot q$. Nos planejadores de três graus de liberdade, o programa resolve $J_v\dot q=v_d$ e $J_v\ddot q=a_d-\dot J_v\dot q$, com amortecimento próximo de singularidades e estimativa temporal de $\dot J_v$. No planejador com pulso, primeiro se obtém a sequência $q(t_k)$ pela inversa. As diferenças temporais fornecem $\dot q$ e $\ddot q$, o Jacobiano fornece $(v,\omega)$ e as diferenças dessas velocidades fornecem as acelerações. Na Stewart, as velocidades e acelerações dos atuadores também são estimadas a partir da sequência de comprimentos. A velocidade angular $\omega$ e as três derivadas dos ângulos de Euler são grandezas diferentes. Perto de uma singularidade, o menor valor singular do Jacobiano diminui e um movimento pequeno da ponta pode exigir deslocamentos articulares grandes.
+
+A Tabela~\ref{tab:sing} reúne as condições de singularidade de cada braço. As do braço vêm dos determinantes do Jacobiano de posição no centro do pulso. Nos pulsos de três eixos, $B=0$ ou $\pi$ alinha o primeiro e o terceiro eixos, situação conhecida como \emph{gimbal lock}; só a soma ou a diferença dos dois ângulos externos fica determinada.
+
+\begin{table}[ht]
+\centering\small
+\caption{Condições de singularidade no centro do pulso.}\label{tab:sing}
+\begin{tabular}{lll}
+\toprule
+Braço & $|\det J_p|$ & Singular quando\\\midrule
+Cartesiano PPP & $1$ & nunca\\
+Cilíndrico RPP & $|q_3|$ & centro do pulso sobre o eixo da base ($r=0$)\\
+Esférico RRP & $r^2|\cos q_2|$ & $r=0$ ou braço vertical\\
+SCARA RRP & $ab|\sin q_2|$ & elos alinhados ($q_2=0$ ou $\pi$)\\
+Antropomórfico RRR & $ab|\rho\sin q_3|$ & centro do pulso no eixo da base ou cotovelo esticado/dobrado\\
+Pulso de três eixos & $|\sin B|$ & $B=0$ ou $\pi$ (eixos 1 e 3 alinhados)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para atravessar essas regiões, o programa usa mínimos quadrados amortecidos (DLS): resolve $(J\transp J+\mu^2I)\,\dot q=J\transp v$. Em cada direção singular de valor $\sigma_i$, o ganho passa de $1/\sigma_i$ para $\sigma_i/(\sigma_i^2+\mu^2)$, que nunca passa de $1/(2\mu)$. Assim as juntas não disparam, ao custo de um pequeno erro na tarefa, que é registrado.
 
 \subsection{Plataforma de Stewart 6-UPS}
 \label{sec:stewart}
@@ -249,7 +269,7 @@ Esta seção separa, para cada manipulador, o que foi feito, o que coincide com 
 
 \textbf{Segue o livro.} O Cap.~1, Seç.~1.10, descreve o SCARA com juntas rotativas paralelas que movem a mão no plano horizontal e uma junta prismática vertical, e destaca a rigidez ao longo de $z$. A Seç.~2.12 afirma que a representação D--H serve para robôs SCARA. A tabela usada no programa é $(\theta,d,a,\alpha)=(q_1,h,a,0)$, $(q_2,0,b,0)$, $(0,q_3,0,0)$, e ela reproduz a direta.
 
-\textbf{Escolha do projeto.} Resolver a inversa pela geometria do triângulo formado pelos dois elos, em vez de multiplicar matrizes inversas como no livro. As duas formas levam às mesmas equações. O ramo do cotovelo é mantido pela continuidade. Os comprimentos de 235 e 275 mm seguem a escala de um SCARA comercial, mas a altura e os cursos são didáticos. O pulso só gira em torno de $z$, e a ferramenta usa a mesma montagem fixa do cartesiano. O desenho mostra a haste vertical rígida atravessando a ponta do segundo elo.
+\textbf{Escolha do projeto.} Resolver a inversa pela geometria do triângulo formado pelos dois elos, em vez de multiplicar matrizes inversas como no livro. As duas formas levam às mesmas equações. O ramo do cotovelo é mantido pela continuidade. Os comprimentos de 235 e 275 mm seguem a escala de um SCARA comercial, mas a altura e os cursos são didáticos. O pulso só gira em torno de $z$ e a garra é sempre vertical, como no livro; o SCARA não usa a montagem inclinada do cartesiano. O desenho mostra a haste vertical rígida atravessando a ponta do segundo elo.
 
 \subsection{Antropomórfico RRR}
 \textbf{O que fizemos.} Direta pelo produto de transformações e pela tabela D--H (Tabela~\ref{tab:dh}), inversa geométrica com até quatro ramos, refinamento por mínimos quadrados amortecidos e pulso $X$--$Y$--$X$ na versão de seis juntas.
@@ -296,7 +316,7 @@ Todos & Configurações da Seç.~1.10; graus de liberdade (1.8); referenciais (1
 Cartesiano & Eq.~(2.32) e Exemplo 2.16; pórtico (Cap.~1) & Desenho de pórtico; escala; pulso $Z$; montagem fixa $\beta$\\
 Cilíndrico & Eq.~(2.33); inversa por $\atdois$; correção da orientação por rotação & Nome RPP; ordem do produto; altura $h$; ramo $q_3>0$\\
 Esférico & Eq.~(2.35) com $\beta=q_2+\pi/2$; Exemplo 2.19 & $q_2$ a partir da horizontal; extensão em $x$; parte fixa $a$\\
-SCARA & Descrição da Seç.~1.10; D--H válida para SCARA (2.12) & Inversa geométrica; escala comercial; pulso $Z$; montagem $\beta$\\
+SCARA & Descrição da Seç.~1.10; D--H válida para SCARA (2.12) & Inversa geométrica; escala comercial; garra vertical $G$ e pulso $R_z$ (Fig.~1.5, Ex.~2.31)\\
 Antropomórfico & D--H (2.12); inversa da Seç.~2.13 (mesmas relações); Jacobiano por derivação (3.10) & Sinal de $R_y$; pulso $X$--$Y$--$X$; refinamento numérico; deslocamentos $e_i$\\
 Pulso e ferramenta & RPY Eq.~(2.37) e Eqs.~(2.41)--(2.43); eixos $n,o,a$ (2.3); tangente diferencial (Cap.~3) & Ferramenta ao longo de $x$, com $[x\ y\ z]=[a\ n\ o]$\\
 Trajetórias & Percurso e trajetória (5.2); polinômios e LSPB (5.4); trajetória cartesiana por pontos (5.6) & Perfil aplicado a $s$; número de amostras; forma geométrica do Jacobiano; amortecimento\\
@@ -332,9 +352,11 @@ A direta do RRR recompõe um produto de transformações depois da inversa anal�
 
 \subsection{Contato no cartesiano e no SCARA de quatro graus de liberdade}
 \label{sec:axial}
-No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. No SCARA ela é $R_z(q_1+q_2+q_4)R_x(\beta)$. O ângulo $\beta$ descreve uma montagem fixa da ferramenta, escolhida antes de iniciar o ensaio. Com a montagem indexada dos exemplos, o plano e a hélice usam $\beta=45^\circ$. Os percursos da esfera, calota, elipsoide e toroide usam $\beta=90^\circ$. O modelo continua com quatro juntas. A montagem limita o conjunto de tangentes e normais que podem ser acompanhadas em cada execução.
+No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. O ângulo $\beta$ descreve uma montagem fixa da ferramenta, escolhida antes de iniciar o ensaio. Com a montagem indexada dos exemplos, o plano e a hélice usam $\beta=45^\circ$. Os percursos da esfera, calota, elipsoide e toroide usam $\beta=90^\circ$. O modelo continua com quatro juntas. A montagem limita o conjunto de tangentes e normais que podem ser acompanhadas em cada execução.
 
-Cada mecanismo percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_T=-n$ e $z_T=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. No SCARA, a mesma hélice exigiu $(0{,}6268\ {\mathrm{rad}},0{,}1992\ {\mathrm{rad}},0{,}0910\ {\mathrm{m}},0{,}5740\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas de cada mecanismo participam do movimento. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
+O cartesiano percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_T=-n$ e $z_T=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas participam do movimento.
+
+No SCARA a orientação atingível é $R_z(q_1+q_2+q_4)\,G$, com a garra sempre vertical (Seção~\ref{sec:pulso}). O ensaio usou um plano horizontal a $0{,}10$ m de altura e uma reta de $(0{,}35;-0{,}05)$ m a $(0{,}15;0{,}20)$ m, com 101 poses. Em todas, a direta verificou $x_T=-z$ e $z_T=t$, e a junta prismática ficou constante. As amplitudes foram $(0{,}7596\ {\mathrm{rad}},0{,}5479\ {\mathrm{rad}},0\ {\mathrm{m}},1{,}267\ {\mathrm{rad}})$. O mesmo pedido sobre um plano vertical é recusado nas 101 amostras, pois a garra não pode inclinar. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
 
 \section{Relação com a etapa de dinâmica}
 \label{sec:din}

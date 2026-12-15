@@ -368,15 +368,15 @@ tPerfil=uitab(subAnalise,'Title','Perfil / arranque');subPerfil=criarGrupoSubaba
 % z_w do ponto/referencial selecionado, sem misturar curvas de todos os
 % elos no mesmo eixo.
 tDetalhes=uitab(tabs,'Title','Elos e pontos');subDetalhes=criarGrupoSubabas(tDetalhes);
-tVP=uitab(subDetalhes,'Title','Vel. ponto terminal');gVP=uigridlayout(tVP,[2 1]);gVP.RowHeight={34,'1x'};topVP=uigridlayout(gVP,[1 2]);topVP.Padding=[0 0 0 0];topVP.RowHeight={'1x'};topVP.ColumnWidth={180,'1x'};
+tVP=uitab(subDetalhes,'Title','Vel. linear dos pontos');gVP=uigridlayout(tVP,[2 1]);gVP.RowHeight={34,'1x'};topVP=uigridlayout(gVP,[1 2]);topVP.Padding=[0 0 0 0];topVP.RowHeight={'1x'};topVP.ColumnWidth={180,'1x'};
 uilabel(topVP,'Text','Ponto / referencial');selVP=uidropdown(topVP,'Items',{'Ponto {1} / fim elo 1','Ponto {2} / fim elo 2','Ponto {3} / fim elo 3','Ponto terminal (TCP)'},'ItemsData',[2 3 4 5],'Value',5,'ValueChangedFcn',proteger(@mostrarVelPonto));axVP=uiaxes(gVP);
-tAP=uitab(subDetalhes,'Title','Acel. ponto terminal');gAP=uigridlayout(tAP,[2 1]);gAP.RowHeight={34,'1x'};topAP=uigridlayout(gAP,[1 2]);topAP.Padding=[0 0 0 0];topAP.RowHeight={'1x'};topAP.ColumnWidth={180,'1x'};
+tAP=uitab(subDetalhes,'Title','Acel. linear dos pontos');gAP=uigridlayout(tAP,[2 1]);gAP.RowHeight={34,'1x'};topAP=uigridlayout(gAP,[1 2]);topAP.Padding=[0 0 0 0];topAP.RowHeight={'1x'};topAP.ColumnWidth={180,'1x'};
 uilabel(topAP,'Text','Ponto / referencial');selAP=uidropdown(topAP,'Items',{'Ponto {1} / fim elo 1','Ponto {2} / fim elo 2','Ponto {3} / fim elo 3','Ponto terminal (TCP)'},'ItemsData',[2 3 4 5],'Value',5,'ValueChangedFcn',proteger(@mostrarAcelPonto));axAP=uiaxes(gAP);
-tVE=uitab(subDetalhes,'Title','Vel. angular elo');gVE=uigridlayout(tVE,[2 1]);gVE.RowHeight={34,'1x'};topVE=uigridlayout(gVE,[1 2]);topVE.Padding=[0 0 0 0];topVE.RowHeight={'1x'};topVE.ColumnWidth={180,'1x'};
+tVE=uitab(subDetalhes,'Title','Vel. angular dos elos');gVE=uigridlayout(tVE,[2 1]);gVE.RowHeight={34,'1x'};topVE=uigridlayout(gVE,[1 2]);topVE.Padding=[0 0 0 0];topVE.RowHeight={'1x'};topVE.ColumnWidth={180,'1x'};
 uilabel(topVE,'Text','Elo / referencial');selVE=uidropdown(topVE,'Items',{'Elo 1 {1}','Elo 2 {2}','Elo 3 {3}','Ponto terminal (TCP)'},'ItemsData',[2 3 4 5],'Value',5,'ValueChangedFcn',proteger(@mostrarVelElo));axVE=uiaxes(gVE);
-tAE=uitab(subDetalhes,'Title','Acel. angular elo');gAE=uigridlayout(tAE,[2 1]);gAE.RowHeight={34,'1x'};topAE=uigridlayout(gAE,[1 2]);topAE.Padding=[0 0 0 0];topAE.RowHeight={'1x'};topAE.ColumnWidth={180,'1x'};
+tAE=uitab(subDetalhes,'Title','Acel. angular dos elos');gAE=uigridlayout(tAE,[2 1]);gAE.RowHeight={34,'1x'};topAE=uigridlayout(gAE,[1 2]);topAE.Padding=[0 0 0 0];topAE.RowHeight={'1x'};topAE.ColumnWidth={180,'1x'};
 uilabel(topAE,'Text','Elo / referencial');selAE=uidropdown(topAE,'Items',{'Elo 1 {1}','Elo 2 {2}','Elo 3 {3}','Ponto terminal (TCP)'},'ItemsData',[2 3 4 5],'Value',5,'ValueChangedFcn',proteger(@mostrarAcelElo));axAE=uiaxes(gAE);
-tPP=uitab(subDetalhes,'Title','Pos. ponto terminal');gPP=uigridlayout(tPP,[2 1]);gPP.RowHeight={34,'1x'};topPP=uigridlayout(gPP,[1 2]);topPP.Padding=[0 0 0 0];topPP.RowHeight={'1x'};topPP.ColumnWidth={180,'1x'};
+tPP=uitab(subDetalhes,'Title','Posicao dos pontos');gPP=uigridlayout(tPP,[2 1]);gPP.RowHeight={34,'1x'};topPP=uigridlayout(gPP,[1 2]);topPP.Padding=[0 0 0 0];topPP.RowHeight={'1x'};topPP.ColumnWidth={180,'1x'};
 uilabel(topPP,'Text','Ponto / referencial');selPP=uidropdown(topPP,'Items',{'Base {0}','Ponto {1} / fim elo 1','Ponto {2} / fim elo 2','Ponto {3} / fim elo 3','Ponto terminal (TCP)'},'ItemsData',1:5,'Value',5,'ValueChangedFcn',proteger(@mostrarPosicaoPonto));axPP=uiaxes(gPP);
 tCM=uitab(subDetalhes,'Title','Centros de massa');gCM=uigridlayout(tCM,[2 1]);gCM.RowHeight={34,'1x'};topCM=uigridlayout(gCM,[1 2]);topCM.Padding=[0 0 0 0];topCM.RowHeight={'1x'};topCM.ColumnWidth={180,'1x'};
 uilabel(topCM,'Text','Centro de massa');selCM=uidropdown(topCM,'Items',{'CM elo 1','CM elo 2','CM elo 3','CM total do manipulador'},'ItemsData',1:4,'Value',4,'ValueChangedFcn',proteger(@mostrarCentroMassa));axCM=uiaxes(gCM);
@@ -1641,40 +1641,29 @@ function desenharGraficos()
     else
         unAng='rad';unDQAng='rad/s';unDDQAng='rad/s^2';
     end
-    if isfield(out,'modoPulso') && out.modoPulso
-        if strcmp(out.cfg.tipo,'Antropomorfico RRR')
-            unQ=unAng;unDQ=unDQAng;unDDQ=unDDQAng;
-        else
-            unQ=['m ou ' unAng];unDQ=['m/s ou ' unDQAng];unDDQ=['m/s^2 ou ' unDDQAng];
-        end
-    elseif strcmp(out.cfg.tipo,'Cartesiano PPP')
-        unQ='m';unDQ='m/s';unDDQ='m/s^2';
-    else
-        unQ=[unAng ' ou m'];unDQ=[unDQAng ' ou m/s'];unDDQ=[unDDQAng ' ou m/s^2'];
-    end
     qEx=dadosJuntasExibicao(out.q);dqEx=dadosJuntasExibicao(out.dq);ddqEx=dadosJuntasExibicao(out.ddq);
-    if isfield(out,'modoPulso') && out.modoPulso
-        plJuntas(A{2},out.t,qEx,['Posicao articular q - ' out.cfg.tipo],unQ);
-        plJuntas(A{3},out.t,dqEx,'Velocidade articular dq',unDQ,'dq');
-        plJuntas(A{4},out.t,ddqEx,'Aceleracao articular ddq',unDDQ,'ddq');
-    else
-        [rotulosQ,rotulosDQ,rotulosDDQ]=rotulosJuntas(out.cfg.tipo);
-        pl3(A{2},out.t,qEx,['Posicao articular q - ' out.cfg.tipo],unQ,rotulosQ);pl3(A{3},out.t,dqEx,'Velocidade articular dq',unDQ,rotulosDQ);pl3(A{4},out.t,ddqEx,'Aceleracao articular ddq',unDDQ,rotulosDDQ);
-    end
-    desenharPosicaoTCP();pl3(A{6},out.t,out.v_linear,'Velocidade linear do ponto terminal (em {0})','m/s',{'vx','vy','vz'});pl3(A{7},out.t,dadosAngularesExibicao(out.omega),'Velocidade angular do ponto terminal (em {0})',unDQAng,{'wx','wy','wz'});pl3(A{8},out.t,out.a_linear,'Aceleracao linear do ponto terminal (em {0})','m/s^2',{'ax','ay','az'});pl3(A{9},out.t,dadosAngularesExibicao(out.alpha),'Aceleracao angular do ponto terminal (em {0})',unDDQAng,{'alphax','alphay','alphaz'});desenharEuler();
+    % Titulo em duas linhas: o que e o grafico e de onde vem a conta.
+    % A legenda traz o tipo e a unidade de cada junta (R em angulo, P em m).
+    tituloQ={['Posicao das juntas q(t) - ' out.cfg.tipo],'Cinematica inversa resolvida em cada amostra do percurso'};
+    tituloDQ={'Velocidade das juntas dq/dt','Resolvida por J*dq = V desejada (DLS so perto de singularidade)'};
+    tituloDDQ={'Aceleracao das juntas d2q/dt2','Resolvida por J*ddq = A desejada - dJ*dq'};
+    plJuntas(A{2},out.t,qEx,tituloQ,'valor da junta (unidade na legenda)',legendaJuntas(0));
+    plJuntas(A{3},out.t,dqEx,tituloDQ,'velocidade da junta (unidade na legenda)',legendaJuntas(1));
+    plJuntas(A{4},out.t,ddqEx,tituloDDQ,'aceleracao da junta (unidade na legenda)',legendaJuntas(2));
+    desenharPosicaoTCP();pl3(A{6},out.t,out.v_linear,{'Velocidade linear do ponto terminal (TCP)','v = J*dq, nos eixos da base do robo {0}'},'m/s',{'v_x','v_y','v_z'});pl3(A{7},out.t,dadosAngularesExibicao(out.omega),{'Velocidade angular do ponto terminal (TCP)','omega = J_omega*dq, nos eixos da base {0}. Nao e a derivada dos angulos de Euler'},unDQAng,{'\omega_x','\omega_y','\omega_z'});pl3(A{8},out.t,out.a_linear,{'Aceleracao linear do ponto terminal (TCP)','a = J*ddq + dJ*dq, nos eixos da base {0}'},'m/s^2',{'a_x','a_y','a_z'});pl3(A{9},out.t,dadosAngularesExibicao(out.alpha),{'Aceleracao angular do ponto terminal (TCP)','alpha = J_omega*ddq + dJ_omega*dq, nos eixos da base {0}'},unDDQAng,{'\alpha_x','\alpha_y','\alpha_z'});desenharEuler();
     desenharComparacaoTrajetoria();
     cla(A{12});plot(A{12},out.t,out.erro_posicao,'LineWidth',1.7);
     grid(A{12},'on');xlabel(A{12},'tempo [s]');ylabel(A{12},'erro de posicao [m]');
-    title(A{12},sprintf('Posicao TCP: diferenca maxima = %.3g m',max(out.erro_posicao)));
+    title(A{12},{'Erro de posicao do TCP: |p realizada - p desejada|',sprintf('Maior erro = %.3g m (proximo de zero = trajetoria cumprida)',max(out.erro_posicao))},'Interpreter','none');
     cla(axErroOrientacao);
     plot(axErroOrientacao,out.t,dadosAngularesExibicao(out.erro_orientacao_rad),'LineWidth',1.7);
     grid(axErroOrientacao,'on');xlabel(axErroOrientacao,'tempo [s]');
     ylabel(axErroOrientacao,['diferenca angular [' unAng ']']);
     if isfield(out,'modoPulso') && out.modoPulso
-        title(axErroOrientacao,'Erro de orientacao do TCP');
+        title(axErroOrientacao,{'Erro de orientacao do TCP','Angulo da rotacao que leva a orientacao realizada ate a desejada'},'Interpreter','none');
         nomeJacobiano='J completo';
     else
-        title(axErroOrientacao,'Orientacao informativa: nao e requisito em 3 GL');
+        title(axErroOrientacao,{'Diferenca de orientacao (so informativa)','Sem pulso (3 GL) o braco controla apenas a posicao do TCP'},'Interpreter','none');
         nomeJacobiano='JL';
     end
     condicao=out.condJ;sigma=out.sigmaMin;limiar=out.cfg.limiarSingular;indicesAlerta=out.indices_singulares;
@@ -1691,9 +1680,34 @@ function desenharGraficos()
         legSing{end+1}='Amostras abaixo do limiar';
     end
     grid(A{13},'on');legend(A{13},legSing,'Location','best');
-    title(A{13},['Condicionamento: ' nomeJacobiano]);
-    xlabel(A{13},'tempo [s]');ylabel(A{13},'escala logaritmica');
+    title(A{13},{['Proximidade de singularidade - ' nomeJacobiano],'cond(J) alto ou sigma minimo baixo = perto de singularidade; pontos vermelhos abaixo do limiar'},'Interpreter','none');
+    xlabel(A{13},'tempo [s]');ylabel(A{13},'cond(J) e sigma minimo (escala log)');
     desenharPerfilTemporal();mostrarPosicaoPonto([],[]);mostrarCentroMassa([],[]);mostrarVelPonto([],[]);mostrarAcelPonto([],[]);mostrarVelElo([],[]);mostrarAcelElo([],[]);
+end
+function nomes=legendaJuntas(ordem)
+    % ordem 0: q, 1: dq, 2: ddq. Ex.: 'q1 rotativa em z [rad]', 'q3 prismatica em x [m]'.
+    prefixos={'q','dq','ddq'};sufixos={'','/s','/s^2'};
+    if strcmp(unidadeAngular,'graus'),unR='graus';else,unR='rad';end
+    switch char(out.cfg.tipo)
+        case 'Cartesiano PPP',tipos='PPP';eixos='xyz';
+        case 'Cilindrico RPP',tipos='RPP';eixos='zzx';
+        case 'Esferico RRP',tipos='RRP';eixos='zyx';
+        case 'SCARA RRP',tipos='RRP';eixos='zzz';
+        otherwise,tipos='RRR';eixos='zyy';
+    end
+    n=size(out.q,1);
+    if n>3
+        seq=repmat('Z',1,n-3);if n==6,seq='XYX';end
+        if isfield(out.cfg,'sequenciaPulso'),seq=upper(regexprep(char(out.cfg.sequenciaPulso),'[^XYZ]',''));end
+        if numel(seq)~=n-3,seq=repmat('?',1,n-3);end
+        tipos=[tipos repmat('R',1,n-3)];eixos=[eixos lower(seq)];
+    end
+    nomes=cell(1,n);
+    for i=1:n
+        if tipos(i)=='R',nomeTipo='rotativa';un=unR;else,nomeTipo='prismatica';un='m';end
+        parte='';if i>3,parte=' (pulso)';end
+        nomes{i}=sprintf('%s%d%s %s em %s [%s%s]',prefixos{ordem+1},i,parte,nomeTipo,eixos(i),un,sufixos{ordem+1});
+    end
 end
 function desenharPosicaoTCP()
     a=A{5};cla(a);hold(a,'on');cores=lines(3);
@@ -1701,7 +1715,7 @@ function desenharPosicaoTCP()
         plot(a,out.t,out.P_desejada(i,:),'--','Color',cores(i,:),'LineWidth',1.1);
         plot(a,out.t,out.P_TCP(i,:),'-','Color',cores(i,:),'LineWidth',1.8);
     end
-    grid(a,'on');title(a,'Posicao do ponto terminal: desejada e realizada (em {0})');xlabel(a,'tempo [s]');ylabel(a,'m');
+    grid(a,'on');title(a,{'Posicao do ponto terminal (TCP): desejada (tracejada) x realizada (continua)','Coordenadas nos eixos da base do robo {0}; realizada = cinematica direta'},'Interpreter','none');xlabel(a,'tempo [s]');ylabel(a,'posicao [m]');
     legend(a,{'x desejado','x realizado','y desejado','y realizado','z desejado','z realizado'},'Location','best');
 end
 function desenharEuler()
@@ -1714,11 +1728,11 @@ function desenharEuler()
     end
     grid(a,'on');
     if isfield(out,'modoPulso') && out.modoPulso
-        title(a,'Euler ZYX: orientacao desejada e realizada do ponto terminal');
-        legendaEuler={'roll desejado','roll realizado','pitch desejado','pitch realizado','yaw desejado','yaw realizado'};
+        title(a,{'Orientacao do TCP em angulos Z-Y-X: desejada (tracejada) x realizada (continua)','So para visualizar; o pulso pode usar outra sequencia de eixos (ex.: X-Y-X)'},'Interpreter','none');
+        legendaEuler={'giro em x (roll) desejado','giro em x (roll) realizado','giro em y (pitch) desejado','giro em y (pitch) realizado','giro em z (yaw) desejado','giro em z (yaw) realizado'};
     else
-        title(a,'Euler ZYX: orientacao resultante do elo final (referencia apenas; 3 GL nao a controla)');
-        legendaEuler={'roll do plano (referencia)','roll resultante','pitch do plano (referencia)','pitch resultante','yaw do plano (referencia)','yaw resultante'};
+        title(a,{'Orientacao do elo final em angulos Z-Y-X (so informativa)','Sem pulso (3 GL) a orientacao nao e controlada; tracejado = orientacao do plano'},'Interpreter','none');
+        legendaEuler={'giro em x do plano','giro em x resultante','giro em y do plano','giro em y resultante','giro em z do plano','giro em z resultante'};
     end
     xlabel(a,'tempo [s]');ylabel(a,nomeUnidadeAngular());legend(a,legendaEuler,'Location','best');
 end
@@ -1770,12 +1784,12 @@ function desenharComparacaoTrajetoria()
 end
 function desenharPerfilTemporal()
     nomePerfil=char(out.cfg.perfil);
-    pl1(axS,out.t,out.s,['Progresso no caminho s(t) - ' nomePerfil],'s [-]');
-    pl1(axSD,out.t,out.sd,['Velocidade do perfil s_dot(t) - ' nomePerfil],'1/s');
-    pl1(axSDD,out.t,out.sdd,['Aceleracao do perfil s_ddot(t) - ' nomePerfil],'1/s^2');
-    tituloJ=['Jerk do perfil s_jerk(t) - ' nomePerfil];
+    pl1(axS,out.t,out.s,{['Progresso no caminho s(t) - perfil ' nomePerfil],'Fracao do percurso ja feita: 0 = inicio Pi, 1 = fim Pf'},'s [-]');
+    pl1(axSD,out.t,out.sd,{['Rapidez no caminho ds/dt - perfil ' nomePerfil],'Multiplica a tangente do caminho: v = p''(s)*ds/dt'},'1/s');
+    pl1(axSDD,out.t,out.sdd,{['Aceleracao no caminho d2s/dt2 - perfil ' nomePerfil],'Comeca e termina em zero nos perfis de 5a e 7a ordem'},'1/s^2');
+    tituloJ={['Arranque (jerk) d3s/dt3 - perfil ' nomePerfil],'Variacao da aceleracao; picos indicam trancos'};
     if strcmpi(char(out.cfg.perfil),'reta_parabola_reta')
-        tituloJ='Jerk do perfil (LSPB: impulsos nas transicoes)';
+        tituloJ={'Arranque (jerk) do LSPB','Impulsos nas transicoes entre parabola e reta (linhas vermelhas)'};
     end
     pl1(axJerk,out.t,out.jerk,tituloJ,'1/s^3');
     if strcmpi(nomePerfil,'reta_parabola_reta')
@@ -1789,32 +1803,32 @@ end
 function mostrarVelPonto(~,~)
     if isempty(out),return,end
     r=selVP.Value;pl3(axVP,out.t,squeeze(out.v_frames_W(:,r,:)),...
-        ['Velocidade linear - ' selVP.Items{selVP.ItemsData==r} ' (em {W})'],'m/s',{'v_x','v_y','v_z'});
+        {['Velocidade linear - ' selVP.Items{selVP.ItemsData==r}],'v = J_ponto*dq, nos eixos da sala {W}'},'m/s',{'v_x','v_y','v_z'});
 end
 function mostrarPosicaoPonto(~,~)
     if isempty(out),return,end
     r=selPP.Value;pl3(axPP,out.t,squeeze(out.P_frames_W(:,r,:)),...
-        ['Posicao - ' selPP.Items{selPP.ItemsData==r} ' (em {W})'],'m',{'x_W','y_W','z_W'});
+        {['Posicao - ' selPP.Items{selPP.ItemsData==r}],'Cinematica direta, nos eixos da sala {W}'},'m',{'x_W','y_W','z_W'});
 end
 function mostrarCentroMassa(~,~)
     if isempty(out),return,end
     r=selCM.Value;pl3(axCM,out.t,squeeze(out.P_cm_W(:,r,:)),...
-        ['Posicao - ' selCM.Items{selCM.ItemsData==r} ' (em {W})'],'m',{'x_W','y_W','z_W'});
+        {['Posicao - ' selCM.Items{selCM.ItemsData==r}],'Centro de massa no meio de cada elo; o total e a media ponderada pelas massas (eixos da sala {W})'},'m',{'x_W','y_W','z_W'});
 end
 function mostrarAcelPonto(~,~)
     if isempty(out),return,end
     r=selAP.Value;pl3(axAP,out.t,squeeze(out.a_frames_W(:,r,:)),...
-        ['Aceleracao linear - ' selAP.Items{selAP.ItemsData==r} ' (em {W})'],'m/s^2',{'a_x','a_y','a_z'});
+        {['Aceleracao linear - ' selAP.Items{selAP.ItemsData==r}],'a = J_ponto*ddq + dJ_ponto*dq, nos eixos da sala {W}'},'m/s^2',{'a_x','a_y','a_z'});
 end
 function mostrarVelElo(~,~)
     if isempty(out),return,end
     r=selVE.Value;pl3(axVE,out.t,dadosAngularesExibicao(squeeze(out.omega_frames_W(:,r,:))),...
-        ['Velocidade angular - ' selVE.Items{selVE.ItemsData==r} ' (em {W})'],[nomeUnidadeAngular() '/s'],{'omega_x','omega_y','omega_z'});
+        {['Velocidade angular - ' selVE.Items{selVE.ItemsData==r}],'Soma dos eixos das juntas rotativas anteriores vezes dq (eixos da sala {W})'},[nomeUnidadeAngular() '/s'],{'\omega_x','\omega_y','\omega_z'});
 end
 function mostrarAcelElo(~,~)
     if isempty(out),return,end
     r=selAE.Value;pl3(axAE,out.t,dadosAngularesExibicao(squeeze(out.alpha_frames_W(:,r,:))),...
-        ['Aceleracao angular - ' selAE.Items{selAE.ItemsData==r} ' (em {W})'],[nomeUnidadeAngular() '/s^2'],{'alpha_x','alpha_y','alpha_z'});
+        {['Aceleracao angular - ' selAE.Items{selAE.ItemsData==r}],'Derivada da velocidade angular do elo (eixos da sala {W})'},[nomeUnidadeAngular() '/s^2'],{'\alpha_x','\alpha_y','\alpha_z'});
 end
 function iniciarAnimacao(iniciarTimer)
     if ~janelaDisponivel(),return,end
@@ -2700,8 +2714,8 @@ for i=1:numel(linhas)
 end
 if any(abs(P(3,:))>1e-10),error('Todos os pontos da polilinha devem ter z_F=0.');end
 end
-function pl3(a,t,Y,titulo,yl,leg),cla(a);hold(a,'on');for i=1:3,plot(a,t,Y(i,:),'LineWidth',1.6);end;grid(a,'on');title(a,titulo);xlabel(a,'tempo [s]');ylabel(a,yl);legend(a,leg,'Location','best');end
-function pl1(a,t,Y,titulo,yl),cla(a);plot(a,t,Y,'LineWidth',1.8,'Color',[.10 .55 .95]);grid(a,'on');title(a,titulo);xlabel(a,'tempo [s]');ylabel(a,yl);end
+function pl3(a,t,Y,titulo,yl,leg),cla(a);hold(a,'on');for i=1:3,plot(a,t,Y(i,:),'LineWidth',1.6);end;grid(a,'on');title(a,titulo,'Interpreter','none');xlabel(a,'tempo [s]');ylabel(a,yl);legend(a,leg,'Location','best');end
+function pl1(a,t,Y,titulo,yl),cla(a);plot(a,t,Y,'LineWidth',1.8,'Color',[.10 .55 .95]);grid(a,'on');title(a,titulo,'Interpreter','none');xlabel(a,'tempo [s]');ylabel(a,yl);end
 function c=fm(M),c=cell(4,1);for i=1:4,c{i}=sprintf('% .6f  % .6f  % .6f  % .6f',M(i,:));end,end
 function c=fm3(M)
 % Formata matrizes 3xn sem supor tres colunas: no modo 4/6 GL, JL e JA
@@ -3195,13 +3209,12 @@ function e=eulerZYX6(R)
 e=[atan2(R(3,2),R(3,3));atan2(-R(3,1),hypot(R(1,1),R(2,1)));atan2(R(2,1),R(1,1))];
 end
 
-function plJuntas(a,t,Y,titulo,unidade,prefixo)
-% prefixo da legenda: 'q', 'dq' ou 'ddq', conforme a grandeza do grafico.
-if nargin<6,prefixo='q';end
+function plJuntas(a,t,Y,titulo,unidade,nomes)
+% nomes: um rotulo por junta, com tipo e unidade (ver legendaJuntas).
 cla(a);hold(a,'on');n=size(Y,1);cores=lines(n);
 for i=1:n,plot(a,t,Y(i,:),'LineWidth',1.5,'Color',cores(i,:));end
 grid(a,'on');title(a,titulo,'Interpreter','none');xlabel(a,'tempo [s]');ylabel(a,unidade);
-legend(a,arrayfun(@(i)sprintf('%s%d',prefixo,i),1:n,'UniformOutput',false),'Location','best');
+legend(a,nomes(1:n),'Location','best','Interpreter','none');
 end
 
 function liberarCalculoInterface(fig,bSim,bSimFoco)

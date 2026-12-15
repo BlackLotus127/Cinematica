@@ -1056,31 +1056,31 @@ end
         switch aba
             case tabQ
                 axQ=eixos;
-                cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,'Comprimento dos seis atuadores'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
+                cla(axQ); plot(axQ,t,dados.Q,'LineWidth',1.2); grid(axQ,'on'); title(axQ,{'Comprimento dos seis atuadores q_i = L_i - L0_i','Cinematica inversa: L_i = |p + R*P_i - B_i| em cada amostra'},'Interpreter','none'); xlabel(axQ,'tempo [s]'); ylabel(axQ,'q_i [m]'); legend(axQ,nomes6('q'),'Location','best');
             case tabDQ
                 axDQ=eixos;
-                cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,'Velocidade dos seis atuadores'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
+                cla(axDQ); plot(axDQ,t,dados.dQ,'LineWidth',1.2); grid(axDQ,'on'); title(axDQ,{'Velocidade dos seis atuadores dq_i/dt','Formula da secao 5.3: dq_i = u_i . (v + omega x r_i)'},'Interpreter','none'); xlabel(axDQ,'tempo [s]'); ylabel(axDQ,'dq_i [m/s]'); legend(axDQ,nomes6('dq'),'Location','best');
             case tabDDQ
                 axDDQ=eixos;
-                cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,'Aceleracao dos seis atuadores'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
+                cla(axDDQ); plot(axDDQ,t,dados.ddQ,'LineWidth',1.2); grid(axDDQ,'on'); title(axDDQ,{'Aceleracao dos seis atuadores d2q_i/dt2','Formula da secao 5.3, com o termo de giro da propria perna'},'Interpreter','none'); xlabel(axDDQ,'tempo [s]'); ylabel(axDDQ,'ddq_i [m/s^2]'); legend(axDDQ,nomes6('ddq'),'Location','best');
             case tabV
                 axV=eixos;
-                cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'omega_W [rad/s]'); grid(axV,'on'); title(axV,'Velocidade linear e angular do TCP na celula W'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','omega_x','omega_y','omega_z'},'Location','best');
+                cla(axV); yyaxis(axV,'left'); plot(axV,t,dados.twist_W(1:3,:).','LineWidth',1.2); ylabel(axV,'v_W [m/s]'); yyaxis(axV,'right'); plot(axV,t,dados.twist_W(4:6,:).','--','LineWidth',1.2); ylabel(axV,'\omega_W [rad/s]'); grid(axV,'on'); title(axV,{'Velocidade do TCP: linear (continua, eixo esquerdo) e angular (tracejada, eixo direito)','Eixos da sala {W}; omega obtida de dR/dt * R^T'},'Interpreter','none'); xlabel(axV,'tempo [s]'); legend(axV,{'v_x','v_y','v_z','\omega_x','\omega_y','\omega_z'},'Location','best');
             case tabA
                 axA=eixos;
-                cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,'Aceleracao linear e angular na celula W'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','alpha_x','alpha_y','alpha_z'},'Location','best');
+                cla(axA); yyaxis(axA,'left'); plot(axA,t,dados.ddTwist_W(1:3,:).','LineWidth',1.2); ylabel(axA,'a_W [m/s^2]'); yyaxis(axA,'right'); plot(axA,t,dados.ddTwist_W(4:6,:).','--','LineWidth',1.2); ylabel(axA,'\alpha_W [rad/s^2]'); grid(axA,'on'); title(axA,{'Aceleracao do TCP: linear (continua, eixo esquerdo) e angular (tracejada, eixo direito)','Eixos da sala {W}'},'Interpreter','none'); xlabel(axA,'tempo [s]'); legend(axA,{'a_x','a_y','a_z','\alpha_x','\alpha_y','\alpha_z'},'Location','best');
             case tabPose
                 axPose=eixos(1);axEuler=eixos(2);
-                cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,'Posicao do ponto terminal na celula W');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
+                cla(axPose);plot(axPose,t,dados.Xtcp_W(1:3,:).','LineWidth',1.2);grid(axPose,'on');title(axPose,{'Posicao do ponto terminal (TCP)','Eixos da sala {W}'},'Interpreter','none');xlabel(axPose,'tempo [s]');ylabel(axPose,'posicao [m]');legend(axPose,{'x_W','y_W','z_W'},'Location','best');
                 cla(axEuler);hold(axEuler,'on');
                 % unwrap remove saltos de 2*pi que sao so da representacao atan2.
                 hDesejada=plot(axEuler,t,rad2deg(unwrap(dados.Xtcp(4:6,:),[],2)).','--','LineWidth',1.2);
                 hDireta=plot(axEuler,t,rad2deg(unwrap(dados.Xdir(4:6,:),[],2)).','LineWidth',1.0);
-                grid(axEuler,'on');title(axEuler,'Orientacao Euler ZYX: desejada e recuperada pela direta');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
-                legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'phi desejado','theta desejado','psi desejado','phi direta','theta direta','psi direta'},'Location','best');
+                grid(axEuler,'on');title(axEuler,{'Orientacao em angulos Z-Y-X: desejada (tracejada) x recuperada pela direta (continua)','Direta: Newton com passo DLS a partir dos seis comprimentos'},'Interpreter','none');xlabel(axEuler,'tempo [s]');ylabel(axEuler,'angulo [graus]');
+                legend(axEuler,[hDesejada(1) hDesejada(2) hDesejada(3) hDireta(1) hDireta(2) hDireta(3)],{'giro em x (phi) desejado','giro em y (theta) desejado','giro em z (psi) desejado','giro em x pela direta','giro em y pela direta','giro em z pela direta'},'Location','best');
             case tabS
                 axS=eixos;
-                cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,'Indicadores de singularidade'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
+                cla(axS); yyaxis(axS,'left'); semilogy(axS,t,dados.condJ,'LineWidth',1.5); ylabel(axS,'cond(J)'); yyaxis(axS,'right'); plot(axS,t,dados.smin,'LineWidth',1.5); ylabel(axS,'sigma mínimo'); grid(axS,'on'); title(axS,{'Proximidade de singularidade da plataforma','cond(J) alto ou sigma minimo baixo = perto de singularidade'},'Interpreter','none'); xlabel(axS,'tempo [s]'); legend(axS,{'cond(J)','sigma mínimo'},'Location','best');
             case tabC
                 axC=eixos(1);axErro=eixos(2);
                 tcpDir=tcpDaDireta();
@@ -1096,20 +1096,20 @@ end
                     plot3(axC,P(1,:),P(2,:),P(3,:),':','Color',[.65 .65 .65],'DisplayName','Pedido antes da proposta');
                 end
                 grid(axC,'on');contexto=dados.Xtcp_W(1:3,:);if isfield(dados,'tarefaOriginal'),contexto=[contexto P];end
-                PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao posicional do TCP em W';'Desejada x recuperada pelas pernas'});legend(axC,'Location','best');
-                cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,sprintf('Erro maximo = %.3g mm',1000*max(erroTCP)));
+                PaineisRobotica.enquadrar_comparacao(axC,contexto,tcpDir);xlabel(axC,'x_W [m]');ylabel(axC,'y_W [m]');zlabel(axC,'z_W [m]');title(axC,{'Comparacao do TCP nos eixos da sala {W}';'Desejado (tracejado) x recuperado pela direta a partir das pernas'},'Interpreter','none');legend(axC,'Location','best');
+                cla(axErro);plot(axErro,t,1000*erroTCP,'Color',[.10 .75 .95],'LineWidth',2);grid(axErro,'on');xlabel(axErro,'tempo [s]');ylabel(axErro,'erro TCP [mm]');title(axErro,{'Erro de posicao do TCP: |direta - desejado|',sprintf('Maior erro = %.3g mm',1000*max(erroTCP))},'Interpreter','none');
             case tabPerfilS
                 axPerfilS=eixos;
-                cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,'s(t)');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
+                cla(axPerfilS);plot(axPerfilS,t,dados.s,'Color',[.10 .55 .95],'LineWidth',1.8);grid(axPerfilS,'on');title(axPerfilS,{'Progresso no caminho s(t)','Fracao do percurso ja feita: 0 = inicio Pi, 1 = fim Pf'},'Interpreter','none');xlabel(axPerfilS,'tempo [s]');ylabel(axPerfilS,'adimensional');
             case tabPerfilSD
                 axPerfilSD=eixos;
-                cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,'s ponto');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
+                cla(axPerfilSD);plot(axPerfilSD,t,dados.sd,'Color',[.10 .70 .40],'LineWidth',1.8);grid(axPerfilSD,'on');title(axPerfilSD,{'Rapidez no caminho ds/dt','Multiplica a tangente do caminho: v = p''(s)*ds/dt'},'Interpreter','none');xlabel(axPerfilSD,'tempo [s]');ylabel(axPerfilSD,'1/s');
             case tabPerfilSDD
                 axPerfilSDD=eixos;
-                cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,'s dois pontos');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
+                cla(axPerfilSDD);plot(axPerfilSDD,t,dados.sdd,'Color',[1 .45 .10],'LineWidth',1.8);grid(axPerfilSDD,'on');title(axPerfilSDD,{'Aceleracao no caminho d2s/dt2','Comeca e termina em zero nos perfis de 5a e 7a ordem'},'Interpreter','none');xlabel(axPerfilSDD,'tempo [s]');ylabel(axPerfilSDD,'1/s^2');
             case tabPerfilJ
                 axPerfilJ=eixos;
-                cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,'Jerk do perfil');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
+                cla(axPerfilJ);plot(axPerfilJ,t,dados.jerk,'Color',[.85 .15 .75],'LineWidth',1.8);grid(axPerfilJ,'on');title(axPerfilJ,{'Arranque (jerk) d3s/dt3','Variacao da aceleracao; picos indicam trancos'},'Interpreter','none');xlabel(axPerfilJ,'tempo [s]');ylabel(axPerfilJ,'1/s^3');
             case tabPontos,desenharPontoEstrutura();
             case tabCM,desenharCentroMassa();
         end
@@ -1129,14 +1129,14 @@ end
             serie=dados.Xtcp_W(1:3,:);nome='Ponto terminal';
         end
         cla(axPontos);plot(axPontos,dados.t,serie.','LineWidth',1.3);grid(axPontos,'on');
-        title(axPontos,['Posicao em W — ' nome]);xlabel(axPontos,'tempo [s]');ylabel(axPontos,'posicao [m]');legend(axPontos,{'x_W','y_W','z_W'},'Location','best');
+        title(axPontos,{['Posicao - ' nome],'Eixos da sala {W}; base fixa B_i e plataforma p + R*P_i'},'Interpreter','none');xlabel(axPontos,'tempo [s]');ylabel(axPontos,'posicao [m]');legend(axPontos,{'x_W','y_W','z_W'},'Location','best');
     end
 
     function desenharCentroMassa(varargin)
         if isempty(dados),return,end
         axCM=eixosResultado(tabCM);indice=ui.selCM.Value;serie=squeeze(dados.P_cm_W(:,indice,:));
         cla(axCM);plot(axCM,dados.t,serie.','LineWidth',1.3);grid(axCM,'on');
-        title(axCM,['Posicao em W — ' dados.nomes_cm{indice}]);xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
+        title(axCM,{['Posicao - ' dados.nomes_cm{indice}],'Eixos da sala {W}'},'Interpreter','none');xlabel(axCM,'tempo [s]');ylabel(axCM,'posicao [m]');legend(axCM,{'x_W','y_W','z_W'},'Location','best');
     end
 
     function tcp=tcpDaDireta()

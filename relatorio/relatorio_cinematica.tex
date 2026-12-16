@@ -269,6 +269,12 @@ Sétima ordem & $\dot s,\ \ddot s,\ \dddot s$ & $2{,}188$ & $7{,}513$ & $0$\\
 LSPB ($t_b=T/4$) & $\dot s$ & $1{,}333$ & $5{,}333$ & $16/(3T^2)$ (salto)\\\bottomrule
 \end{tabular}\end{table}
 
+A Figura~\ref{fig:perfis} traça os quatro perfis com $T=5$~s, calculados pela função \arq{Trajetorias.perfil} do programa. Os picos de $\dot s$ valem $0{,}300$, $0{,}375$, $0{,}438$ e $0{,}267$~s$^{-1}$, isto é, os valores da Tabela~\ref{tab:perfis} divididos por $T$. Na cúbica e na LSPB, $\ddot s$ começa diferente de zero; na quinta e na sétima ordens, começa e termina em zero.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/perfis_temporais.png}
+\caption{Avanço $s$, velocidade $\dot s$ e aceleração $\ddot s$ dos quatro perfis para $T=5$~s, gerados em GNU Octave com o código do simulador.}\label{fig:perfis}
+\end{figure}
+
 \textbf{Por que a quinta ordem é o padrão.} O robô parte do repouso e para em repouso. Pela seção seguinte, as acelerações das juntas vêm de $J\ddot q=\dot V_d-\dot J\dot q$, e $\dot V_d$ contém o termo $p'(s)\ddot s$. Na cúbica e na LSPB, $\ddot s$ salta de zero para um valor finito no instante da partida. A aceleração pedida às juntas também salta e o arranque (jerk) é impulsivo, o que excita vibrações. A quinta ordem é o polinômio de \emph{menor grau} que zera velocidade e aceleração nos dois extremos (seis condições, seis coeficientes). Assim a aceleração é contínua em todo o movimento e o arranque fica limitado, $|\dddot s|\leq60/T^3$. Seu pico de aceleração é ainda um pouco menor que o da cúbica. A sétima ordem também zera o arranque nos extremos, mas, para a mesma duração, exige velocidade cerca de $17\,\%$ maior e aceleração cerca de $30\,\%$ maior que a quinta ordem. A LSPB tem o menor pico de velocidade, mas a aceleração salta quatro vezes. Por isso a quinta ordem é o padrão, e os outros três perfis ficam disponíveis para comparação na aba \emph{Perfil / arranque}.
 
 \textbf{Verificação.} O arquivo \arq{verificar_simulador_robotica.m} confere, para os quatro perfis: $s(0)=0$, $s(T)=1$ e $\dot s=0$ nos extremos; $\ddot s=0$ nos extremos na quinta e na sétima ordens, e $\dddot s=0$ na sétima; cada derivada contra a diferença central da grandeza anterior (fora dos instantes de troca da LSPB); e os picos da Tabela~\ref{tab:perfis}. Depois executa os quatro perfis nos cinco braços e confere que $s$ é monótono e que a trajetória é aprovada. Com $T=1$ e $2\times10^5$ intervalos, as maiores diferenças entre as derivadas analíticas e as numéricas ficaram entre $10^{-11}$ e $10^{-7}$.
@@ -447,7 +453,7 @@ Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, 
 \section{Ensaios e resultados cinemáticos}
 \label{sec:ensaios}
 \subsection{Plano inclinado, elipsoide e superfície livre}
-Os ensaios pedidos pelo professor foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas.
+Os ensaios pedidos pelo professor foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas. As figuras desta seção foram geradas no mesmo GNU Octave, chamando as funções do simulador; nenhum valor foi digitado à mão.
 
 Para o RRR foram usados $h=0{,}30$ m, $a=0{,}45$ m, $b=0{,}35$ m e distância de $0{,}14$ m entre o centro do pulso e o TCP. Na Stewart foram usados os raios descritos anteriormente, $L_{0i}=0$, comprimentos entre $0{,}28$ e $0{,}72$ m e TCP no centro do prato. O referencial da tarefa foi inclinado de $0{,}12$ rad em torno de $y$. Sua origem na base foi $(0{,}38,0,0{,}29)$ m no RRR e $(0,0,0{,}416)$ m na Stewart. As três tarefas foram avaliadas em 41 poses por robô.
 
@@ -470,6 +476,18 @@ Superfície livre & $1{,}76\times10^{-16}$ & $1{,}43\times10^{-16}$ & $2{,}12\ti
 
 A direta do RRR recompõe um produto de transformações depois da inversa analítica. Os desvios obtidos ficaram próximos do arredondamento numérico. A direta da Stewart termina quando o processo iterativo satisfaz sua tolerância, o que ajuda a explicar a diferença entre as duas ordens de erro. Nas três tarefas, os seis atuadores permaneceram nos cursos testados e a solução da pose convergiu em todas as amostras. Esses valores caracterizam o modelo ideal nos trechos escolhidos. A precisão de um mecanismo físico envolveria também folgas, calibração e sensores.
 
+A Figura~\ref{fig:erros} mostra o erro de posição em cada uma das 41 amostras. No antropomórfico, todos os valores ficam entre $10^{-17}$ e $10^{-15}$~m, na ordem do arredondamento; amostras com erro nulo não aparecem na escala logarítmica. Na Stewart, o Newton--Raphson para quando o maior resíduo dos comprimentos fica abaixo de $10^{-8}$~m, e o erro depende de onde ele começa. Na primeira amostra a semente é a pose sem rotação, distante da pose pedida; o processo itera até a tolerância e termina com erro perto de $10^{-8}$~m. No meio do percurso a semente é a pose anterior e as iterações levam o erro a $10^{-11}$ a $10^{-15}$~m. Nas últimas amostras, $\dot s\to0$ e as poses vizinhas quase coincidem. A pose anterior já satisfaz a tolerância e é aceita sem nova iteração; o erro é então a pequena distância entre amostras vizinhas, ainda abaixo de $10^{-8}$~m.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/erros_ensaios.png}
+\caption{Erro de posição $e_p$ ao longo do avanço $s$ nos três ensaios. Esquerda: antropomórfico (inversa analítica seguida da direta). Direita: Stewart (inversa seguida da direta por Newton--Raphson).}\label{fig:erros}
+\end{figure}
+
+A Figura~\ref{fig:stewart} mostra a Stewart no início do ensaio do plano inclinado e o comprimento das seis pernas ao longo da reta. Os comprimentos ficaram entre $0{,}412$ e $0{,}485$~m, dentro do curso de $0{,}28$ a $0{,}72$~m. As pernas aparecem aos pares porque a reta está sobre o eixo $x$ do plano, que é um eixo de simetria das ancoragens; por isso $L_1=L_2$, $L_3=L_6$ e $L_4=L_5$ em todo o percurso.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/stewart_plano.png}
+\caption{Plataforma de Stewart no ensaio do plano inclinado. Esquerda: pose inicial, trajetória do centro do prato (vermelho) e normal do plano (azul). Direita: comprimentos $L_i$ das pernas em função de $s$; linhas tracejadas indicam a perna par de cada par simétrico.}\label{fig:stewart}
+\end{figure}
+
 \subsection{Contato no cartesiano e no SCARA de quatro graus de liberdade}
 \label{sec:axial}
 No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. O ângulo $\beta$ descreve uma montagem fixa da ferramenta, escolhida antes de iniciar o ensaio. Com a montagem indexada dos exemplos, o plano e a hélice usam $\beta=45^\circ$. Os percursos da esfera, calota, elipsoide e toroide usam $\beta=90^\circ$. O modelo continua com quatro juntas. A montagem limita o conjunto de tangentes e normais que podem ser acompanhadas em cada execução.
@@ -477,6 +495,26 @@ No cartesiano a orientação atingível é $R_z(q_4)R_x(\beta)$. O ângulo $\bet
 O cartesiano percorreu os seis exemplos com 101 poses por exemplo. Em todas as amostras, a direta verificou $x_5=-n$ e $z_5=t$ com desvios vetoriais inferiores a $10^{-6}$. Na reta, o deslocamento do TCP do cartesiano na base foi $\Delta p=(-0{,}10,\,0,\,+0{,}10)\transp$ m, com a segunda junta e o pulso constantes. Na hélice, as amplitudes $\max(q_i)-\min(q_i)$ foram $(0{,}2331\ {\mathrm{m}},0{,}1515\ {\mathrm{m}},0{,}0910\ {\mathrm{m}},1{,}400\ {\mathrm{rad}})$. Assim, há um percurso reproduzido em que as quatro juntas participam do movimento.
 
 No SCARA a orientação atingível é $R_z(q_1+q_2+q_4)\,G$, com a garra sempre vertical (Seção~\ref{sec:pulso}). O ensaio usou um plano horizontal a $0{,}10$ m de altura e uma reta de $(0{,}35;-0{,}05)$ m a $(0{,}15;0{,}20)$ m, com 101 poses. Em todas, a direta verificou $x_5=-z$ e $z_5=t$, e a junta prismática ficou constante. As amplitudes foram $(0{,}7596\ {\mathrm{rad}},0{,}5479\ {\mathrm{rad}},0\ {\mathrm{m}},1{,}267\ {\mathrm{rad}})$. O mesmo pedido sobre um plano vertical é recusado nas 101 amostras, pois a garra não pode inclinar. Uma tarefa diferente pode exigir outra orientação, mesmo que todos os seus pontos pertençam ao espaço de trabalho de posição.
+
+\subsection{Arco no plano horizontal nos cinco braços}
+\label{sec:arco}
+O último ensaio pede o mesmo percurso aos cinco braços com pulso: um arco no plano horizontal $z=0{,}10$~m que passa por $P_i=(0{,}35;\,-0{,}05)$~m, $C=(0{,}15;\,-0{,}05)$~m e $P_f=(0{,}15;\,0{,}20)$~m. Os três pontos definem um círculo de centro $(0{,}25;\,0{,}075)$~m e raio $0{,}160$~m. Foram usadas a lei de quinta ordem com $T=5$~s e 101 poses. No cilíndrico, no esférico, no SCARA e no antropomórfico a ferramenta segue o modo de superfície: $x$ contra a normal do plano e $z$ pela tangente do arco. No cartesiano foi usada a orientação manual, de $[0\ 0\ 0]$ a $[0\ 0\ 1{,}57]$~rad, porque o pulso de um eixo não consegue manter a ferramenta inclinada e acompanhar a tangente ao mesmo tempo (Seção~\ref{sec:axial}). As dimensões são as de \arq{referencias_bancada.m}, e o antropomórfico usa as do ensaio anterior.
+
+As cinco trajetórias foram aprovadas em todas as amostras. O maior erro de posição da ponta reconstruída pela direta ficou abaixo de $2\times10^{-16}$~m e o maior erro de orientação abaixo de $3\times10^{-13}$~rad. A Figura~\ref{fig:arco} mostra cada braço no início, no meio e no fim do percurso, com os eixos $x$ e $z$ da ferramenta em sete pontos do arco. Nos quatro braços em modo de superfície, o eixo $x$ (vermelho) aponta para baixo, contra a normal, e o eixo $z$ (azul) gira com a tangente.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/arco_cinco_bracos.png}
+\caption{Arco no plano horizontal $z=0{,}10$~m executado pelos cinco braços com pulso. O desenho dos elos usa a mesma geometria da interface (\arq{PaineisRobotica.geometria_braco}); no cartesiano aparecem também os trilhos do pórtico.}\label{fig:arco}
+\end{figure}
+
+As Figuras~\ref{fig:juntasrrr} e \ref{fig:juntasscara} mostram as juntas do antropomórfico e do SCARA. Velocidades e acelerações começam e terminam em zero, como impõe a lei de quinta ordem. No antropomórfico, $q_6$ vai de $-3{,}96$ a $0{,}25$~rad, uma excursão de $241^\circ$ que só cabe porque o curso de $q_6$ é $\pm360^\circ$ (Seção~\ref{sec:pulso}). Em $t\approx0{,}75$~s, $q_5$ passa por zero. Nesse instante os eixos de $q_4$ e $q_6$ ficam alinhados, o menor valor singular do Jacobiano cai para $10^{-4}$ e o DLS amortece a velocidade calculada. Isso produz o pequeno degrau visível em $\dot q_6$ e $\ddot q_6$; as posições continuam contínuas. No SCARA, $q_4$ vai de $3{,}23$ a $-1{,}18$~rad. A volta inicial foi escolhida pelo programa para manter todo o giro da garra dentro de $\pm360^\circ$, e $q_3$ permanece constante porque o plano é horizontal.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/juntas_antropomorfico.png}
+\caption{Posição, velocidade e aceleração das seis juntas do antropomórfico no arco horizontal.}\label{fig:juntasrrr}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/juntas_scara.png}
+\caption{Posição, velocidade e aceleração das quatro juntas do SCARA no arco horizontal; $q_3$ é prismática, em metros.}\label{fig:juntasscara}
+\end{figure}
 
 \section{Relação com a etapa de dinâmica}
 \label{sec:din}
@@ -541,7 +579,7 @@ Stewart: posição dos discos e alinhamento das pernas & Atendido & Seções~\re
 Stewart: Euler--Lagrange com multiplicadores, explicitando quais e quantas restrições & Formulação apresentada (seis restrições $\Phi_i$); simulação na etapa final & Seção~\ref{sec:din}\\
 Antropomórfico: Euler--Lagrange com matriz de pseudoinércia & Formulação apresentada; parâmetros e simulação na etapa final & Seção~\ref{sec:din}\\
 Antropomórfico: cadeia completa no Simulink com modelo CAD e scopes & Etapa de dinâmica & Fora desta entrega\\
-Gráficos desejado e obtido, erro por junta, torques e ganhos automáticos, termos da dinâmica & Etapa de dinâmica; nesta entrega, erro de pose da cinemática & Tabela~\ref{tab:ensaios}; Seção~\ref{sec:din}\\
+Gráficos desejado e obtido, erro por junta, torques e ganhos automáticos, termos da dinâmica & Etapa de dinâmica; nesta entrega, percurso pedido e obtido, juntas e erro de pose da cinemática & Tabela~\ref{tab:ensaios}; Figuras~\ref{fig:erros} a \ref{fig:juntasscara}; Seção~\ref{sec:din}\\
 Interface que lê a resolução do monitor e se ajusta a telas menores & Atendido no programa & Seção~\ref{sec:programa}\\
 Dinâmica dos manipuladores simples (opcional) & Não incluída & ---\\
 \end{longtable}}
@@ -564,7 +602,7 @@ Nos cinco braços, partir dos referenciais de cada junta permitiu obter a posiç
 
 A comparação com os capítulos mostrou que as equações de posição, a representação D--H, a solução do pulso por $\atdois$, o Jacobiano por derivação e o planejamento por pontos do caminho coincidem com o livro. As diferenças estão nas convenções de ângulo, na ordem dos eixos do pulso, na geometria das ancoragens da Stewart e nos métodos numéricos, que foram declaradas como escolhas do projeto.
 
-Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
+Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
 \noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.

@@ -440,6 +440,11 @@ end
             if ~isempty(dados.indices_fora_celula)
                 avisos{end+1}=sprintf('%d amostra(s) fora da celula W',numel(dados.indices_fora_celula));
             end
+            if ~isempty(dados.indices_pernas_inclinadas)
+                avisos{end+1}=sprintf(['%d amostra(s) com perna inclinada acima de %g graus (maximo %.0f graus): pose possivel nas contas, ' ...
+                    'mas exagerada para juntas reais. Costuma vir de giro grande da plataforma; experimente orientacao Manual'],...
+                    numel(dados.indices_pernas_inclinadas),dados.limite_inclinacao_graus,max(dados.inclinacao_pernas_graus));
+            end
             if isempty(avisos)
                 ui.status.Value=sprintf('TRAJETORIA APROVADA: %d amostras na celula, atuadores nos limites e cond(J) maximo %.2g.',numel(dados.t),max(dados.condJ));
             elseif ~isempty(dados.indices_fora_celula)
@@ -692,6 +697,15 @@ end
             end
             sv=svd(J(:,:,k)); condJ(k)=sv(1)/max(sv(end),eps); smin(k)=sv(end);
         end
+        % Inclinacao de cada perna em relacao ao eixo z da base {0}. So
+        % ALERTA (nao reprova): acima de ~45 graus a pose e possivel nas
+        % contas, mas exagerada para juntas universais reais. Aparece, por
+        % exemplo, quando a plataforma gira muito em torno da vertical.
+        inclinacaoPernas=zeros(1,d.N);limiteInclinacao=45;
+        for k=1:d.N
+            vetPernas=A0hist(:,:,k)-B0;
+            inclinacaoPernas(k)=max(acosd(min(1,max(-1,vetPernas(3,:)./sqrt(sum(vetPernas.^2,1))))));
+        end
         % Secao 5.3 do relatorio: dl=Gs*dx e ddl pela formula escalar de cada
         % perna, a partir do twist e da aceleracao da ferramenta.
         dQ=zeros(6,d.N);ddQ=zeros(6,d.N);
@@ -738,7 +752,8 @@ end
         out=struct('d',d,'t',t,'Xtcp',Xtcp,'Xplat',Xplat,'Q',Q,'dQ',dQ,'ddQ',ddQ, ...
             'twist',twist,'ddTwist',ddTwist,'twist_W',twistW,'ddTwist_W',ddTwistW,'J',J,'condJ',condJ,'smin',smin,'Tbp',Tbp,'Tbtcp',Tbtcp,'Xdir',Xdir,...
             'erro_posicao',erroP,'erro_orientacao_rad',erroR,'residuo_direta',residuoDireta,'residuo_velocidade',residuoVel,'residuo_aceleracao',residuoAcel,'Xtcp_W',XtcpW,'Xdir_W',XdirW,'B_0',B0,'B_W',BW,'A_0',A0hist,'A_W',AW,'P_centro_W',PcentroW,'P_cm_W',PcmW,'nomes_cm',{{'CM base fixa','CM plataforma movel','CM total base + plataforma'}},'dentro_celula',dentroW,'indices_fora_celula',find(~dentroW),...
-            's',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'indices_singulares',find(condJ>=d.condmax));
+            's',S,'sd',SD,'sdd',SDD,'jerk',Jerk,'indices_singulares',find(condJ>=d.condmax),...
+            'inclinacao_pernas_graus',inclinacaoPernas,'limite_inclinacao_graus',limiteInclinacao,'indices_pernas_inclinadas',find(inclinacaoPernas>limiteInclinacao));
         out.normal_superficie_F=NormaisF;out.normal_superficie_0=d.R0F*NormaisF;
         out.normal_superficie_W=d.RW0*out.normal_superficie_0;
     end
@@ -803,6 +818,8 @@ end
                 ui.status.Value='Animacao concluida — TRAJETORIA REPROVADA PARA A CELULA.';
             elseif ~isempty(dados.indices_singulares)
                 ui.status.Value='Animacao concluida — TRAJETORIA APROVADA COM ALERTA DE SINGULARIDADE.';
+            elseif isfield(dados,'indices_pernas_inclinadas') && ~isempty(dados.indices_pernas_inclinadas)
+                ui.status.Value=sprintf('Animacao concluida — TRAJETORIA APROVADA COM ALERTA: perna inclinada ate %.0f graus (acima de %g).',max(dados.inclinacao_pernas_graus),dados.limite_inclinacao_graus);
             else
                 ui.status.Value='Animacao concluida — TRAJETORIA APROVADA.';
             end
@@ -1347,6 +1364,7 @@ end
             sprintf('Pose inicial TCP=%s.',mat2str(dados.Xtcp(:,1).',5)),...
             sprintf('Pose final TCP=%s.',mat2str(dados.Xtcp(:,end).',5)),...
             sprintf('Amostras acima do limite cond(J)=%.4g: %d.',d.condmax,numel(dados.indices_singulares)),...
+            sprintf('Inclinacao maxima de uma perna em relacao a vertical da base: %.1f graus (alerta acima de %g; nao reprova).',max(dados.inclinacao_pernas_graus),dados.limite_inclinacao_graus),...
             '## SITUACAO DA TRAJETORIA',...
             situacao,...
             'Os seis atuadores permaneceram dentro dos limites configurados; a celula e a singularidade sao verificadas separadamente.',...

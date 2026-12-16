@@ -19,6 +19,7 @@ function out=planejar_manipuladores_6gl(cfg)
 % PPP e SCARA recebem um eixo Rz (4 GL). RPP, RRP e RRR recebem
 % orientação por três eixos; a sequência padrão é X-Y-X.
 
+cfgEntrada=cfg;
 cfg=normalizarCfg(cfg);
 nB=3;nP=numel(cfg.qPulso0);n=nB+nP;N=round(cfg.intervalos)+1;
 t=linspace(0,cfg.tempo,N);
@@ -191,6 +192,29 @@ out.metodo_derivadas='J*dq=V_d e J*ddq=dV_d-dJ*dq por DLS (secoes 2.1 e 6.3 do r
 out.omega_desejada=WD;out.alpha_desejada=AlphaD;out.Jdot=Jdot;
 out.normal_superficie_F=NormaisF;out.normal_superficie_0=R0F*NormaisF;
 out.normal_superficie_W=RW0*out.normal_superficie_0;
+% Pulso de 3 eixos: q6 gira a ferramenta em torno do proprio eixo, e q6 e
+% q6+-2*pi dao a MESMA pose. Se a trajetoria foi reprovada, tenta comecar
+% q6 uma volta acima ou abaixo (dentro dos limites) e fica com a tentativa
+% que reprova menos amostras. Trajetorias ja aprovadas nunca passam por
+% aqui, entao o resultado delas nao muda.
+if nP==3 && ~isempty(out.indices_invalidos) && ~isfield(cfgEntrada,'tentativaVoltaPulso')
+    out=tentarOutraVoltaQ6(cfgEntrada,out);
+end
+end
+
+function out=tentarOutraVoltaQ6(cfgEntrada,out)
+inicio=out.q(4:6,1);
+for volta=[-1 1]
+    q0=inicio;q0(3)=q0(3)+2*pi*volta;
+    if q0(3)<out.cfg.qPulsoMin(3)-1e-10 || q0(3)>out.cfg.qPulsoMax(3)+1e-10,continue,end
+    c=cfgEntrada;c.qPulso0=q0;c.tentativaVoltaPulso=true;
+    alternativa=planejar_manipuladores_6gl(c);
+    if numel(alternativa.indices_invalidos)<numel(out.indices_invalidos)
+        % cfg devolvido guarda o q6 inicial usado, para reproduzir o resultado.
+        if isfield(alternativa.cfg,'tentativaVoltaPulso'),alternativa.cfg=rmfield(alternativa.cfg,'tentativaVoltaPulso');end
+        out=alternativa;
+    end
+end
 end
 
 function cfg=normalizarCfg(cfg)

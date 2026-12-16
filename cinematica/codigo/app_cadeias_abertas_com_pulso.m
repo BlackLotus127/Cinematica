@@ -1147,7 +1147,10 @@ function aplicarPadraoPulso(tipo)
             EixosPulso.Items={'Z (axial)'};EixosPulso.Value='Z (axial)';
             EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([0;0;.12]);
         case 'SCARA RRP'
-            QP0.Value=textoAngulos(0);QPmin.Value=textoAngulos(-pi);QPmax.Value=textoAngulos(pi);
+            % Giro da garra de +/-360 graus: o professor nao fixou o curso e
+            % SCARAs industriais costumam girar a garra mais de meia volta.
+            % So muda quais trajetorias cabem; q4 e q4+360 sao a mesma pose.
+            QP0.Value=textoAngulos(0);QPmin.Value=textoAngulos(-2*pi);QPmax.Value=textoAngulos(2*pi);
             % Pulso axial compacto: preserva uma trajetoria padrao que
             % ainda respeita o raio interno inacessivel do SCARA.
             EixosPulso.Items={'Z (axial)'};EixosPulso.Value='Z (axial)';

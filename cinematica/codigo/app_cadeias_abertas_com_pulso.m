@@ -1141,6 +1141,9 @@ function aplicarPadraoPulso(tipo)
     % Valores neutros, diretamente simuláveis e fisicamente modestos.
     % Eles não representam um datasheet específico: servem como ponto de
     % partida didático até que a geometria real seja informada pelo usuário.
+    % Pulso de 3 eixos: q6 (giro da ferramenta em torno do proprio eixo)
+    % vai a +/-360 graus, como no SCARA; q6 e q6+360 sao a mesma pose.
+    % q4 e q5 continuam em +/-180 graus.
     switch char(tipo)
         case 'Cartesiano PPP'
             QP0.Value=textoAngulos(0);QPmin.Value=textoAngulos(-pi);QPmax.Value=textoAngulos(pi);
@@ -1156,13 +1159,13 @@ function aplicarPadraoPulso(tipo)
             EixosPulso.Items={'Z (axial)'};EixosPulso.Value='Z (axial)';
             EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([0;0;.12]);
         case 'Cilindrico RPP'
-            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos(-pi*ones(3,1));QPmax.Value=textoAngulos(pi*ones(3,1));
+            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos([-pi;-pi;-2*pi]);QPmax.Value=textoAngulos([pi;pi;2*pi]);
             EixosPulso.Items={'X-Y-X (padrao)','Z-Y-X','Z-Y-Z'};EixosPulso.Value='X-Y-X (padrao)';
             % Ferramenta para baixo: fica longe de q5=0, a singularidade do
             % pulso X-Y-X (ferramenta ao longo do braco).
             EulerInicialPT.Value=textoAngulos([0;pi/2;0]);EulerFinalPT.Value=textoAngulos([.05;pi/2-.04;.08]);
         case 'Esferico RRP'
-            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos(-pi*ones(3,1));QPmax.Value=textoAngulos(pi*ones(3,1));
+            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos([-pi;-pi;-2*pi]);QPmax.Value=textoAngulos([pi;pi;2*pi]);
             EixosPulso.Items={'X-Y-X (padrao)','Z-Y-X','Z-Y-Z'};EixosPulso.Value='X-Y-X (padrao)';
             % Ferramenta para baixo: fica longe de q5=0, a singularidade do
             % pulso X-Y-X (ferramenta ao longo do braco).
@@ -1171,7 +1174,7 @@ function aplicarPadraoPulso(tipo)
             % Pulso esférico XYX do antropomórfico, com faixa completa
             % para que a trajetória padrão seja executável. A extensao de 14 cm
             % evita o vazio interno do braco no caminho padrao; 20 cm nao evitava.
-            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos(-pi*ones(3,1));QPmax.Value=textoAngulos(pi*ones(3,1));
+            QP0.Value=textoAngulos([0;0;0]);QPmin.Value=textoAngulos([-pi;-pi;-2*pi]);QPmax.Value=textoAngulos([pi;pi;2*pi]);
             LPulso.Value=.06;LEfetuador.Value=.08;
             EixosPulso.Items={'X-Y-X (antropomorfico)'};EixosPulso.Value='X-Y-X (antropomorfico)';
             EulerInicialPT.Value=textoAngulos([0;0;0]);EulerFinalPT.Value=textoAngulos([.05;-.04;.08]);

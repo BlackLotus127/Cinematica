@@ -218,9 +218,10 @@ a=linspace(0,2*pi,73);
 g.disco=d.RW0*(p+R*[d.rp*cos(a);d.rp*sin(a);zeros(size(a))])+d.OW0;
 s=g.A-g.B;g.comprimentos=sqrt(sum(s.^2,1));
 if any(g.comprimentos<=1e-12),error('robotica:PernaDegenerada','Perna de comprimento nulo.');end
-% Hipotese VISUAL: cilindro fixo com 55% do comprimento minimo de cada
-% atuador. O restante visivel e haste; nao modela dimensoes de fabricante.
-g.corpos=.55*(d.L0(:)+d.qmin(:));
+% Hipotese VISUAL: cilindro fixo com 85% do comprimento minimo de cada
+% atuador, como num atuador linear real (camisa longa, haste que sai dela).
+% O restante visivel e haste; nao modela dimensoes de fabricante.
+g.corpos=.85*(d.L0(:)+d.qmin(:));
 if any(g.corpos<=0) || any(g.corpos.'>=g.comprimentos)
     error('robotica:AtuadorVisualInvalido','Corpo do atuador nao cabe no comprimento da perna.');
 end

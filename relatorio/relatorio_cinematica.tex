@@ -207,6 +207,12 @@ O percurso diz \emph{por onde} a ponta passa, e a lei temporal diz \emph{quando}
 \]
 pois $d\xi/dt=1/T$. Os coeficientes saem das condições de contorno $s(0)=0$ e $s(1)=1$, com as derivadas indicadas nulas nos dois extremos. Cada condição dá uma equação linear nos $a_i$, e o grau mínimo do polinômio é o número de condições menos um.
 
+\textbf{Relação com o quadro de 16/09.} No quadro, a reta de $A$ a $B$ foi escrita como $p(t)=p^A+S(t)\,u_{AB}$, com $p^{B/A}=p^B-p^A$, $u_{AB}=p^{B/A}/\lVert p^{B/A}\rVert$ e $S(t)=a_0+a_1t+a_2t^2+a_3t^3$ em metros, sob as condições $S_A=0$, $S_B=\lVert p^{B/A}\rVert$ e $v_A=v_B=0$. O programa usa a mesma reta escrita como $p=p^A+s\,(p^B-p^A)$, com o avanço normalizado $s\in[0,1]$. As duas formas coincidem com
+\[
+ S(t)=\lVert p^{B/A}\rVert\, s(t/T),
+\]
+pois $s\,(p^B-p^A)=s\,\lVert p^{B/A}\rVert\,u_{AB}$. Para a cúbica, as condições do quadro dão $a_0=a_1=0$, $a_2=3\lVert p^{B/A}\rVert/T^2$ e $a_3=-2\lVert p^{B/A}\rVert/T^3$, que é exatamente $\lVert p^{B/A}\rVert(3\xi^2-2\xi^3)$. Normalizar $s$ permite usar a mesma lei temporal em arcos, curvas e superfícies, cujo comprimento não é $\lVert p^{B/A}\rVert$.
+
 \textbf{Cúbica (4 condições).} Com $s(0)=s'(0)=0$ resulta $a_0=a_1=0$. As duas condições em $\xi=1$ dão
 \[
  a_2+a_3=1,\qquad 2a_2+3a_3=0\ \Rightarrow\ a_2=3,\ a_3=-2,

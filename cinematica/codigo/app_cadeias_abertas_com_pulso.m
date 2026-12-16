@@ -53,7 +53,7 @@ g=uigridlayout(canvas,[1 2]);g.ColumnWidth={360,'1x'};g.Padding=[6 6 6 6];
 % permanecem sempre acessiveis, sem precisar abrir uma guia especifica.
 % Reserva altura suficiente para que a mensagem abaixo de SIMULAR nunca
 % seja recortada. As entradas continuam acessiveis por rolagem nas abas.
-lado=uigridlayout(g,[2 1]);lado.RowHeight={'1x',336};lado.Padding=[0 0 0 0];lado.RowSpacing=6;
+lado=uigridlayout(g,[2 1]);lado.RowHeight={'1x',368};lado.Padding=[0 0 0 0];lado.RowSpacing=6;
 pIn=uipanel(lado,'Title','Entradas do manipulador','BackgroundColor',[.13 .14 .17],...
     'ForegroundColor',[.85 .90 .96]);
 pIn.Layout.Row=1;
@@ -256,7 +256,7 @@ try
     acoes.Scrollable='off';
 catch
 end
-za=uigridlayout(acoes,[8 2]);za.RowHeight={28,28,28,28,28,30,72,30};za.Padding=[5 5 5 5];za.RowSpacing=3;
+za=uigridlayout(acoes,[9 2]);za.RowHeight={28,28,28,28,28,28,30,72,30};za.Padding=[5 5 5 5];za.RowSpacing=3;
 bSim=uibutton(za,'Tag','SimularCadeia','Text','SIMULAR','ButtonPushedFcn',proteger(@simular));
 bParar=uibutton(za,'Tag','PausarCadeia','Enable','off','Text','PAUSAR','ButtonPushedFcn',proteger(@parar));
 bReiniciar=uibutton(za,'Tag','ReiniciarCadeia','Enable','off','Text','REINICIAR','ButtonPushedFcn',proteger(@reiniciar));
@@ -267,6 +267,11 @@ bZoomMais=uibutton(za,'Text','Zoom +','ButtonPushedFcn',proteger(@(~,~)zoomar(1/
 bZoomMenos=uibutton(za,'Text','Zoom -','ButtonPushedFcn',proteger(@(~,~)zoomar(1/.77)));
 bSalvar=uibutton(za,'Text','Salvar .mat','ButtonPushedFcn',proteger(@salvar));
 bCarregar=uibutton(za,'Text','Carregar .mat','ButtonPushedFcn',proteger(@carregar));
+% Alterna a camera 3D entre o robo inteiro e o percurso. So muda os
+% limites do grafico; nenhuma conta e refeita.
+bZoomTraj=uibutton(za,'Tag','ZoomTrajetoriaCadeia','Text','Zoom na trajetoria','ButtonPushedFcn',proteger(@zoomTrajetoria));
+bZoomTraj.Layout.Row=6;bZoomTraj.Layout.Column=[1 2];
+bZoomTraj.Tooltip='Aproxima a camera 3D do percurso (com margem). Clique de novo para voltar a ver o robo inteiro.';
 bSim.Tooltip='Calcula a trajetória e inicia a animação.';bParar.Tooltip='Interrompe somente a animação; preserva os gráficos calculados.';
 bReiniciar.Tooltip='Volta a animação para a primeira amostra.';bEnquadrar.Tooltip='Restaura a câmera para incluir robô, plano e trajetória.';
 bEspaco.Tooltip='Abre o volume de trabalho e suas projeções XY, XZ e YZ.';bAnim2D.Tooltip='Abre a projeção bidimensional da trajetória.';
@@ -281,15 +286,16 @@ try
     bAnim2D.BackgroundColor=[.17 .30 .48];bAnim2D.FontColor=[1 1 1];
 catch
 end
-uilabel(za,'Text','Ir para aba');
+lblIrAba=uilabel(za,'Text','Ir para aba');lblIrAba.Layout.Row=7;lblIrAba.Layout.Column=1;
 % Seletor proprio: independe do menu de abas ocultas do MATLAB.
-uidropdown(za,'Tag','AbaResultadoCadeia','Items',{'Selecionar aba...','Animacao 3D','q - juntas','dq - juntas','ddq - juntas','Posicao ponto terminal','Vel. linear','Vel. angular','Acel. linear','Acel. angular','Euler','Comparacao','Pose','Singularidade','Animacao 2D','Perfil temporal / arranque','Pos. por junta/ponto terminal','Centros de massa','Vel. por junta/ponto terminal','Acel. por junta/ponto terminal','Vel. angular por elo','Acel. angular por elo','Matrizes','Jacobianos','Equacoes','Resumo da simulacao','Ajuda'},'Value','Selecionar aba...','ValueChangedFcn',proteger(@irParaAba));
+ddIrAba=uidropdown(za,'Tag','AbaResultadoCadeia','Items',{'Selecionar aba...','Animacao 3D','q - juntas','dq - juntas','ddq - juntas','Posicao ponto terminal','Vel. linear','Vel. angular','Acel. linear','Acel. angular','Euler','Comparacao','Pose','Singularidade','Animacao 2D','Perfil temporal / arranque','Pos. por junta/ponto terminal','Centros de massa','Vel. por junta/ponto terminal','Acel. por junta/ponto terminal','Vel. angular por elo','Acel. angular por elo','Matrizes','Jacobianos','Equacoes','Resumo da simulacao','Ajuda'},'Value','Selecionar aba...','ValueChangedFcn',proteger(@irParaAba));
+ddIrAba.Layout.Row=7;ddIrAba.Layout.Column=2;
 status=uitextarea(za,'Tag','StatusSimulacao','Value','Pronto. Intervalos 100 geram 101 pontos.',...
     'Editable','off','FontName','Arial','FontSize',11);
-status.Layout.Row=7;status.Layout.Column=[1 2];
+status.Layout.Row=8;status.Layout.Column=[1 2];
 status.Tooltip='Role para ler o diagnostico completo; o texto pode ser selecionado e copiado.';
 bCaminhoAfastado=uibutton(za,'Text','Exemplo afastado da base (RRR)','ButtonPushedFcn',proteger(@aplicarCaminhoAfastado));
-bCaminhoAfastado.Layout.Row=8;bCaminhoAfastado.Layout.Column=[1 2];
+bCaminhoAfastado.Layout.Row=9;bCaminhoAfastado.Layout.Column=[1 2];
 bCaminhoAfastado.Tooltip='Substitui explicitamente o caminho; preserva comprimentos, orientacao e limites. Clique em SIMULAR para validar.';
 try
     bSim.Interruptible='on';
@@ -573,16 +579,39 @@ function simular(~,~)
             falhas=out.indices_invalidos;
             contatoAxial=isfield(out,'modoPulso') && out.modoPulso && ...
                 ismember(cfg.tipo,{'Cartesiano PPP','SCARA RRP'}) && strcmp(cfg.orientacaoFerramenta,'superficie');
-            if strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
-                [~,beta]=Trajetorias.montagemTCP(cfg.caminho);
-                motivo=sprintf('%s\nMontagem fixa do exemplo: %.0f graus em X da ferramenta. O unico giro comandado e q4 em Z. Confira a normal, a tangente e os limites de q4.',motivo,rad2deg(beta));
+            contatoIndexado=strcmp(cfg.orientacaoFerramenta,'contato_indexado') && ~isempty(falhas) && ...
+                strcmp(out.status(falhas(1)),'orientacao fora dos limites');
+            if contatoIndexado
+                % Cartesiano: R_TCP=Rz(q4)*Rx(beta). Logo x_TCP (contra a
+                % normal) fica sempre horizontal e z_TCP (tangente) faz
+                % beta graus com +Z da base, subindo. Mensagem pela geometria.
+                [~,beta]=Trajetorias.montagemTCP(cfg.caminho);b=rad2deg(beta);
+                xPedido=out.R_desejada(:,1,falhas(1));zPedido=out.R_desejada(:,3,falhas(1));
+                angTangente=acosd(max(-1,min(1,zPedido(3))));
+                angNormal=asind(max(-1,min(1,abs(xPedido(3)))));
+                motivo=sprintf('REPROVADA: %d de %d amostras. A ferramenta inclinada do cartesiano nao consegue seguir este percurso.',numel(falhas),numel(out.t));
+                if b<60
+                    dica=['No plano em pe (normal [0 1 0]), use uma reta subindo a 45 graus: diminua x e y do plano na mesma quantidade, ' ...
+                        'por exemplo Pi [0.23 0.12 0] -> Pf [0.13 0.02 0].'];
+                else
+                    dica='Nas superficies, use um caminho com a tangente horizontal, como um arco em volta do eixo vertical (o "equador" da esfera).';
+                end
+                detalhe=sprintf(['Motivo: a geometria do manipulador. O cartesiano tem tres juntas prismaticas e um pulso de 1 GL que so gira em torno do eixo vertical. ' ...
+                    'A ferramenta e presa ao pulso com inclinacao fixa de %.0f graus (montagem do exemplo), que nao muda durante o movimento. Por isso:' newline ...
+                    '- a normal da superficie precisa ficar horizontal;' newline ...
+                    '- a tangente do caminho precisa fazer %.0f graus com a vertical, subindo.' newline ...
+                    'Na primeira amostra reprovada, a tangente esta a %.1f graus da vertical e a normal a %.1f graus da horizontal.' newline newline ...
+                    '%s Para uma reta vertical, use "Superficie: normal + tangente"; para qualquer percurso sem controlar a orientacao, use o modo sem pulso.'],...
+                    b,b,angTangente,angNormal,dica);
             end
-            if contatoAxial && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
+            if (contatoAxial || contatoIndexado) && ~isempty(falhas) && strcmp(out.status(falhas(1)),'orientacao fora dos limites')
                 % Na base destes dois robos, Rz(q)*[0;0;1] = [0;0;1].
                 % Compara o eixo azul pedido com +Z da base na primeira falha.
                 zPedido=out.R_desejada(:,3,falhas(1));
                 angulo=atan2d(hypot(zPedido(1),zPedido(2)),zPedido(3));
-                if strcmp(cfg.tipo,'SCARA RRP')
+                if contatoIndexado
+                    % Motivo e detalhe ja montados acima.
+                elseif strcmp(cfg.tipo,'SCARA RRP')
                     % Garra vertical: o eixo x (vermelho) fica sempre em -Z.
                     xPedido=out.R_desejada(:,1,falhas(1));
                     inclinacao=acosd(max(-1,min(1,-xPedido(3))));
@@ -602,6 +631,7 @@ function simular(~,~)
                 atalho=bCaminhoAfastado.Text;
                 tituloAviso='Orientacao do pulso Z';
                 if strcmp(cfg.tipo,'SCARA RRP'),tituloAviso='SCARA: limite da geometria do manipulador';end
+                if contatoIndexado,tituloAviso='Cartesiano: limite da geometria do manipulador';end
                 escolha=uiconfirm(f,[motivo newline newline detalhe newline newline ...
                     'Carregar o exemplo substitui o percurso atual. Depois clique em SIMULAR.'],...
                     tituloAviso,'Icon','warning','Options',{'Manter percurso',atalho},...
@@ -1863,14 +1893,18 @@ function iniciarAnimacao(iniciarTimer)
     % As linhas ficam 3 mm acima da superficie (so no desenho) para nao
     % sumirem dentro da malha semitransparente; os calculos nao mudam.
     PdVisual=afastarDaSuperficie(out,out.P_desejada_W);
-    hIdeal=plot3(a,PdVisual(1,:),PdVisual(2,:),PdVisual(3,:),'--','Color',[1 .82 .08],'LineWidth',2.0,'DisplayName','Caminho desejado em {W}');
-    hReal=plot3(a,nan,nan,nan,'m','LineWidth',2.6,'DisplayName','Ponto terminal real');
+    hIdeal=plot3(a,PdVisual(1,:),PdVisual(2,:),PdVisual(3,:),'--','Color',[1 .82 .08],'LineWidth',2.8,'DisplayName','Caminho desejado em {W}');
+    hReal=plot3(a,nan,nan,nan,'m','LineWidth',3.2,'DisplayName','Ponto terminal real');
     % Inicio e fim do percurso pedido: o sentido do movimento fica legivel
     % mesmo com a animacao pausada ou depois de terminada.
     hExtremos=desenharExtremosPercurso(a,PdVisual);
     % Uma unica linha por elo evita o contorno duplicado que parecia
     % serrilhado em telas de DPI alto e no MATLAB Online.
     hGuias=eloSolido(a,[.60 .67 .74],'Guias prismaticas');
+    % No cartesiano os trilhos do portico sao grandes perto do percurso:
+    % ficam semitransparentes para nao competir com braco, ferramenta e
+    % trajetoria. So aparencia; a geometria e as contas nao mudam.
+    if strcmp(out.cfg.tipo,'Cartesiano PPP'),hGuias.FaceAlpha=.35;end
     a.SortMethod='depth';
     hSuporte=eloSolido(a,[.44 .49 .57],'Coluna');
     hDistal=eloSolido(a,[.16 .70 .82],'Elo distal');
@@ -1941,6 +1975,7 @@ function iniciarAnimacao(iniciarTimer)
     if isfield(out,'P_flange_W'),vis=[vis out.P_flange_W];end
     lo=min(vis,[],2);hi=max(vis,[],2);d=max(hi-lo);if d<.25,d=.25;end;centro=(lo+hi)/2;lim=[centro-.65*d,centro+.65*d];
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));a.UserData=lim;
+    bZoomTraj.Text='Zoom na trajetoria';
     raioElo=min(.018,max(.004,.018*d));
     % O cartesiano se apoia nos trilhos do portico; o disco so vale para
     % os bracos montados sobre uma coluna.
@@ -2083,7 +2118,8 @@ function atualizarQuadro(k,token)
     desenharElo(estado.hRob,estado.hRob2,cena.braco,estado.raioElo);
     desenharElo(estado.hSuporte,estado.hSuporte2,cena.suporte,1.3*estado.raioElo);
     desenharElo(estado.hDistal,estado.hDistal2,cena.distal,.78*estado.raioElo);
-    desenharElo(estado.hGuias,estado.hGuias2,cena.guias,.65*estado.raioElo);
+    fatorGuias=.65;if strcmp(out.cfg.tipo,'Cartesiano PPP'),fatorGuias=.40;end
+    desenharElo(estado.hGuias,estado.hGuias2,cena.guias,fatorGuias*estado.raioElo);
     base=out.TW0(1:3,4);
     set(estado.hBase,'XData',base(1),'YData',base(2),'ZData',base(3));
     pJuntas=cena.juntas;ehR=strcmp(estado.tiposJuntas,'R');ehP=strcmp(estado.tiposJuntas,'P');
@@ -2233,6 +2269,31 @@ function limparEixoAnimacao(ax)
     cla(ax);
 end
 function zoomar(fator),a=A{1};x=xlim(a);y=ylim(a);z=zlim(a);xlim(a,mean(x)+(x-mean(x))*fator);ylim(a,mean(y)+(y-mean(y))*fator);zlim(a,mean(z)+(z-mean(z))*fator);end
+function zoomTrajetoria(~,~)
+    % Alterna entre o enquadramento do robo inteiro (A{1}.UserData) e um
+    % cubo em volta do percurso pedido e realizado. Mantem a vista atual.
+    if ~janelaDisponivel(),return,end
+    if isempty(out) || isempty(A{1}.UserData)
+        status.Value='Simule primeiro para poder aproximar a trajetoria.';return
+    end
+    a=A{1};
+    if strcmp(bZoomTraj.Text,'Ver robo inteiro')
+        lim=a.UserData;xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));
+        bZoomTraj.Text='Zoom na trajetoria';
+        status.Value='Camera 3D: robo inteiro.';
+        return
+    end
+    pontosPercurso=[out.P_desejada_W out.P_TCP_W];pontosPercurso=pontosPercurso(:,all(isfinite(pontosPercurso),1));
+    if isempty(pontosPercurso),status.Value='Nao ha pontos validos do percurso para aproximar.';return,end
+    lo=min(pontosPercurso,[],2);hi=max(pontosPercurso,[],2);centro=(lo+hi)/2;
+    % Cubo com 60% de folga em volta do percurso e lado minimo de 10 cm,
+    % para a ferramenta e o inicio/fim continuarem visiveis.
+    ladoCubo=max(.10,1.6*max(hi-lo));
+    axis(a,'equal');
+    xlim(a,centro(1)+[-.5 .5]*ladoCubo);ylim(a,centro(2)+[-.5 .5]*ladoCubo);zlim(a,centro(3)+[-.5 .5]*ladoCubo);
+    bZoomTraj.Text='Ver robo inteiro';
+    status.Value=sprintf('Camera 3D aproximada do percurso (cubo de %.0f cm). Clique em "Ver robo inteiro" para voltar.',100*ladoCubo);
+end
 function enquadrar(~,~)
     % Restaura o enquadramento calculado com TODAS as juntas e a trajetoria.
     % Alem dos limites, repoe a vista: so mexer em xlim/ylim/zlim quase nao
@@ -2258,6 +2319,7 @@ function enquadrar(~,~)
     xlim(a,lim(1,:));ylim(a,lim(2,:));zlim(a,lim(3,:));
     % A aba 2D usa os mesmos limites x-z, mesmo se estiver oculta.
     b=A{14};axis(b,'equal');xlim(b,lim(1,:));ylim(b,lim(3,:));
+    bZoomTraj.Text='Zoom na trajetoria';
     status.Value='Enquadramento restaurado: camera, trajetoria e todas as juntas.';
     drawnow
 end
@@ -2379,7 +2441,7 @@ function mudarVisualizacao(src,~)
     else
         pIn.Visible='on';acoes.Visible='on';
         bSimFoco.Visible='off';bPausaFoco.Visible='off';bReiniciarFoco.Visible='off';
-        status.Parent=za;status.Layout.Row=7;status.Layout.Column=[1 2];
+        status.Parent=za;status.Layout.Row=8;status.Layout.Column=[1 2];
         visual.RowHeight={34,86,0,'1x'};
         barraVisual.ColumnWidth={190,'1x',0,0,0};
     end

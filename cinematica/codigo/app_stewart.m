@@ -870,7 +870,7 @@ end
             atualizarTriade(cena.pedida,dados.Xtcp_W(1:3,k),d.RW0*Rpedido,.09);
             set(cena.movel,'Vertices',verticesDisco(movel,d.RW0*R(:,3),.055*d.rp));
             set(cena.corpo,'Vertices',verticesTubos(geo.B,geo.transicao,.055*d.rp));
-            set(cena.haste,'Vertices',verticesTubos(geo.transicao,A,.03*d.rp));
+            set(cena.haste,'Vertices',verticesTubos(geo.transicao,A,.04*d.rp));
             set(cena.centro,'XData',centro(1),'YData',centro(2),'ZData',centro(3));
             set(cena.tcp,'XData',tcp(1),'YData',tcp(2),'ZData',tcp(3));
             set(cena.offset,'XData',[centro(1) tcp(1)],'YData',[centro(2) tcp(2)],'ZData',[centro(3) tcp(3)]);
@@ -933,7 +933,7 @@ end
         % a transicao; a haste termina exatamente na ancoragem movel A.
         facesPernas=facesTubos(12,6);
         hCorpo=desenharSolido(ax,verticesTubos(B,geo.transicao,.055*d.rp),facesPernas,[.32 .42 .53],'CamisasStewart');
-        hHaste=desenharSolido(ax,verticesTubos(geo.transicao,A,.03*d.rp),facesPernas,[.70 .83 .87],'HastesStewart');
+        hHaste=desenharSolido(ax,verticesTubos(geo.transicao,A,.04*d.rp),facesPernas,[.70 .83 .87],'HastesStewart');
         plot3(ax,B(1,:),B(2,:),B(3,:),'o','MarkerSize',6,'MarkerEdgeColor',[.12 .16 .20],...
             'MarkerFaceColor',[.38 .69 .76],'LineStyle','none');
         hJunta=plot3(ax,A(1,:),A(2,:),A(3,:),'o','MarkerSize',6,'MarkerEdgeColor',[.15 .17 .19],...

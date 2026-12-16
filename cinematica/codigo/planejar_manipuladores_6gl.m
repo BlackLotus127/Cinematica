@@ -80,6 +80,9 @@ if strcmp(cfg.tipo,'Antropomorfico RRR') && ramoImposto(cfg) && N>1
         if okPulso,qPAnterior=sementePulso;end
     end
 end
+if strcmp(cfg.tipo,'SCARA RRP') && nP==1 && N>1
+    qPAnterior=voltaInicialGarraSCARA(cfg,centrosDesejados,Rflange,qBAnterior,qPAnterior);
+end
 
 for k=1:N
     % O ponto planejado e a extremidade. Em todo modo com pulso, l_p e
@@ -480,6 +483,41 @@ end
 
 function a=normalizarAngulo(a)
 a=atan2(sin(a),cos(a));
+end
+
+function q4=voltaInicialGarraSCARA(cfg,centros,Rflange,qB0,q4inicial)
+% Escolhe so a VOLTA (multiplo de 2*pi) do giro inicial q4 da garra.
+% q4 e q4+2*pi dao a mesma orientacao (mesma matriz Rz); a geometria, a
+% direta e o Jacobiano nao mudam. Percorre a trajetoria uma vez, acumula
+% o giro pedido a q4 e, se a escolha mais proxima de q4inicial levaria q4
+% para fora dos limites no meio do caminho, troca pela volta mais proxima
+% que cabe do inicio ao fim. Se a escolha de sempre ja cabe, nada muda.
+% O laco principal continua verificando cada amostra normalmente.
+q4=q4inicial;qB=qB0;N=size(centros,2);giro=nan(1,N);
+G=Trajetorias.garraSCARA();
+for k=1:N
+    [qk,ok]=ikBase(cfg.tipo,centros(:,k),cfg.l,qB,cfg.qmin,cfg.qmax,cfg);
+    if ~ok,continue,end
+    qB=qk;Tb=fkBase(cfg.tipo,qB,cfg.l,cfg);
+    Rz4=Tb(1:3,1:3)'*Rflange(:,:,k)*G.';
+    giro(k)=atan2(Rz4(2,1),Rz4(1,1));
+end
+validos=find(isfinite(giro));
+if numel(validos)<2 || validos(1)~=1,return,end
+% Giro acumulado continuo (desenrolado) a partir da primeira amostra valida.
+g=giro(validos);d=diff(g);d=atan2(sin(d),cos(d));
+perfil=[0 cumsum(d)];
+inicio=g(1);
+nMin=ceil((cfg.qPulsoMin-inicio-min(perfil)-1e-10)/(2*pi));
+nMax=floor((cfg.qPulsoMax-inicio-max(perfil)+1e-10)/(2*pi));
+if nMin>nMax,return,end
+% Volta que o laco escolheria sozinho (mesma regra de selecionarContinua):
+% a mais proxima de q4inicial que cabe nos limites so na primeira amostra.
+nProximo=round((q4inicial-inicio)/(2*pi));
+nAtual=min(floor((cfg.qPulsoMax-inicio+1e-10)/(2*pi)),max(ceil((cfg.qPulsoMin-inicio-1e-10)/(2*pi)),nProximo));
+if nAtual>=nMin && nAtual<=nMax,return,end
+nBom=min(nMax,max(nMin,nProximo));
+q4=inicio+2*pi*nBom;
 end
 
 function [q,ok]=ikPulso(tipo,Rrel,q0,qmin,qmax,sequencia)

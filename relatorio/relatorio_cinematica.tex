@@ -1,6 +1,7 @@
 \documentclass[12pt,oneside,a4paper,brazil,article]{abntex2}
 \usepackage{graphicx}
 \usepackage[T1]{fontenc}
+\usepackage{float}
 \usepackage[utf8]{inputenc}
 \usepackage{mathptmx,amsmath,amssymb,booktabs,indentfirst,array,longtable}
 \usepackage[top=3cm,left=3cm,bottom=2cm,right=2cm]{geometry}
@@ -16,6 +17,13 @@
 \newcommand{\transp}{^{\mathsf T}}
 \newcommand{\arq}[1]{\nolinkurl{#1}}
 \setlength{\emergencystretch}{3em}
+\newcommand{\figuradupla}[4]{% Octave, MATLAB, legenda, rotulo
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{Figuras/#1}\\[2pt]{\small (a) Octave}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{Figuras/#2}\\[2pt]{\small (b) MATLAB}\end{minipage}
+\caption{#3}\label{#4}\fonte{Elaborada pela autora.}\end{figure}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \begin{document}
 
@@ -49,7 +57,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 \vfill
 
 \begin{center}
-13 de setembro de 2026
+16 de dezembro de 2026
 \end{center}
 
 \newpage
@@ -453,7 +461,7 @@ Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, 
 \section{Ensaios e resultados cinemáticos}
 \label{sec:ensaios}
 \subsection{Plano inclinado, elipsoide e superfície livre}
-Os ensaios pedidos pelo professor foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas. As figuras desta seção foram geradas no mesmo GNU Octave, chamando as funções do simulador; nenhum valor foi digitado à mão.
+Os ensaios pedidos pelo professor foram reproduzidos numericamente em GNU Octave, a partir de uma cópia do código MATLAB encaminhado. A adaptação de compatibilidade envolveu o armazenamento dos textos de estado e uma função auxiliar de texto. Foram mantidas as equações dos modelos, as trajetórias e as condições de aprovação dos testes. A rotina completa \arq{verificar_simulador_robotica} também foi executada no MATLAB Online e terminou sem falhas. As figuras desta seção foram geradas no mesmo GNU Octave, chamando as funções do simulador; nenhum valor foi digitado à mão. O Octave foi a base do desenvolvimento e da verificação. As mesmas simulações foram depois repetidas no MATLAB, e a Seção~\ref{sec:matlab} compara os dois resultados.
 
 Para o RRR foram usados $h=0{,}30$ m, $a=0{,}45$ m, $b=0{,}35$ m e distância de $0{,}14$ m entre o centro do pulso e o TCP. Na Stewart foram usados os raios descritos anteriormente, $L_{0i}=0$, comprimentos entre $0{,}28$ e $0{,}72$ m e TCP no centro do prato. O referencial da tarefa foi inclinado de $0{,}12$ rad em torno de $y$. Sua origem na base foi $(0{,}38,0,0{,}29)$ m no RRR e $(0,0,0{,}416)$ m na Stewart. As três tarefas foram avaliadas em 41 poses por robô.
 
@@ -500,7 +508,7 @@ No SCARA a orientação atingível é $R_z(q_1+q_2+q_4)\,G$, com a garra sempre 
 \label{sec:arco}
 O último ensaio pede o mesmo percurso aos cinco braços com pulso: um arco no plano horizontal $z=0{,}10$~m que passa por $P_i=(0{,}35;\,-0{,}05)$~m, $C=(0{,}15;\,-0{,}05)$~m e $P_f=(0{,}15;\,0{,}20)$~m. Os três pontos definem um círculo de centro $(0{,}25;\,0{,}075)$~m e raio $0{,}160$~m. Foram usadas a lei de quinta ordem com $T=5$~s e 101 poses. No cilíndrico, no esférico, no SCARA e no antropomórfico a ferramenta segue o modo de superfície: $x$ contra a normal do plano e $z$ pela tangente do arco. No cartesiano foi usada a orientação manual, de $[0\ 0\ 0]$ a $[0\ 0\ 1{,}57]$~rad, porque o pulso de um eixo não consegue manter a ferramenta inclinada e acompanhar a tangente ao mesmo tempo (Seção~\ref{sec:axial}). As dimensões são as de \arq{referencias_bancada.m}, e o antropomórfico usa as do ensaio anterior.
 
-As cinco trajetórias foram aprovadas em todas as amostras. O maior erro de posição da ponta reconstruída pela direta ficou abaixo de $2\times10^{-16}$~m e o maior erro de orientação abaixo de $3\times10^{-13}$~rad. A Figura~\ref{fig:arco} mostra cada braço no início, no meio e no fim do percurso, com os eixos $x$ e $z$ da ferramenta em sete pontos do arco. Nos quatro braços em modo de superfície, o eixo $x$ (vermelho) aponta para baixo, contra a normal, e o eixo $z$ (azul) gira com a tangente.
+As cinco trajetórias foram aprovadas em todas as amostras. O maior erro de posição da ponta reconstruída pela direta não passou de $2{,}1\times10^{-16}$~m e o maior erro de orientação ficou abaixo de $3\times10^{-13}$~rad. A Figura~\ref{fig:arco} mostra cada braço no início, no meio e no fim do percurso, com os eixos $x$ e $z$ da ferramenta em sete pontos do arco. Nos quatro braços em modo de superfície, o eixo $x$ (vermelho) aponta para baixo, contra a normal, e o eixo $z$ (azul) gira com a tangente.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/arco_cinco_bracos.png}
 \caption{Arco no plano horizontal $z=0{,}10$~m executado pelos cinco braços com pulso. O desenho dos elos usa a mesma geometria da interface (\arq{PaineisRobotica.geometria_braco}); no cartesiano aparecem também os trilhos do pórtico.}\label{fig:arco}
@@ -515,6 +523,47 @@ As Figuras~\ref{fig:juntasrrr} e \ref{fig:juntasscara} mostram as juntas do antr
 \includegraphics[width=\textwidth]{Figuras/juntas_scara.png}
 \caption{Posição, velocidade e aceleração das quatro juntas do SCARA no arco horizontal; $q_3$ é prismática, em metros.}\label{fig:juntasscara}
 \end{figure}
+
+\section{Comparação entre MATLAB e Octave}
+\label{sec:matlab}
+As simulações das Seções~\ref{sec:ensaios} e \ref{sec:arco} foram repetidas no MATLAB Online, com as mesmas funções do programa entregue (\arq{planejar_manipuladores_6gl.m}, \arq{fk_cadeia_aberta.m}, \arq{funcoes_stewart.m} e \arq{referencias_bancada.m}) e os mesmos valores de cada caso. A Tabela~\ref{tab:matlab} reúne os números obtidos nos dois programas.
+
+{\small
+\begin{longtable}{L{4.6cm}L{4.3cm}L{4.3cm}}
+\caption{Resultados obtidos no Octave e no MATLAB para os mesmos casos.}\label{tab:matlab}\\
+\toprule
+Grandeza & Octave & MATLAB\\\midrule
+\endfirsthead
+\toprule
+Grandeza & Octave & MATLAB\\\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{l}{\textit{Arco no plano horizontal: maior erro de posição $e_p$ (m) e de orientação $e_R$ (rad)}}\\
+Cartesiano PPP & $2{,}78\times10^{-17}$; $5{,}44\times10^{-17}$ & $2{,}78\times10^{-17}$; $1{,}11\times10^{-16}$\\
+Cilíndrico RPP & $5{,}72\times10^{-17}$; $5{,}31\times10^{-16}$ & $5{,}72\times10^{-17}$; $6{,}69\times10^{-16}$\\
+Esférico RRP & $6{,}21\times10^{-17}$; $5{,}15\times10^{-16}$ & $7{,}47\times10^{-17}$; $4{,}91\times10^{-16}$\\
+SCARA RRP & $1{,}25\times10^{-16}$; $5{,}12\times10^{-16}$ & $1{,}27\times10^{-16}$; $5{,}00\times10^{-16}$\\
+Antropomórfico RRR & $1{,}96\times10^{-16}$; $2{,}45\times10^{-13}$ & $2{,}10\times10^{-16}$; $1{,}18\times10^{-13}$\\
+Amostras reprovadas no arco & 0 nos cinco braços & 0 nos cinco braços\\
+$q_4$ do SCARA (rad) & de $3{,}23$ a $-1{,}18$ & de $3{,}23$ a $-1{,}18$\\
+$q_6$ do antropomórfico (rad) & de $-3{,}96$ a $0{,}25$ & de $-3{,}96$ a $0{,}25$\\\midrule
+\multicolumn{3}{l}{\textit{Ensaios: maior erro de posição (m), antropomórfico / Stewart}}\\
+Plano inclinado & $1{,}57\times10^{-16}$ / $9{,}20\times10^{-9}$ & $2{,}48\times10^{-16}$ / $9{,}20\times10^{-9}$\\
+Elipsoide & $1{,}76\times10^{-16}$ / $7{,}40\times10^{-9}$ & $2{,}00\times10^{-16}$ / $7{,}40\times10^{-9}$\\
+Superfície livre & $1{,}76\times10^{-16}$ / $2{,}12\times10^{-9}$ & $2{,}78\times10^{-16}$ / $2{,}12\times10^{-9}$\\\midrule
+Comprimento das pernas da Stewart (m) & de $0{,}412$ a $0{,}485$ & de $0{,}412$ a $0{,}485$\\
+\end{longtable}}
+
+Os dois programas reprovaram as mesmas amostras (nenhuma), deram as mesmas faixas de junta e os mesmos comprimentos de perna. Na Stewart, os erros coincidem nos três algarismos mostrados, porque são definidos pela tolerância de $10^{-8}$~m do Newton--Raphson e pela semente de cada amostra. Nos braços, os erros diferem só na escala de $10^{-16}$~m, que é o último algarismo da precisão dupla. Nessa escala, a ordem das operações e as bibliotecas matemáticas de cada programa mudam o arredondamento. As duas versões continuam no nível do arredondamento numérico, e a conclusão da Seção~\ref{sec:ensaios} vale para as duas.
+
+As Figuras~\ref{fig:cmp-arco} a \ref{fig:cmp-erros} mostram os gráficos lado a lado. As curvas têm a mesma forma e os mesmos valores; mudam apenas detalhes de desenho, como fontes, espessura das linhas e o limite automático dos eixos. Os perfis temporais da Figura~\ref{fig:perfis} não foram repetidos, porque são fórmulas fechadas e não dependem de simulação.
+
+\figuradupla{arco_cinco_bracos.png}{arco_cinco_bracos-matlab.png}{Arco no plano horizontal $z=0{,}10$~m nos cinco braços com pulso.}{fig:cmp-arco}
+\figuradupla{juntas_antropomorfico.png}{juntas_antropomorfico-matlab.png}{Juntas do antropomórfico no arco horizontal.}{fig:cmp-rrr}
+\figuradupla{juntas_scara.png}{juntas_scara-matlab.png}{Juntas do SCARA no arco horizontal.}{fig:cmp-scara}
+\figuradupla{stewart_plano.png}{stewart_plano-matlab.png}{Plataforma de Stewart no ensaio do plano inclinado.}{fig:cmp-stewart}
+\figuradupla{erros_ensaios.png}{erros_ensaios-matlab.png}{Erro de posição nos três ensaios do antropomórfico e da Stewart.}{fig:cmp-erros}
 
 \section{Relação com a etapa de dinâmica}
 \label{sec:din}
@@ -602,7 +651,7 @@ Nos cinco braços, partir dos referenciais de cada junta permitiu obter a posiç
 
 A comparação com os capítulos mostrou que as equações de posição, a representação D--H, a solução do pulso por $\atdois$, o Jacobiano por derivação e o planejamento por pontos do caminho coincidem com o livro. As diferenças estão nas convenções de ângulo, na ordem dos eixos do pulso, na geometria das ancoragens da Stewart e nos métodos numéricos, que foram declaradas como escolhas do projeto.
 
-Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
+Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. O Octave foi a base do desenvolvimento e da verificação, e o MATLAB confirmou os mesmos resultados: as mesmas amostras aprovadas, as mesmas faixas de junta e erros que diferem apenas no último algarismo da precisão dupla. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
 \noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.

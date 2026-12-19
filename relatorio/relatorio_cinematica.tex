@@ -19,10 +19,8 @@
 \setlength{\emergencystretch}{3em}
 \newcommand{\figuradupla}[4]{% Octave, MATLAB, legenda, rotulo
 \begin{figure}[H]\centering
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{Figuras/#1}\\[2pt]{\small (a) Octave}\end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{Figuras/#2}\\[2pt]{\small (b) MATLAB}\end{minipage}
+\includegraphics[width=0.9\textwidth]{Figuras/#1}\\[1pt]{\small (a) Octave}\\[6pt]
+\includegraphics[width=0.9\textwidth]{Figuras/#2}\\[1pt]{\small (b) MATLAB}
 \caption{#3}\label{#4}\fonte{Elaborada pela autora.}\end{figure}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \begin{document}
@@ -70,7 +68,7 @@ Este trabalho apresenta a cinemática dos manipuladores cartesiano, cilíndrico,
 
 Foi adotado o procedimento utilizado em aula para o antropomórfico. Primeiro são definidos os referenciais de cada elo e as transformações entre eles. Em seguida, obtém-se a posição da ponta em função das juntas. Para executar uma trajetória, a ordem de cálculo começa pelo caminho desejado. A inversa determina as juntas de cada amostra e a direta reconstrói a pose que essas juntas produzem. Nos braços de três graus de liberdade, a tarefa pede a posição do TCP. A orientação obtida decorre das juntas. Nos ensaios de contato com pulso e na Stewart, verifica-se também se os eixos da ferramenta acompanham a normal e a tangente pedidas.
 
-A primeira entrega trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro e separa o que segue a teoria do que foi escolha do projeto. A Seção~\ref{sec:din} apresenta a formulação que liga esta etapa à dinâmica e identifica os resultados de simulação que o professor pediu para a entrega final. A Seção~\ref{sec:v2} confere cada item pedido pelo professor.
+Este trabalho trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro e separa o que segue a teoria do que foi escolha do projeto. A dinâmica não faz parte do programa; a Seção~\ref{sec:din} apenas registra a formulação de Euler--Lagrange pedida pelo professor, sem simulação. A Seção~\ref{sec:v2} confere cada item pedido pelo professor.
 
 \section{Desenvolvimento}
 \subsection{Referenciais e montagem das transformações}
@@ -195,6 +193,13 @@ Como alternativa, a interface do cilíndrico e do esférico também oferece $R_z
 Antes de definir os pontos da tarefa, são fornecidos a geometria, os limites articulares e a posição da base. Nos braços, a direta transforma configurações admissíveis em posições alcançáveis. Por exemplo, para o centro do pulso do RRR nominal com rotações livres, a distância ao ombro está entre $|a-b|$ e $a+b$. Os limites das juntas e a orientação exigida para a ferramenta podem restringir ainda mais essa região.
 
 Na Stewart, fixa-se a orientação $R$ e amostram-se as posições do TCP. Para cada ponto, o programa recupera o centro do prato por $p=p_{\mathrm{TCP}}-Re$, verifica os seis cursos e exige que as ancoragens móveis fiquem acima da base. O contorno amarelo da vista tridimensional indica o corte no nível selecionado. Uma projeção XZ pode reunir pontos com valores diferentes de $y$. Já um corte XZ contém somente os pontos do plano $y=y_0$, dentro da resolução da amostragem. Por esse motivo, uma trajetória contida na silhueta projetada ainda precisa ser avaliada amostra por amostra. A fronteira desenhada depende da malha. Na Stewart, as cores dos pontos indicam o condicionamento do Jacobiano das pernas. Para o limite configurado $K$, o verde-azulado indica $\operatorname{cond}(J)\le K/10$, o laranja indica $K/10<\operatorname{cond}(J)\le K$ e o vermelho indica $\operatorname{cond}(J)>K$. A construção da envoltória usa as amostras das duas primeiras classes.
+
+A Figura~\ref{fig:ws} mostra o espaço de trabalho dos seis mecanismos com as dimensões usadas nos ensaios. Nos braços, cada junta percorre seu curso pela amostragem da função \arq{GeometriaWorkspace.amostrar_juntas_workspace}, e a direta \arq{fk_cadeia_aberta.m} leva cada configuração ao centro do pulso. A figura mostra o corte horizontal na altura do centro do pulso durante o arco da Seção~\ref{sec:arco}, visto de cima, e a trajetória desse centro em vermelho. Em todos os braços a trajetória fica dentro da região alcançável. No cilíndrico, no SCARA e no antropomórfico aparece o vazio interno perto do eixo da base. No cartesiano o pulso gira durante o percurso; por isso o centro do pulso não descreve o mesmo arco da ponta. Na Stewart, o corte usa a orientação fixa $R=I$ e marca as posições do prato em que as seis pernas ficam dentro do curso de $0{,}28$ a $0{,}72$~m. A reta do ensaio do plano inclinado aparece como referência; como o prato segue inclinado de $0{,}12$~rad, essa reta foi conferida amostra por amostra no ensaio.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{Figuras/espaco_trabalho.png}
+\caption{Espaço de trabalho em corte horizontal, visto de cima. Nos braços, pontos alcançáveis pelo centro do pulso e trajetória desse centro no arco (vermelho). Na Stewart, posições válidas do prato com $R=I$ e a reta do ensaio (vermelho).}\label{fig:ws}
+\end{figure}
+
 
 Se a superfície é dada por $S(u,v)$ e o percurso por $u(s),v(s)$, o caminho é $p(s)=S(u(s),v(s))$. Uma normal unitária $n$ vem de $S_u\times S_v$, com o sentido escolhido para a face de contato, ou do gradiente no caso de uma superfície implícita. A tangente é calculada pela derivada geométrica,
 \[
@@ -350,7 +355,7 @@ Se o TCP tiver excentricidade local $e$, sua posição é $p+Re$. Na direta são
  \Phi_i=\|p+RP_i-B_i\|^2-(L_{0i}+q_i)^2=0,\qquad i=1,\ldots,6.
  \label{eq:fechamento}
 \end{equation}
-Na direta numérica, a função usa o resíduo em metros $f_i=\|\ell_i\|-(L_{0i}+q_i)$. Para comprimentos positivos, $f_i=0$ e $\Phi_i=0$ descrevem o mesmo fechamento. A direta é resolvida pelo método de Newton--Raphson, um método numérico para resolver sistemas de equações. Ele não tem relação com a mecânica newtoniana: a dinâmica da Stewart, na etapa seguinte, usa Euler--Lagrange com multiplicadores, sem misturar equações de Newton. O livro não trata a cinemática da Stewart (o Cap.~2 apenas cita os manipuladores paralelos), e a direta de uma Stewart geral não tem solução fechada; por isso o resumo das aulas indica resolver as seis equações em conjunto por Newton com busca de passo ou DLS. A cada iteração de Newton--Raphson, o programa lineariza os seis resíduos em relação a uma pequena translação $\delta p$ e a uma pequena rotação $\delta\omega$ do prato, ambas na base. A linha $i$ do Jacobiano é $[u_i\transp\ (r_i\times u_i)\transp]$, a mesma do Jacobiano das pernas. O passo resolve $J_g\,\delta\xi\simeq-f$ pelo DLS da Seção~\ref{sec:dls} e atualiza
+Na direta numérica, a função usa o resíduo em metros $f_i=\|\ell_i\|-(L_{0i}+q_i)$. Para comprimentos positivos, $f_i=0$ e $\Phi_i=0$ descrevem o mesmo fechamento. A direta é resolvida pelo método de Newton--Raphson, um método numérico para resolver sistemas de equações. Ele não tem relação com a mecânica newtoniana: a formulação dinâmica da Stewart registrada na Seção~\ref{sec:din} usa Euler--Lagrange com multiplicadores, sem misturar equações de Newton. O livro não trata a cinemática da Stewart (o Cap.~2 apenas cita os manipuladores paralelos), e a direta de uma Stewart geral não tem solução fechada; por isso o resumo das aulas indica resolver as seis equações em conjunto por Newton com busca de passo ou DLS. A cada iteração de Newton--Raphson, o programa lineariza os seis resíduos em relação a uma pequena translação $\delta p$ e a uma pequena rotação $\delta\omega$ do prato, ambas na base. A linha $i$ do Jacobiano é $[u_i\transp\ (r_i\times u_i)\transp]$, a mesma do Jacobiano das pernas. O passo resolve $J_g\,\delta\xi\simeq-f$ pelo DLS da Seção~\ref{sec:dls} e atualiza
 \[
  p\leftarrow p+\alpha\,\delta p,\qquad R\leftarrow \exp\!\big([\alpha\,\delta\omega]_\times\big)R,
 \]
@@ -557,7 +562,7 @@ Comprimento das pernas da Stewart (m) & de $0{,}412$ a $0{,}485$ & de $0{,}412$ 
 
 Os dois programas reprovaram as mesmas amostras (nenhuma), deram as mesmas faixas de junta e os mesmos comprimentos de perna. Na Stewart, os erros coincidem nos três algarismos mostrados, porque são definidos pela tolerância de $10^{-8}$~m do Newton--Raphson e pela semente de cada amostra. Nos braços, os erros diferem só na escala de $10^{-16}$~m, que é o último algarismo da precisão dupla. Nessa escala, a ordem das operações e as bibliotecas matemáticas de cada programa mudam o arredondamento. As duas versões continuam no nível do arredondamento numérico, e a conclusão da Seção~\ref{sec:ensaios} vale para as duas.
 
-As Figuras~\ref{fig:cmp-arco} a \ref{fig:cmp-erros} mostram os gráficos lado a lado. As curvas têm a mesma forma e os mesmos valores; mudam apenas detalhes de desenho, como fontes, espessura das linhas e o limite automático dos eixos. Os perfis temporais da Figura~\ref{fig:perfis} não foram repetidos, porque são fórmulas fechadas e não dependem de simulação.
+As Figuras~\ref{fig:cmp-arco} a \ref{fig:cmp-erros} mostram os gráficos dos dois programas, um acima do outro. As curvas têm a mesma forma e os mesmos valores; mudam apenas detalhes de desenho, como fontes, espessura das linhas e o limite automático dos eixos. Os perfis temporais da Figura~\ref{fig:perfis} não foram repetidos, porque são fórmulas fechadas e não dependem de simulação.
 
 \figuradupla{arco_cinco_bracos.png}{arco_cinco_bracos-matlab.png}{Arco no plano horizontal $z=0{,}10$~m nos cinco braços com pulso.}{fig:cmp-arco}
 \figuradupla{juntas_antropomorfico.png}{juntas_antropomorfico-matlab.png}{Juntas do antropomórfico no arco horizontal.}{fig:cmp-rrr}
@@ -565,9 +570,9 @@ As Figuras~\ref{fig:cmp-arco} a \ref{fig:cmp-erros} mostram os gráficos lado a 
 \figuradupla{stewart_plano.png}{stewart_plano-matlab.png}{Plataforma de Stewart no ensaio do plano inclinado.}{fig:cmp-stewart}
 \figuradupla{erros_ensaios.png}{erros_ensaios-matlab.png}{Erro de posição nos três ensaios do antropomórfico e da Stewart.}{fig:cmp-erros}
 
-\section{Relação com a etapa de dinâmica}
+\section{Formulação da dinâmica}
 \label{sec:din}
-O simulador desta entrega calcula posições, orientações e suas derivadas. A formulação de dinâmica e controle apresentada a seguir pertence à próxima etapa do trabalho. A versão de código utilizada nos ensaios encerra o cálculo na reconstrução cinemática da trajetória. Para comparar a referência com a resposta de um sistema acionado, o professor pediu a modelagem de forças, o controlador e a integração das equações do movimento. As expressões desta seção apresentam a base para essa etapa, conforme o Capítulo 4.
+O simulador calcula posições, orientações e suas derivadas; a dinâmica não faz parte do programa. Ele não calcula forças nem torques e não integra equações do movimento. Esta seção apenas registra, conforme o Capítulo 4, a formulação de Euler--Lagrange que o professor pediu para o antropomórfico e para a Stewart, sem valores numéricos nem simulação.
 
 \subsection{Euler--Lagrange para o antropomórfico}
 Para cada elo $i$, seja $T_i={}^0T_i(q)$ e seja $\bar r=(r_x,r_y,r_z,1)\transp$ um ponto material em coordenadas homogêneas locais. Sua velocidade linear é dada pelas três primeiras componentes de $\sum_j U_{ij}\bar r\dot q_j$, com $U_{ij}=\partial T_i/\partial q_j$. Diferencia-se o fator correspondente à junta $j$ no produto de transformações. Uma junta posterior ao elo dá $U_{ij}=0$.
@@ -599,15 +604,10 @@ Com $A=\partial\Phi/\partial y$, o fechamento em velocidade e aceleração forne
 \]
 Aqui $Q$ contém as forças aplicadas, $h_y$ reúne termos de velocidade e gravidade, e os seis multiplicadores $\lambda_i$ representam as reações associadas ao fechamento. As forças dos atuadores entram nas coordenadas prismáticas. Para obter a resposta temporal, devem ser especificadas as inércias do prato e das partes móveis e condições iniciais que satisfaçam tanto $\Phi=0$ como $A\dot y=0$.
 
-\subsection{Controle e resultados previstos para a entrega final}
-O professor pediu que o antropomórfico execute no Simulink o planejamento, a cinemática inversa, o controlador, a dinâmica por Euler--Lagrange e o integrador, com visualização por modelo CAD. Para a Stewart, a integração pode ser feita no MATLAB. Um exemplo de dimensionamento, sob compensação ideal da dinâmica, usa $e=q_d-q$, $v_c=\ddot q_d+K_d\dot e+K_p e$ e torque $\tau=Mv_c+C\dot q+G$. Para um eixo desacoplado com resposta de segunda ordem, $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Uma estimativa usual para o critério de acomodação $\epsilon$ e o tempo $t_s$ é $\zeta\omega_n\approx-\ln(\epsilon)/t_s$. O critério escolhido, de $2\%$ ou $5\%$, deve ser conferido na curva integrada.
-
-Para concluir a etapa final ainda são necessários os parâmetros do modelo físico, a rotina de ganhos, os registros do integrador e os gráficos por junta de $q,\dot q,\ddot q$ desejados e obtidos, do erro $e_j(t)$ e dos torques de controle. A comparação entre o torque do Simulink e a soma das parcelas inercial, quadrática e gravitacional deve usar os mesmos parâmetros e instantes. O erro de fechamento cinemático da Tabela~\ref{tab:ensaios} mede outra grandeza e, por isso, é apresentado separadamente.
-
 %=========================================================================
 \section{Atendimento ao que o professor pediu}
 \label{sec:v2}
-A Tabela~\ref{tab:v2} confere cada exigência feita pelo professor. A coluna \emph{Situação} indica se o item foi atendido nesta entrega de cinemática ou se pertence à etapa de dinâmica e controle.
+A Tabela~\ref{tab:v2} confere cada exigência feita pelo professor. A coluna \emph{Situação} indica se o item foi atendido no programa de cinemática, apenas formulado no relatório ou se ficou fora do escopo, por depender da dinâmica.
 
 {\small
 \begin{longtable}{L{5.1cm}L{3.1cm}L{6.3cm}}
@@ -621,14 +621,14 @@ Item pedido & Situação & Onde\\\midrule
 \bottomrule
 \endfoot
 Cinemática direta e inversa dos manipuladores simples & Atendido & Seções 2.2 a 2.7 e \ref{sec:livro}\\
-Espaço de trabalho calculado antes da trajetória, com fronteira limpa e legenda das margens & Atendido no programa & Seção~\ref{sec:contato}\\
+Espaço de trabalho calculado antes da trajetória, com fronteira limpa e legenda das margens & Atendido no programa & Seção~\ref{sec:contato} e Figura~\ref{fig:ws}\\
 Referencial da ferramenta pela tangente, pela normal e pelo produto vetorial, sem atacar a superfície de lado & Atendido & Seção~\ref{sec:contato}; verificado na Tabela~\ref{tab:ensaios} e na Seção~\ref{sec:axial}\\
 Trajetórias em plano inclinado, elipsoide e superfície qualquer para o antropomórfico e a Stewart & Atendido na cinemática & Seção~\ref{sec:ensaios} e Tabela~\ref{tab:ensaios}\\
 Stewart: posição dos discos e alinhamento das pernas & Atendido & Seções~\ref{sec:stewart} e \ref{sec:livro}\\
-Stewart: Euler--Lagrange com multiplicadores, explicitando quais e quantas restrições & Formulação apresentada (seis restrições $\Phi_i$); simulação na etapa final & Seção~\ref{sec:din}\\
-Antropomórfico: Euler--Lagrange com matriz de pseudoinércia & Formulação apresentada; parâmetros e simulação na etapa final & Seção~\ref{sec:din}\\
-Antropomórfico: cadeia completa no Simulink com modelo CAD e scopes & Etapa de dinâmica & Fora desta entrega\\
-Gráficos desejado e obtido, erro por junta, torques e ganhos automáticos, termos da dinâmica & Etapa de dinâmica; nesta entrega, percurso pedido e obtido, juntas e erro de pose da cinemática & Tabela~\ref{tab:ensaios}; Figuras~\ref{fig:erros} a \ref{fig:juntasscara}; Seção~\ref{sec:din}\\
+Stewart: Euler--Lagrange com multiplicadores, explicitando quais e quantas restrições & Formulação apresentada (seis restrições $\Phi_i$), sem simulação & Seção~\ref{sec:din}\\
+Antropomórfico: Euler--Lagrange com matriz de pseudoinércia & Formulação apresentada, sem simulação & Seção~\ref{sec:din}\\
+Antropomórfico: cadeia completa no Simulink com modelo CAD e scopes & Fora do escopo (depende da dinâmica) & ---\\
+Gráficos desejado e obtido, erro por junta, torques e ganhos automáticos, termos da dinâmica & Parte dinâmica fora do escopo; atendidos o percurso pedido e obtido, as juntas e o erro de pose da cinemática & Tabela~\ref{tab:ensaios}; Figuras~\ref{fig:erros} a \ref{fig:juntasscara} e Seção~\ref{sec:matlab}\\
 Interface que lê a resolução do monitor e se ajusta a telas menores & Atendido no programa & Seção~\ref{sec:programa}\\
 Dinâmica dos manipuladores simples (opcional) & Não incluída & ---\\
 \end{longtable}}
@@ -651,7 +651,7 @@ Nos cinco braços, partir dos referenciais de cada junta permitiu obter a posiç
 
 A comparação com os capítulos mostrou que as equações de posição, a representação D--H, a solução do pulso por $\atdois$, o Jacobiano por derivação e o planejamento por pontos do caminho coincidem com o livro. As diferenças estão nas convenções de ângulo, na ordem dos eixos do pulso, na geometria das ancoragens da Stewart e nos métodos numéricos, que foram declaradas como escolhas do projeto.
 
-Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. O Octave foi a base do desenvolvimento e da verificação, e o MATLAB confirmou os mesmos resultados: as mesmas amostras aprovadas, as mesmas faixas de junta e erros que diferem apenas no último algarismo da precisão dupla. A avaliação do erro de seguimento sob forças de atuação depende da etapa de dinâmica e controle pedida pelo professor.
+Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. O Octave foi a base do desenvolvimento e da verificação, e o MATLAB confirmou os mesmos resultados: as mesmas amostras aprovadas, as mesmas faixas de junta e erros que diferem apenas no último algarismo da precisão dupla. A dinâmica e o controle não fazem parte do programa; a Seção~\ref{sec:din} apenas registra a formulação de Euler--Lagrange.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
 \noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.

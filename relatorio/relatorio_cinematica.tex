@@ -68,7 +68,7 @@ Este trabalho apresenta a cinemática dos manipuladores cartesiano, cilíndrico,
 
 Foi adotado o procedimento utilizado em aula para o antropomórfico. Primeiro são definidos os referenciais de cada elo e as transformações entre eles. Em seguida, obtém-se a posição da ponta em função das juntas. Para executar uma trajetória, a ordem de cálculo começa pelo caminho desejado. A inversa determina as juntas de cada amostra e a direta reconstrói a pose que essas juntas produzem. Nos braços de três graus de liberdade, a tarefa pede a posição do TCP. A orientação obtida decorre das juntas. Nos ensaios de contato com pulso e na Stewart, verifica-se também se os eixos da ferramenta acompanham a normal e a tangente pedidas.
 
-Este trabalho trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro e separa o que segue a teoria do que foi escolha do projeto. A dinâmica não faz parte do programa; a Seção~\ref{sec:din} apenas registra a formulação de Euler--Lagrange pedida pelo professor, sem simulação. A Seção~\ref{sec:v2} confere cada item pedido pelo professor.
+Este trabalho trata da cinemática. Foram estudados o espaço de trabalho, o movimento das juntas e o contato geométrico da ferramenta com um plano e com superfícies curvas. A Seção~\ref{sec:livro} compara cada modelo com os Capítulos 1, 2, 3 e 5 do livro de Niku (2013) e separa o que segue a teoria do que foi escolha do projeto. A dinâmica não faz parte do programa; a Seção~\ref{sec:din} apenas registra a formulação de Euler--Lagrange pedida pelo professor, sem simulação. A Seção~\ref{sec:v2} confere cada item pedido pelo professor.
 
 \section{Desenvolvimento}
 \subsection{Referenciais e montagem das transformações}
@@ -132,7 +132,8 @@ A mesma pose pode ser obtida pela convenção clássica de Denavit--Hartenberg d
 4 & $(q_4,b,0,-\pi/2)$ & $(q_4,0,0,-\pi/2)$ & $(q_4,0,0,-\pi/2)$\\
 5 & $(q_5,0,0,\pi/2)$ & $(q_5,0,0,\pi/2)$ & $(q_5,0,0,\pi/2)$\\
 6 & $(q_6,0,0,0)$ & $(q_6,0,0,0)$ & $(q_6,0,0,0)$\\\bottomrule
-\end{tabular}\end{table}
+\end{tabular}
+\fonte{Elaborada pela autora.}\end{table}
 
 No antropomórfico, $L_*=\sqrt{a^2+d_v^2}$ e $\delta=\atdois(d_v,a)$; no braço alinhado ($d_r=d_v=0$) resultam $L_*=a$ e $\delta=0$. Sem pulso, a terceira linha é seguida de um deslocamento fixo $b$ até o centro do pulso. No SCARA as linhas são $(q_1,h,a,0)$, $(q_2,0,b,0)$, $(0,q_3,0,0)$ e, com pulso, $(q_4,0,0,0)$, seguidas da garra fixa $G$. No cartesiano usa-se uma base auxiliar com eixos $(y_0,z_0,x_0)$, isto é, $S=[e_y\ e_z\ e_x]$, e as linhas $(\pi/2,q_1,0,\pi/2)$, $(\pi/2,q_2,0,\pi/2)$, $(0,q_3,0,0)$; as duas torções levam o eixo prismático de $x_0$ para $y_0$ e depois para $z_0$. No PPPR acrescenta-se $(q_4,0,0,0)$. No cilíndrico a extensão radial começa no eixo da coluna ($r_0=0$) e no esférico a parte fixa da lança é $r_0=a$.
 
@@ -198,6 +199,7 @@ A Figura~\ref{fig:ws} mostra o espaço de trabalho dos seis mecanismos com as di
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/espaco_trabalho.png}
 \caption{Espaço de trabalho em corte horizontal, visto de cima. Nos braços, pontos alcançáveis pelo centro do pulso e trajetória desse centro no arco (vermelho). Na Stewart, posições válidas do prato com $R=I$ e a reta do ensaio (vermelho).}\label{fig:ws}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 
@@ -280,12 +282,14 @@ Cúbica & $\dot s$ & $1{,}500$ & $6{,}000$ & $6/T^2$ (salto)\\
 Quinta ordem & $\dot s,\ \ddot s$ & $1{,}875$ & $5{,}774$ & $0$\\
 Sétima ordem & $\dot s,\ \ddot s,\ \dddot s$ & $2{,}188$ & $7{,}513$ & $0$\\
 LSPB ($t_b=T/4$) & $\dot s$ & $1{,}333$ & $5{,}333$ & $16/(3T^2)$ (salto)\\\bottomrule
-\end{tabular}\end{table}
+\end{tabular}
+\fonte{Elaborada pela autora.}\end{table}
 
 A Figura~\ref{fig:perfis} traça os quatro perfis com $T=5$~s, calculados pela função \arq{Trajetorias.perfil} do programa. Os picos de $\dot s$ valem $0{,}300$, $0{,}375$, $0{,}438$ e $0{,}267$~s$^{-1}$, isto é, os valores da Tabela~\ref{tab:perfis} divididos por $T$. Na cúbica e na LSPB, $\ddot s$ começa diferente de zero; na quinta e na sétima ordens, começa e termina em zero.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/perfis_temporais.png}
 \caption{Avanço $s$, velocidade $\dot s$ e aceleração $\ddot s$ dos quatro perfis para $T=5$~s, gerados em GNU Octave com o código do simulador.}\label{fig:perfis}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 \textbf{Por que a quinta ordem é o padrão.} O robô parte do repouso e para em repouso. Pela seção seguinte, as acelerações das juntas vêm de $J\ddot q=\dot V_d-\dot J\dot q$, e $\dot V_d$ contém o termo $p'(s)\ddot s$. Na cúbica e na LSPB, $\ddot s$ salta de zero para um valor finito no instante da partida. A aceleração pedida às juntas também salta e o arranque (jerk) é impulsivo, o que excita vibrações. A quinta ordem é o polinômio de \emph{menor grau} que zera velocidade e aceleração nos dois extremos (seis condições, seis coeficientes). Assim a aceleração é contínua em todo o movimento e o arranque fica limitado, $|\dddot s|\leq60/T^3$. Seu pico de aceleração é ainda um pouco menor que o da cúbica. A sétima ordem também zera o arranque nos extremos, mas, para a mesma duração, exige velocidade cerca de $17\,\%$ maior e aceleração cerca de $30\,\%$ maior que a quinta ordem. A LSPB tem o menor pico de velocidade, mas a aceleração salta quatro vezes. Por isso a quinta ordem é o padrão, e os outros três perfis ficam disponíveis para comparação na aba \emph{Perfil / arranque}.
@@ -329,6 +333,7 @@ Antropomórfico RRR & $L_*b|r\sin(q_3+\delta)|$ & $r=0$ ou cotovelo alinhado ($q
 Pulso de três eixos & $|\sin B|$ & $B=0$ ou $\pi$ (eixos 1 e 3 alinhados)\\
 \bottomrule
 \end{tabular}
+\fonte{Elaborada pela autora.}
 \end{table}
 
 \label{sec:dls}Para atravessar essas regiões, todas as equações da forma $Jx\simeq b$ (passo de posição, velocidade e aceleração) são resolvidas por mínimos quadrados amortecidos (DLS), na função \arq{passo_dls.m}. A solução minimiza $\tfrac12\|Jx-b\|^2+\tfrac{\mu^2}{2}\|x\|^2$, ou seja, $(J\transp J+\mu^2I)\,x=J\transp b$. Com a decomposição $J=U\Sigma V\transp$,
@@ -375,7 +380,7 @@ em que $v$ e $a$ são a velocidade e a aceleração do centro do prato. Quando o
 %=========================================================================
 \section{Comparação com os capítulos do livro}
 \label{sec:livro}
-Esta seção separa, para cada manipulador, o que foi feito, o que coincide com as equações e métodos dos Capítulos 1, 2, 3 e 5 e o que foi escolha do projeto. Considera-se \emph{escolha do projeto} tudo o que o livro deixa livre ou não trata: dimensões, limites, sinais de ângulo, ordem dos eixos do pulso, método numérico e desenho da animação. Essas escolhas não contrariam o livro. Elas precisam apenas ser declaradas, porque outro conjunto de escolhas levaria a números diferentes com a mesma teoria.
+Esta seção separa, para cada manipulador, o que foi feito, o que coincide com as equações e métodos dos Capítulos 1, 2, 3 e 5 de Niku (2013) e o que foi escolha do projeto. Considera-se \emph{escolha do projeto} tudo o que o livro deixa livre ou não trata: dimensões, limites, sinais de ângulo, ordem dos eixos do pulso, método numérico e desenho da animação. Essas escolhas não contrariam o livro. Elas precisam apenas ser declaradas, porque outro conjunto de escolhas levaria a números diferentes com a mesma teoria.
 
 \subsection{Base comum aos cinco braços}
 \textbf{Segue o livro.} As cinco arquiteturas correspondem às configurações do Cap.~1, Seç.~1.10 (cartesiana ou pórtico, cilíndrica, esférica, articulada e SCARA). A Seç.~1.8 explica por que posição e orientação arbitrárias exigem seis graus de liberdade. Por isso os modelos de três juntas controlam só a posição e os de quatro juntas controlam uma única rotação da ferramenta. Os referenciais $\{W\}$, das juntas e da ferramenta correspondem aos sistemas Global, de Articulação e de Ferramenta da Seç.~1.11. O espaço de trabalho é obtido como na Seç.~1.14, movendo cada junta dentro de seu curso e reunindo as posições alcançadas. As transformações homogêneas e a ordem dos produtos seguem o Cap.~2, Seç.~2.4 e 2.5. As tabelas D--H usam a matriz $A_{n+1}=\mathrm{Rot}(z,\theta)\,\mathrm{Trans}(0,0,d)\,\mathrm{Trans}(a,0,0)\,\mathrm{Rot}(x,\alpha)$ da Seç.~2.12, e o arquivo \arq{modelo_simbolico_cadeia_aberta.m} confere que elas reproduzem a direta de cada braço.
@@ -461,6 +466,7 @@ Pulso e ferramenta & Ângulos de Euler por $\atdois$ (2.10); RPY Eq.~(2.37) como
 Trajetórias & Percurso e trajetória (5.2); polinômios e LSPB (5.4); trajetória cartesiana por pontos (5.6) & Perfil aplicado a $s$; número de amostras; forma geométrica do Jacobiano; DLS com $\mu$ suave\\
 Stewart & Só a menção a manipuladores paralelos (2.2); usa transformações, RPY e derivação dos Cap.~2 e 3 & Fechamento vetorial; Newton--Raphson com passo DLS; geometria das ancoragens; caminho padrão\\
 \end{longtable}}
+\vspace{-\baselineskip}\fonte{Elaborada pela autora.}
 
 %=========================================================================
 \section{Ensaios e resultados cinemáticos}
@@ -485,7 +491,8 @@ Tarefa & $e_p$ (m)&$e_R$ (rad)&$e_p$ (m)&$e_{\mathrm{eixo}}$\\\midrule
 Plano & $1{,}57\times10^{-16}$ & $1{,}66\times10^{-16}$ & $9{,}20\times10^{-9}$ & $3{,}48\times10^{-11}$\\
 Elipsoide & $1{,}76\times10^{-16}$ & $1{,}65\times10^{-16}$ & $7{,}40\times10^{-9}$ & $8{,}03\times10^{-9}$\\
 Superfície livre & $1{,}76\times10^{-16}$ & $1{,}43\times10^{-16}$ & $2{,}12\times10^{-9}$ & $1{,}27\times10^{-9}$\\\bottomrule
-\end{tabular}\end{table}
+\end{tabular}
+\fonte{Elaborada pela autora.}\end{table}
 
 A direta do RRR recompõe um produto de transformações depois da inversa analítica. Os desvios obtidos ficaram próximos do arredondamento numérico. A direta da Stewart termina quando o processo iterativo satisfaz sua tolerância, o que ajuda a explicar a diferença entre as duas ordens de erro. Nas três tarefas, os seis atuadores permaneceram nos cursos testados e a solução da pose convergiu em todas as amostras. Esses valores caracterizam o modelo ideal nos trechos escolhidos. A precisão de um mecanismo físico envolveria também folgas, calibração e sensores.
 
@@ -493,12 +500,14 @@ A Figura~\ref{fig:erros} mostra o erro de posição em cada uma das 41 amostras.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/erros_ensaios.png}
 \caption{Erro de posição $e_p$ ao longo do avanço $s$ nos três ensaios. Esquerda: antropomórfico (inversa analítica seguida da direta). Direita: Stewart (inversa seguida da direta por Newton--Raphson).}\label{fig:erros}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 A Figura~\ref{fig:stewart} mostra a Stewart no início do ensaio do plano inclinado e o comprimento das seis pernas ao longo da reta. Os comprimentos ficaram entre $0{,}412$ e $0{,}485$~m, dentro do curso de $0{,}28$ a $0{,}72$~m. As pernas aparecem aos pares porque a reta está sobre o eixo $x$ do plano, que é um eixo de simetria das ancoragens; por isso $L_1=L_2$, $L_3=L_6$ e $L_4=L_5$ em todo o percurso.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/stewart_plano.png}
 \caption{Plataforma de Stewart no ensaio do plano inclinado. Esquerda: pose inicial, trajetória do centro do prato (vermelho) e normal do plano (azul). Direita: comprimentos $L_i$ das pernas em função de $s$; linhas tracejadas indicam a perna par de cada par simétrico.}\label{fig:stewart}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 \subsection{Contato no cartesiano e no SCARA de quatro graus de liberdade}
@@ -517,16 +526,19 @@ As cinco trajetórias foram aprovadas em todas as amostras. O maior erro de posi
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/arco_cinco_bracos.png}
 \caption{Arco no plano horizontal $z=0{,}10$~m executado pelos cinco braços com pulso. O desenho dos elos usa a mesma geometria da interface (\arq{PaineisRobotica.geometria_braco}); no cartesiano aparecem também os trilhos do pórtico.}\label{fig:arco}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 As Figuras~\ref{fig:juntasrrr} e \ref{fig:juntasscara} mostram as juntas do antropomórfico e do SCARA. Velocidades e acelerações começam e terminam em zero, como impõe a lei de quinta ordem. No antropomórfico, $q_6$ vai de $-3{,}96$ a $0{,}25$~rad, uma excursão de $241^\circ$ que só cabe porque o curso de $q_6$ é $\pm360^\circ$ (Seção~\ref{sec:pulso}). Em $t\approx0{,}75$~s, $q_5$ passa por zero. Nesse instante os eixos de $q_4$ e $q_6$ ficam alinhados, o menor valor singular do Jacobiano cai para $10^{-4}$ e o DLS amortece a velocidade calculada. Isso produz o pequeno degrau visível em $\dot q_6$ e $\ddot q_6$; as posições continuam contínuas. No SCARA, $q_4$ vai de $3{,}23$ a $-1{,}18$~rad. A volta inicial foi escolhida pelo programa para manter todo o giro da garra dentro de $\pm360^\circ$, e $q_3$ permanece constante porque o plano é horizontal.
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/juntas_antropomorfico.png}
 \caption{Posição, velocidade e aceleração das seis juntas do antropomórfico no arco horizontal.}\label{fig:juntasrrr}
+\fonte{Elaborada pela autora.}
 \end{figure}
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{Figuras/juntas_scara.png}
 \caption{Posição, velocidade e aceleração das quatro juntas do SCARA no arco horizontal; $q_3$ é prismática, em metros.}\label{fig:juntasscara}
+\fonte{Elaborada pela autora.}
 \end{figure}
 
 \section{Comparação entre MATLAB e Octave}
@@ -559,6 +571,7 @@ Elipsoide & $1{,}76\times10^{-16}$ / $7{,}40\times10^{-9}$ & $2{,}00\times10^{-1
 Superfície livre & $1{,}76\times10^{-16}$ / $2{,}12\times10^{-9}$ & $2{,}78\times10^{-16}$ / $2{,}12\times10^{-9}$\\\midrule
 Comprimento das pernas da Stewart (m) & de $0{,}412$ a $0{,}485$ & de $0{,}412$ a $0{,}485$\\
 \end{longtable}}
+\vspace{-\baselineskip}\fonte{Elaborada pela autora.}
 
 Os dois programas reprovaram as mesmas amostras (nenhuma), deram as mesmas faixas de junta e os mesmos comprimentos de perna. Na Stewart, os erros coincidem nos três algarismos mostrados, porque são definidos pela tolerância de $10^{-8}$~m do Newton--Raphson e pela semente de cada amostra. Nos braços, os erros diferem só na escala de $10^{-16}$~m, que é o último algarismo da precisão dupla. Nessa escala, a ordem das operações e as bibliotecas matemáticas de cada programa mudam o arredondamento. As duas versões continuam no nível do arredondamento numérico, e a conclusão da Seção~\ref{sec:ensaios} vale para as duas.
 
@@ -632,6 +645,7 @@ Gráficos desejado e obtido, erro por junta, torques e ganhos automáticos, term
 Interface que lê a resolução do monitor e se ajusta a telas menores & Atendido no programa & Seção~\ref{sec:programa}\\
 Dinâmica dos manipuladores simples (opcional) & Não incluída & ---\\
 \end{longtable}}
+\vspace{-\baselineskip}\fonte{Elaborada pela autora.}
 
 \section{Relação entre as equações e o programa}
 \label{sec:programa}
@@ -654,11 +668,11 @@ A comparação com os capítulos mostrou que as equações de posição, a repre
 Na Stewart, a posição das ancoragens determina o comprimento das seis pernas. Recuperar a pose a partir desses comprimentos permitiu conferir o fechamento da cadeia. Nos ensaios de plano inclinado, elipsoide e superfície livre, o maior erro de posição do prato foi inferior a $1\times10^{-8}$ m. Essa comparação conclui a verificação cinemática dos trechos estudados. No arco horizontal, os cinco braços com pulso percorreram o caminho sem amostras reprovadas, com o cartesiano em orientação manual. O Octave foi a base do desenvolvimento e da verificação, e o MATLAB confirmou os mesmos resultados: as mesmas amostras aprovadas, as mesmas faixas de junta e erros que diferem apenas no último algarismo da precisão dupla. A dinâmica e o controle não fazem parte do programa; a Seção~\ref{sec:din} apenas registra a formulação de Euler--Lagrange.
 
 \section*{Referências}\addcontentsline{toc}{section}{Referências}
-\noindent MATERIAL DA DISCIPLINA DE ROBÓTICA. \textit{Fundamentos}; \textit{Cinemática de robôs: análise de posição}; \textit{Movimentos e velocidades diferenciais}; \textit{Análise dinâmica e forças}; \textit{Planejamento de trajetórias}. Capítulos 1 a 5 disponibilizados para a turma.
+\noindent BRUM, Ester Ribeiro. \textit{Simulador de cinemática dos manipuladores e da plataforma de Stewart}. Nova Iguaçu, 2026. Código-fonte em MATLAB.
 
-\medskip\noindent ANOTAÇÕES DE AULA. \textit{Transformações entre referenciais, exemplo do braço antropomórfico e referencial da trajetória}. Registros de quadro da disciplina de Robótica.
+\medskip\noindent NIKU, Saeed B. \textit{Introdução à robótica}: análise, controle, aplicações. 2. ed. Rio de Janeiro: LTC, 2013.
 
-\medskip\noindent ORIENTAÇÕES DO PROFESSOR. \textit{Requisitos do projeto de robótica}: escopo por manipulador, superfícies de teste e itens do relatório. Disciplina de Robótica.
+\medskip\noindent RAPTOPOULOS, Luciano Santos Constantin. \textit{Robótica}: notas de aula. Nova Iguaçu: CEFET/RJ, 2026.
 
-\medskip\noindent BRUM, Ester Ribeiro. \textit{Simulador de cinemática dos manipuladores e da plataforma de Stewart}. Código-fonte MATLAB e guia de apresentação. Repositório Cinematica, versão principal após as correções de visualização e da geometria da Stewart.
+\medskip\noindent RAPTOPOULOS, Luciano Santos Constantin. \textit{Orientações do trabalho de Robótica}: cinemática de manipuladores e da plataforma de Stewart. Nova Iguaçu: CEFET/RJ, 2026.
 \end{document}
